@@ -9,7 +9,7 @@
 ## What It Does
 
 - Runs the FreeTrust community economy marketplace and mobile PWA.
-- The public `/invest/deck` traction slide reads live Supabase metrics, refreshes all seven cards every 30 seconds and on page return, counts active real profiles, and includes paid/in-progress/fulfilled order parents while excluding pending, disputed, refunded, and cancelled orders.
+- The public `/invest/deck` traction slide reads live Supabase metrics and refreshes all seven cards every 30 seconds and on page return. Its member count matches the homepage total of all non-deleted profiles; the known Adaptive test-domain profile remains excluded from Trust-balance aggregation. Paid/in-progress/fulfilled order parents count while pending, disputed, refunded, and cancelled orders are excluded.
 - The homepage live-stats strip makes its first four cards actionable: members → `/members`, services → `/services`, products → `/products`, and Trust Coin issued → `/impact`; the AI-run and wallet-transaction cards remain informational.
 - Public Trust Economy aggregates are calculated server-side from paginated balance rows for active profiles; profiles with explicit `test_seed` ledger entries are excluded, and unavailable totals render as unavailable rather than fabricated fallback figures.
 - The weekly public TrustCoin figure comes from the server-side `get_public_trust_earned_since` aggregate RPC; when that metric is unavailable, the endpoint returns `null` and the landing page displays an em dash.

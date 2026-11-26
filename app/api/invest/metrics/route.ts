@@ -55,10 +55,11 @@ async function safeCount(
 export async function GET() {
   const admin = createAdminClient();
 
-  // Traction counts active real members. Soft-deleted rows and the known
-  // Adaptive test account are excluded, but a genuine member is not removed
-  // from the business total merely because they have not finished onboarding.
-  let publicMemberIds = new Set<string>();
+  // Match the public homepage's member total: every non-deleted profile counts,
+  // regardless of onboarding state or email domain. Keep the known Adaptive
+  // test profile out of the Trust-balance aggregation separately.
+  let members = 0;
+  let trustProfileIds = new Set<string>();
   try {
     // Use explicit small pages: the Supabase API row cap is lower than the
     // current profile count, so a single select silently undercounts members.
@@ -69,19 +70,16 @@ export async function GET() {
         .order('id', { ascending: true })
         .range(from, to),
     );
-    publicMemberIds = new Set(
-      data
-        .filter((profile) =>
-          !profile.deleted_at &&
-          !(typeof profile.email === 'string' && profile.email.toLowerCase().endsWith('@adaptivetest.local'))
-        )
+    const activeProfiles = data.filter((profile) => !profile.deleted_at);
+    members = activeProfiles.length;
+    trustProfileIds = new Set(
+      activeProfiles
+        .filter((profile) => !(typeof profile.email === 'string' && profile.email.toLowerCase().endsWith('@adaptivetest.local')))
         .map((profile) => profile.id)
     );
   } catch (err) {
     console.warn('metrics: exception loading public profiles:', err);
   }
-
-  const members = publicMemberIds.size;
 
   // Only live community listings belong in investor traction. External
   // retailer/provider catalogue rows are a separate marketplace surface.
@@ -140,7 +138,7 @@ export async function GET() {
         .range(from, to),
     );
     trustInCirculation = data.reduce(
-      (sum, row) => publicMemberIds.has(row.user_id ?? '') ? sum + (row.balance ?? 0) : sum,
+      (sum, row) => trustProfileIds.has(row.user_id ?? '') ? sum + (row.balance ?? 0) : sum,
       0,
     );
   } catch (err) {

@@ -323,7 +323,7 @@ function Slide({ k, metrics, metricsUpdatedAt }: { k: SlideKey; metrics: Metrics
         <h1 className="h">Early. Honest. Compounding.</h1>
         <p className="sub">Figures update from the live database. Built solo with AI operating tooling in under 6 months.</p>
         <div className="g4">
-          <div className="stat"><div className="sl1">Members</div><div className="sv">{metricValue(metrics?.members)}</div><div className="sh">active real members</div></div>
+          <div className="stat"><div className="sl1">Members</div><div className="sv">{metricValue(metrics?.members)}</div><div className="sh">active member profiles</div></div>
           <div className="stat"><div className="sl1">Listings</div><div className="sv">{metricValue(metrics?.listings)}</div><div className="sh">active community listings</div></div>
           <div className="stat"><div className="sl1">Orders</div><div className="sv">{metricValue(metrics?.orders)}</div><div className="sh">paid / in progress / fulfilled</div></div>
           <div className="stat"><div className="sl1">₮ in circulation</div><div className="sv">{metricValue(metrics?.trustInCirculation)}</div><div className="sh">active member balances</div></div>
