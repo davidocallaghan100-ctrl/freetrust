@@ -34,6 +34,7 @@ function metricValue(value: number | undefined) {
 export default function InvestorDeckPage() {
   const [i, setI] = useState(0);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [metricsUpdatedAt, setMetricsUpdatedAt] = useState<number | null>(null);
   const next = useCallback(() => setI(n => Math.min(n + 1, SLIDES.length - 1)), []);
   const prev = useCallback(() => setI(n => Math.max(n - 1, 0)), []);
 
@@ -49,12 +50,49 @@ export default function InvestorDeckPage() {
   }, [next, prev]);
 
   useEffect(() => {
-    let c = false;
-    fetch('/api/invest/metrics', { cache: 'no-store' })
-      .then(r => r.ok ? r.json() : null)
-      .then(d => { if (!c && d) setMetrics(d); })
-      .catch(() => {});
-    return () => { c = true; };
+    let disposed = false;
+    let activeRequest: AbortController | null = null;
+
+    const loadMetrics = async () => {
+      if (disposed || activeRequest || document.visibilityState === 'hidden') return;
+      const controller = new AbortController();
+      activeRequest = controller;
+      try {
+        const response = await fetch('/api/invest/metrics', {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error(`Metrics request failed (${response.status})`);
+        const data = await response.json() as Metrics;
+        if (!disposed) {
+          setMetrics(data);
+          setMetricsUpdatedAt(Date.now());
+        }
+      } catch (error) {
+        if (!disposed && !(error instanceof DOMException && error.name === 'AbortError')) {
+          console.warn('Investor deck metrics refresh failed; keeping the last good values.', error);
+        }
+      } finally {
+        if (activeRequest === controller) activeRequest = null;
+      }
+    };
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void loadMetrics();
+    };
+
+    void loadMetrics();
+    const interval = window.setInterval(refreshWhenVisible, 30_000);
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+
+    return () => {
+      disposed = true;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+      activeRequest?.abort();
+    };
   }, []);
 
   useEffect(() => {
@@ -188,7 +226,7 @@ export default function InvestorDeckPage() {
 
       {SLIDES.map((k, idx) => (
         <div key={k} className="ss" style={{ display: idx === i ? 'flex' : 'none' }}>
-          <div className="sl"><Slide k={k} metrics={metrics} /></div>
+          <div className="sl"><Slide k={k} metrics={metrics} metricsUpdatedAt={metricsUpdatedAt} /></div>
         </div>
       ))}
 
@@ -204,7 +242,7 @@ export default function InvestorDeckPage() {
   );
 }
 
-function Slide({ k, metrics }: { k: SlideKey; metrics: Metrics | null }) {
+function Slide({ k, metrics, metricsUpdatedAt }: { k: SlideKey; metrics: Metrics | null; metricsUpdatedAt: number | null }) {
   switch (k) {
     case 'cover':
       return (<>
@@ -287,13 +325,17 @@ function Slide({ k, metrics }: { k: SlideKey; metrics: Metrics | null }) {
         <div className="g4">
           <div className="stat"><div className="sl1">Members</div><div className="sv">{metricValue(metrics?.members)}</div><div className="sh">active real members</div></div>
           <div className="stat"><div className="sl1">Listings</div><div className="sv">{metricValue(metrics?.listings)}</div><div className="sh">active community listings</div></div>
-          <div className="stat"><div className="sl1">Orders</div><div className="sv">{metricValue(metrics?.orders)}</div><div className="sh">completed / delivered</div></div>
+          <div className="stat"><div className="sl1">Orders</div><div className="sv">{metricValue(metrics?.orders)}</div><div className="sh">paid / in progress / fulfilled</div></div>
           <div className="stat"><div className="sl1">₮ in circulation</div><div className="sv">{metricValue(metrics?.trustInCirculation)}</div><div className="sh">active member balances</div></div>
           <div className="stat"><div className="sl1">Invest tier buyers</div><div className="sv">{metricValue(metrics?.founderBuyers)}</div><div className="sh">distinct paid members</div></div>
           <div className="stat"><div className="sl1">AI agent runs</div><div className="sv">{metricValue(metrics?.aiAgentRuns)}</div><div className="sh">TrustCoin-paid runs</div></div>
           <div className="stat"><div className="sl1">Wallet transactions</div><div className="sv">{metricValue(metrics?.walletTransactions)}</div><div className="sh">ledger + wallet activity</div></div>
         </div>
-        <p className="body" style={{ marginTop: 20, color: C.textFaint, fontSize: 13 }}>Metrics refresh on every page load. The graph builds from here.</p>
+        <p className="body" style={{ marginTop: 20, color: C.textFaint, fontSize: 13 }}>
+          Live database · auto-refreshes every 30 seconds and when you return to this page
+          {metricsUpdatedAt ? ` · last updated ${new Date(metricsUpdatedAt).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' })}` : ' · loading'}.
+          {' '}The graph builds from here.
+        </p>
       </>);
     case 'market':
       return (<>

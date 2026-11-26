@@ -15,6 +15,24 @@ type Metrics = {
   walletTransactions: number;
 };
 
+const METRICS_PAGE_SIZE = 100;
+
+async function loadAllMetricRows<T>(
+  loadPage: (from: number, to: number) => PromiseLike<{
+    data: T[] | null;
+    error: { message: string } | null;
+  }>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += METRICS_PAGE_SIZE) {
+    const { data, error } = await loadPage(from, from + METRICS_PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < METRICS_PAGE_SIZE) return rows;
+  }
+}
+
 async function safeCount(
   admin: ReturnType<typeof createAdminClient>,
   table: string,
@@ -42,21 +60,23 @@ export async function GET() {
   // from the business total merely because they have not finished onboarding.
   let publicMemberIds = new Set<string>();
   try {
-    const { data, error } = await admin
-      .from('profiles')
-      .select('id, email, deleted_at');
-    if (error) {
-      console.warn('metrics: failed to load public profiles:', error.message);
-    } else {
-      publicMemberIds = new Set(
-        (data ?? [])
-          .filter((profile) =>
-            !profile.deleted_at &&
-            !(typeof profile.email === 'string' && profile.email.toLowerCase().endsWith('@adaptivetest.local'))
-          )
-          .map((profile) => profile.id as string)
-      );
-    }
+    // Use explicit small pages: the Supabase API row cap is lower than the
+    // current profile count, so a single select silently undercounts members.
+    const data = await loadAllMetricRows<{ id: string; email: string | null; deleted_at: string | null }>(
+      (from, to) => admin
+        .from('profiles')
+        .select('id, email, deleted_at')
+        .order('id', { ascending: true })
+        .range(from, to),
+    );
+    publicMemberIds = new Set(
+      data
+        .filter((profile) =>
+          !profile.deleted_at &&
+          !(typeof profile.email === 'string' && profile.email.toLowerCase().endsWith('@adaptivetest.local'))
+        )
+        .map((profile) => profile.id)
+    );
   } catch (err) {
     console.warn('metrics: exception loading public profiles:', err);
   }
@@ -77,33 +97,34 @@ export async function GET() {
     console.warn('metrics: exception counting active listings:', err);
   }
 
-  // The traction slide says “completed”, so do not count pending/cancelled
-  // order rows in this metric.
+  // Count paid marketplace order parents once, including orders still in
+  // fulfilment. Product baskets keep their parent at `paid` while each item
+  // advances independently, so counting only `completed`/`delivered` misses
+  // genuine paid orders. Pending, disputed, refunded, and cancelled orders do
+  // not qualify.
   let orders = 0;
   try {
     const { count, error } = await admin
       .from('orders')
       .select('*', { count: 'exact', head: true })
-      .in('status', ['completed', 'delivered']);
-    if (error) console.warn('metrics: failed to count completed orders:', error.message);
+      .in('status', ['paid', 'in_progress', 'completed', 'delivered']);
+    if (error) console.warn('metrics: failed to count paid orders:', error.message);
     orders = count ?? 0;
   } catch (err) {
-    console.warn('metrics: exception counting completed orders:', err);
+    console.warn('metrics: exception counting paid orders:', err);
   }
 
   // Count distinct paid members rather than investment rows. The legacy table
   // has changed shape over time, so support its known buyer-key variants.
   let founderBuyers = 0;
   try {
-    const { data, error } = await admin.from('founder_investments').select('*');
-    if (error) {
-      console.warn('metrics: failed to load founder investments:', error.message);
-    } else {
-      const buyerIds = (data ?? [])
-        .map((row: Record<string, unknown>) => row.user_id ?? row.buyer_id ?? row.member_id)
-        .filter((id): id is string => typeof id === 'string' && id.length > 0);
-      founderBuyers = buyerIds.length > 0 ? new Set(buyerIds).size : (data?.length ?? 0);
-    }
+    const data = await loadAllMetricRows<Record<string, unknown>>(
+      (from, to) => admin.from('founder_investments').select('*').range(from, to),
+    );
+    const buyerIds = data
+      .map((row) => row.user_id ?? row.buyer_id ?? row.member_id)
+      .filter((id): id is string => typeof id === 'string' && id.length > 0);
+    founderBuyers = buyerIds.length > 0 ? new Set(buyerIds).size : data.length;
   } catch (err) {
     console.warn('metrics: exception loading founder investments:', err);
   }
@@ -111,14 +132,17 @@ export async function GET() {
   // ₮ in circulation — sum of trust_balances.balance across all users
   let trustInCirculation = 0;
   try {
-    const { data, error } = await admin.from('trust_balances').select('user_id, balance');
-    if (!error && data) {
-      trustInCirculation = data.reduce(
-        (sum: number, row: { user_id?: string; balance?: number | null }) =>
-          publicMemberIds.has(row.user_id ?? '') ? sum + (row.balance ?? 0) : sum,
-        0
-      );
-    }
+    const data = await loadAllMetricRows<{ user_id: string | null; balance: number | null }>(
+      (from, to) => admin
+        .from('trust_balances')
+        .select('user_id, balance')
+        .order('user_id', { ascending: true })
+        .range(from, to),
+    );
+    trustInCirculation = data.reduce(
+      (sum, row) => publicMemberIds.has(row.user_id ?? '') ? sum + (row.balance ?? 0) : sum,
+      0,
+    );
   } catch (err) {
     console.warn('metrics: trust_balances sum failed:', err);
   }
@@ -128,13 +152,13 @@ export async function GET() {
   // count (it was previously the source of a misleading zero on this slide).
   let aiAgentRuns = 0;
   try {
-    const { data, error } = await admin.from('trust_ledger').select('type').neq('type', 'test_seed');
-    if (!error && data) {
-      aiAgentRuns = data.filter((row: { type?: string | null }) => {
-        const type = row.type ?? '';
-        return type.startsWith('agent_') && !type.startsWith('agent_refund_');
-      }).length;
-    }
+    const data = await loadAllMetricRows<{ type: string | null }>(
+      (from, to) => admin.from('trust_ledger').select('type').neq('type', 'test_seed').range(from, to),
+    );
+    aiAgentRuns = data.filter((row) => {
+      const type = row.type ?? '';
+      return type.startsWith('agent_') && !type.startsWith('agent_refund_');
+    }).length;
   } catch (err) {
     console.warn('metrics: agent run count failed:', err);
   }
@@ -143,13 +167,10 @@ export async function GET() {
   // use it, but expose it separately from actual agent-run count.
   let aiCreditsUsed = 0;
   try {
-    const { data, error } = await admin.from('ai_credits').select('lifetime_spent');
-    if (!error && data) {
-      aiCreditsUsed = data.reduce(
-        (sum: number, row: { lifetime_spent?: number | null }) => sum + (row.lifetime_spent ?? 0),
-        0
-      );
-    }
+    const data = await loadAllMetricRows<{ lifetime_spent: number | null }>(
+      (from, to) => admin.from('ai_credits').select('lifetime_spent').range(from, to),
+    );
+    aiCreditsUsed = data.reduce((sum, row) => sum + (row.lifetime_spent ?? 0), 0);
   } catch (err) {
     console.warn('metrics: ai_credits sum failed:', err);
   }
