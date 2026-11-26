@@ -27,6 +27,7 @@ import {
   writeInboxCache,
   writeThreadCache,
 } from '@/lib/messaging/cache'
+import { MESSAGE_COMPOSER_MAX_HEIGHT, resizeMessageTextarea } from '@/lib/messaging/textarea'
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 interface Profile {
@@ -323,6 +324,10 @@ function MessagesPageInner() {
   // refresh unread counts/previews in the background — those
   // shouldn't flash the spinner over an already-populated list.
   const hasLoadedConversationsRef = useRef(false)
+
+  useEffect(() => {
+    if (inputRef.current) resizeMessageTextarea(inputRef.current)
+  }, [input])
 
   const selectConversation = useCallback((id: string) => {
     setActiveId(id)
@@ -923,7 +928,10 @@ function MessagesPageInner() {
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage() }
+    if (e.key === 'Enter' && !e.shiftKey && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault()
+      void sendMessage()
+    }
   }
 
   const onPickFiles = (files: FileList | null) => {
@@ -1062,7 +1070,7 @@ function MessagesPageInner() {
           border-top: 1px solid rgba(56,189,248,0.1);
           display: flex;
           gap: 0.65rem;
-          align-items: center;
+          align-items: flex-end;
           background: rgba(10,20,35,0.96);
           flex-shrink: 0;
         }
@@ -1098,7 +1106,7 @@ function MessagesPageInner() {
           height: 22px;
           cursor: pointer;
         }
-        .msg-textarea { flex: 1; background: rgba(30,41,59,0.95); border: 1px solid rgba(148,163,184,0.18); border-radius: 999px; color: #f1f5f9; font-family: inherit; font-size: 16px; padding: 0.74rem 1rem; resize: none; outline: none; max-height: 120px; overflow-y: auto; }
+        .msg-textarea { flex: 1; box-sizing: border-box; min-height: 46px; background: rgba(30,41,59,0.95); border: 1px solid rgba(148,163,184,0.18); border-radius: 24px; color: #f1f5f9; font-family: inherit; font-size: 16px; line-height: 1.4; padding: 0.65rem 1rem; resize: none; outline: none; max-height: ${MESSAGE_COMPOSER_MAX_HEIGHT}px; overflow-y: hidden; }
         .msg-textarea:focus { border-color: rgba(56,189,248,0.35); }
         .msg-send-btn { background: linear-gradient(135deg,#2dd4bf,#38bdf8); border: none; border-radius: 999px; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: opacity 0.15s, transform 0.15s; box-shadow: 0 10px 24px rgba(34,211,238,0.18); }
         .msg-send-btn:hover { opacity: 0.88; }
@@ -1509,8 +1517,9 @@ function MessagesPageInner() {
                 onKeyDown={handleKeyDown}
                 placeholder="Type a message…"
                 rows={1}
+                aria-label="Message input. Press Enter for a new line; Control or Command plus Enter to send."
               />
-              <button className="msg-send-btn" onClick={sendMessage} disabled={(!input.trim() && attachedFiles.length === 0 && !selectedGif) || sending} title="Send">
+              <button type="button" className="msg-send-btn" onClick={sendMessage} disabled={(!input.trim() && attachedFiles.length === 0 && !selectedGif) || sending} title="Send">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
                 </svg>

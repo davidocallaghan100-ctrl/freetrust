@@ -19,6 +19,7 @@ import {
   markMessagesRead,
   type MessageReadReceipt,
 } from '@/lib/messageReadReceipts'
+import { MESSAGE_COMPOSER_MAX_HEIGHT, resizeMessageTextarea } from '@/lib/messaging/textarea'
 
 // Inline message drawer — opens on top of the profile page as a
 // slide-in panel so clicking "Message" NEVER leaves the current URL.
@@ -133,6 +134,10 @@ export default function MessageDrawer({
   const messageRefs = useRef<Map<string, HTMLDivElement>>(new Map())
   const markedReadRef = useRef<Set<string>>(new Set())
   const channelRef = useRef<RealtimeChannel | null>(null)
+
+  useEffect(() => {
+    if (inputRef.current) resizeMessageTextarea(inputRef.current)
+  }, [input])
 
   // Close handler — resets all state + tears down the realtime
   // channel. Uses a ref for the channel so reopens don't leak.
@@ -378,7 +383,7 @@ export default function MessageDrawer({
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
       void send()
     }
@@ -560,7 +565,9 @@ export default function MessageDrawer({
           resize: none;
           outline: none;
           min-height: 44px;
-          max-height: 120px;
+           max-height: ${MESSAGE_COMPOSER_MAX_HEIGHT}px;
+           overflow-y: hidden;
+           box-sizing: border-box;
         }
         .drawer-textarea:focus {
           border-color: rgba(52,211,153,0.5);
@@ -804,18 +811,12 @@ export default function MessageDrawer({
             ref={inputRef}
             className="drawer-textarea"
             value={input}
-            onChange={e => {
-                setInput(e.target.value)
-                // Auto-resize: expand up to 160px, then scroll
-                const el = e.target
-                el.style.height = 'auto'
-                el.style.height = Math.min(el.scrollHeight, 160) + 'px'
-              }}
+            onChange={e => setInput(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder={conversationId ? 'Type a message…' : 'Opening…'}
             rows={1}
             disabled={!conversationId || setupLoading}
-            aria-label="Message input"
+            aria-label="Message input. Press Enter for a new line; Control or Command plus Enter to send."
           />
           <button
             type="button"
