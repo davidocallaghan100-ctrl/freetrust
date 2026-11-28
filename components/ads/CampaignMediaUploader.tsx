@@ -18,7 +18,7 @@ import {
   uploadVideoResumable,
   type UploadProgressSnapshot,
 } from '@/lib/storage/directUpload'
-import { createClient } from '@/lib/supabase/client'
+import { createClient, getStoredSessionCredentials } from '@/lib/supabase/client'
 import styles from './CampaignMediaUploader.module.css'
 
 export type CampaignMediaUploaderHandle = {
@@ -44,6 +44,38 @@ type StagedUpload = {
 function formatMiB(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`
 }
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => reject(new Error(message)), timeoutMs)
+    }),
+  ]).finally(() => {
+    if (timeout) clearTimeout(timeout)
+  })
+}
+
+async function resolveUploadAuth(supabase: ReturnType<typeof createClient>): Promise<{ userId: string; accessToken: string } | null> {
+  // Prefer the SSR cookie: auth.getSession() can block on GoTrue's async lock
+  // in iOS Safari/WKWebView even when the user is already signed in.
+  const stored = getStoredSessionCredentials()
+  const stillValid = stored && (stored.expiresAt == null || stored.expiresAt > Math.floor(Date.now() / 1000) + 30)
+  if (stillValid) return { userId: stored.userId, accessToken: stored.accessToken }
+
+  const { data, error } = await withTimeout(
+    supabase.auth.getSession(),
+    12_000,
+    'Session lookup timed out. Please refresh and try again.',
+  )
+  const session = data.session
+  if (error || !session?.user?.id || !session.access_token) return null
+  return { userId: session.user.id, accessToken: session.access_token }
+}
+
+const RESERVE_UPLOAD_TIMEOUT_MS = 20_000
+const RESERVE_UPLOAD_TIMEOUT_MESSAGE = 'Preparing private storage timed out. Check your connection and retry the upload.'
 
 const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
   storagePath: string | null
@@ -73,6 +105,7 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
   const [progress, setProgress] = useState<UploadProgressSnapshot | null>(null)
+  const [uploadStage, setUploadStage] = useState('')
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [retry, setRetry] = useState<PendingRetry | null>(null)
@@ -153,22 +186,44 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
   }), [cleanupPath])
 
   const reserveUpload = async (pending: PendingRetry, signal: AbortSignal) => {
-    const response = await fetch('/api/ads/media', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      cache: 'no-store',
-      signal,
-      body: JSON.stringify({
-        action: 'reserve',
-        storagePath: pending.storagePath,
-        mediaType: pending.kind,
-        contentType: pending.mime,
-        sizeBytes: pending.file.size,
-      }),
-    })
-    const payload = await response.json().catch(() => ({})) as { error?: unknown; reserved?: unknown }
-    if (!response.ok || payload.reserved !== true) {
-      throw new Error(typeof payload.error === 'string' ? payload.error : 'Campaign media capacity could not be reserved; retry the upload.')
+    const requestController = new AbortController()
+    let timedOut = false
+    const abortWithParent = () => requestController.abort()
+    signal.addEventListener('abort', abortWithParent, { once: true })
+    const timeout = setTimeout(() => {
+      timedOut = true
+      requestController.abort()
+    }, RESERVE_UPLOAD_TIMEOUT_MS)
+
+    try {
+      const response = await fetch('/api/ads/media', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        signal: requestController.signal,
+        body: JSON.stringify({
+          action: 'reserve',
+          storagePath: pending.storagePath,
+          mediaType: pending.kind,
+          contentType: pending.mime,
+          sizeBytes: pending.file.size,
+        }),
+      })
+      const payload = await response.json().catch(caught => {
+        if (timedOut || signal.aborted) throw caught
+        return {}
+      }) as { error?: unknown; reserved?: unknown }
+      if (timedOut) throw new Error(RESERVE_UPLOAD_TIMEOUT_MESSAGE)
+      if (!response.ok || payload.reserved !== true) {
+        throw new Error(typeof payload.error === 'string' ? payload.error : 'Campaign media capacity could not be reserved; retry the upload.')
+      }
+    } catch (caught) {
+      if (signal.aborted) throw caught
+      if (timedOut) throw new Error(RESERVE_UPLOAD_TIMEOUT_MESSAGE)
+      throw caught
+    } finally {
+      clearTimeout(timeout)
+      signal.removeEventListener('abort', abortWithParent)
     }
   }
 
@@ -208,15 +263,16 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
     activeUploadControllerRef.current = controller
     setError('')
     setSuccess('')
-    setProgress({ bytesUploaded: 0, bytesTotal: pending.file.size, percent: 0, etaSeconds: null })
+    setProgress(null)
+    setUploadStage('Checking your session…')
     changeBusy(true)
     let objectUrl: string | null = null
     let uploadAttempt = pending
 
     try {
       const supabase = createClient()
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession()
-      if (sessionError || !session?.access_token || !session.user) {
+      const session = await resolveUploadAuth(supabase)
+      if (!session?.accessToken || !session.userId) {
         throw new Error('Your session expired. Sign in again, then retry the upload.')
       }
 
@@ -224,25 +280,28 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
         ? pending
         : {
             ...pending,
-            storagePath: makeAdMediaStoragePath(session.user.id, pending.mime, crypto.randomUUID()) ?? '',
+            storagePath: makeAdMediaStoragePath(session.userId, pending.mime, crypto.randomUUID()) ?? '',
           }
       if (!readyPending.storagePath) throw new Error('Your account session could not be verified. Refresh and try again.')
       uploadAttempt = readyPending
 
       stagedPathsRef.current.add(readyPending.storagePath)
       activeUploadPathRef.current = readyPending.storagePath
+      setUploadStage('Preparing private storage…')
       await reserveUpload(readyPending, controller.signal)
 
       objectUrl = URL.createObjectURL(readyPending.file)
       let uploadError: unknown = null
       try {
+        setUploadStage('Uploading to private storage…')
+        setProgress({ bytesUploaded: 0, bytesTotal: readyPending.file.size, percent: 0, etaSeconds: null })
         if (readyPending.kind === 'video' && readyPending.file.size >= RESUMABLE_UPLOAD_THRESHOLD_BYTES) {
           await uploadVideoResumable({
             bucket: AD_CAMPAIGN_MEDIA_BUCKET,
             storagePath: readyPending.storagePath,
             file: readyPending.file,
             contentType: readyPending.mime,
-            accessToken: session.access_token,
+            accessToken: session.accessToken,
             timeoutMs: getVideoUploadTimeoutMs(readyPending.file.size),
             signal: controller.signal,
             onProgress: snapshot => { if (mountedRef.current) setProgress(snapshot) },
@@ -253,7 +312,7 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
             storagePath: readyPending.storagePath,
             file: readyPending.file,
             contentType: readyPending.mime,
-            accessToken: session.access_token,
+            accessToken: session.accessToken,
             timeoutMs: readyPending.kind === 'video' ? getVideoUploadTimeoutMs(readyPending.file.size) : PHOTO_UPLOAD_TIMEOUT_MS,
             signal: controller.signal,
             onProgress: snapshot => { if (mountedRef.current) setProgress(snapshot) },
@@ -267,6 +326,7 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
       activeUploadPathRef.current = null
 
       try {
+        setUploadStage('Verifying uploaded media…')
         await completeUpload(readyPending.storagePath, readyPending.kind)
       } catch (registrationError) {
         if (uploadError) throw uploadError
@@ -294,6 +354,7 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
         void refreshStagedUploads()
       }
     } finally {
+      if (mountedRef.current) setUploadStage('')
       if (activeUploadControllerRef.current === controller) activeUploadControllerRef.current = null
       if (activeUploadPathRef.current === uploadAttempt.storagePath) activeUploadPathRef.current = null
       changeBusy(false)
@@ -408,10 +469,10 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
         <small>JPEG, PNG, GIF, WebP, HEIC, HEIF · MP4, WebM, QuickTime, M4V, 3GPP · images ≤10 MiB, videos ≤300 MiB</small>
       </div>
 
-      {uploading && progress ? (
+      {uploading ? (
         <div className={styles.progress} role="status" aria-live="polite">
-          <div className={styles.progressHeader}><span>Uploading to private storage</span><strong>{formatUploadProgress(progress)}</strong></div>
-          <div className={styles.track}><span style={{ width: `${progress.percent}%` }} /></div>
+          <div className={styles.progressHeader}><span>{uploadStage}</span>{progress ? <strong>{formatUploadProgress(progress)}</strong> : null}</div>
+          {progress ? <div className={styles.track}><span style={{ width: `${progress.percent}%` }} /></div> : null}
         </div>
       ) : null}
       {success ? <div className={styles.success} role="status" aria-live="polite">{success}</div> : null}
