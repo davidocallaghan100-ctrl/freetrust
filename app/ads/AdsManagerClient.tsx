@@ -14,6 +14,7 @@ type Campaign = {
   id: string
   owner_type: 'personal' | 'business' | 'organisation'
   owner_id: string
+  billing_mode: 'prepaid' | 'admin_free'
   campaign_name: string
   objective: string
   headline: string
@@ -171,7 +172,13 @@ async function responsePayload(response: Response): Promise<Record<string, unkno
   return response.json().catch(() => ({})) as Promise<Record<string, unknown>>
 }
 
-export default function AdsManagerClient({ ownerId }: { ownerId: string }) {
+export default function AdsManagerClient({
+  ownerId,
+  isAdminFreeAdvertiser = false,
+}: {
+  ownerId: string
+  isAdminFreeAdvertiser?: boolean
+}) {
   const [campaigns, setCampaigns] = useState<Campaign[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -240,8 +247,8 @@ export default function AdsManagerClient({ ownerId }: { ownerId: string }) {
     setActionError('')
     setNotice('')
 
-    const dailyBudgetCents = eurosToCents(form.dailyBudget)
-    const lifetimeBudgetCents = eurosToCents(form.lifetimeBudget)
+    const dailyBudgetCents = isAdminFreeAdvertiser ? 0 : eurosToCents(form.dailyBudget)
+    const lifetimeBudgetCents = isAdminFreeAdvertiser ? 0 : eurosToCents(form.lifetimeBudget)
     const startAt = localDateTimeToIso(form.startAt)
     const endAt = localDateTimeToIso(form.endAt)
     const destination = form.destination.trim()
@@ -249,11 +256,11 @@ export default function AdsManagerClient({ ownerId }: { ownerId: string }) {
     const destinationUrl = destination && !listingId ? destination : null
     const mediaUrl = form.mediaUrl.trim() || null
 
-    if (!dailyBudgetCents || !lifetimeBudgetCents) {
+    if (!isAdminFreeAdvertiser && (!dailyBudgetCents || !lifetimeBudgetCents)) {
       setActionError('Enter daily and lifetime budgets as positive EUR amounts with up to two decimal places.')
       return
     }
-    if (lifetimeBudgetCents < dailyBudgetCents) {
+    if (!isAdminFreeAdvertiser && lifetimeBudgetCents! < dailyBudgetCents!) {
       setActionError('The lifetime budget must be at least as high as the daily budget.')
       return
     }
@@ -413,7 +420,9 @@ export default function AdsManagerClient({ ownerId }: { ownerId: string }) {
 
         <div className={styles.notice} role="note">
           <span className={styles.noticeIcon} aria-hidden="true">i</span>
-          <span>Every campaign is reviewed before it runs. FreeTrust sets the click price.</span>
+          <span>{isAdminFreeAdvertiser
+            ? 'Your personal ads are free to place. They still go through FreeTrust review and keep the same live performance metrics.'
+            : 'Every campaign is reviewed before it runs. FreeTrust sets the click price.'}</span>
           <span className={styles.previewLabel}>Live campaign data</span>
         </div>
 
@@ -454,7 +463,9 @@ export default function AdsManagerClient({ ownerId }: { ownerId: string }) {
                 Saving changes sends this campaign back to FreeTrust review. Its approval and click price are cleared until it is reviewed again.
               </div>
             ) : (
-              <p className={styles.formIntro}>New campaigns are submitted directly for review. You can’t set the click price or approve your own campaign.</p>
+              <p className={styles.formIntro}>{isAdminFreeAdvertiser
+                ? 'Your personal campaign is free to advertise. It will be submitted for review with no click charge or prepaid funding; performance remains visible in this dashboard.'
+                : 'New campaigns are submitted directly for review. You can’t set the click price or approve your own campaign.'}</p>
             )}
 
             <form className={styles.form} onSubmit={saveCampaign}>
@@ -495,14 +506,18 @@ export default function AdsManagerClient({ ownerId }: { ownerId: string }) {
                     <option value="video">Video</option>
                   </select>
                 </label>
-                <label className={styles.field}>
-                  <span>Daily budget · EUR</span>
-                  <input type="number" inputMode="decimal" min="0.01" step="0.01" value={form.dailyBudget} onChange={event => updateForm('dailyBudget', event.target.value)} required placeholder="10.00" />
-                </label>
-                <label className={styles.field}>
-                  <span>Lifetime budget · EUR</span>
-                  <input type="number" inputMode="decimal" min="0.01" step="0.01" value={form.lifetimeBudget} onChange={event => updateForm('lifetimeBudget', event.target.value)} required placeholder="50.00" />
-                </label>
+                {!isAdminFreeAdvertiser ? (
+                  <>
+                    <label className={styles.field}>
+                      <span>Daily budget · EUR</span>
+                      <input type="number" inputMode="decimal" min="0.01" step="0.01" value={form.dailyBudget} onChange={event => updateForm('dailyBudget', event.target.value)} required placeholder="10.00" />
+                    </label>
+                    <label className={styles.field}>
+                      <span>Lifetime budget · EUR</span>
+                      <input type="number" inputMode="decimal" min="0.01" step="0.01" value={form.lifetimeBudget} onChange={event => updateForm('lifetimeBudget', event.target.value)} required placeholder="50.00" />
+                    </label>
+                  </>
+                ) : null}
                 <label className={styles.field}>
                   <span>Start date and time</span>
                   <input type="datetime-local" value={form.startAt} onChange={event => updateForm('startAt', event.target.value)} required />
@@ -513,7 +528,7 @@ export default function AdsManagerClient({ ownerId }: { ownerId: string }) {
                 </label>
               </div>
               <div className={styles.formFooter}>
-                <span>Times are saved in UTC and shown in your local time.</span>
+                <span>{isAdminFreeAdvertiser ? 'No ad budget or prepaid balance is charged to your admin account.' : 'Times are saved in UTC and shown in your local time.'}</span>
                 <div className={styles.formActions}>
                   <button type="button" className={styles.secondaryButton} onClick={closeForm} disabled={saving}>Cancel</button>
                   <button type="submit" className={styles.primaryButton} disabled={saving}>{saving ? 'Saving…' : editingCampaign ? 'Save changes' : 'Submit for review'}</button>
@@ -573,7 +588,9 @@ export default function AdsManagerClient({ ownerId }: { ownerId: string }) {
                 <tbody>
                   {campaigns.map(campaign => {
                     const canEdit = ['draft', 'pending_approval', 'active', 'paused'].includes(campaign.status)
-                    const canFund = Boolean(campaign.approved_at) && !['draft', 'pending_approval', 'completed', 'rejected'].includes(campaign.status)
+                    const canFund = campaign.billing_mode === 'prepaid'
+                      && Boolean(campaign.approved_at)
+                      && !['draft', 'pending_approval', 'completed', 'rejected'].includes(campaign.status)
                     const progress = budgetPercent(campaign)
                     return (
                       <tr key={campaign.id}>
@@ -599,14 +616,16 @@ export default function AdsManagerClient({ ownerId }: { ownerId: string }) {
                           {statusHint(campaign) ? <small className={styles.statusHint}>{statusHint(campaign)}</small> : null}
                         </td>
                         <td data-label="Budget">
-                          <strong>{euro(campaign.spent_cents)} <span className={styles.muted}>of {euro(campaign.lifetime_budget_cents)}</span></strong>
-                          <div className={styles.progressTrack} role="progressbar" aria-label={`${campaign.campaign_name} lifetime budget used`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: `${progress}%` }} /></div>
-                          <small className={styles.statusHint}>Daily limit {euro(campaign.daily_budget_cents)}</small>
+                          {campaign.billing_mode === 'admin_free'
+                            ? <><strong>Free to place</strong><small className={styles.statusHint}>€0 advertiser charge</small></>
+                            : <><strong>{euro(campaign.spent_cents)} <span className={styles.muted}>of {euro(campaign.lifetime_budget_cents)}</span></strong><div className={styles.progressTrack} role="progressbar" aria-label={`${campaign.campaign_name} lifetime budget used`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: `${progress}%` }} /></div><small className={styles.statusHint}>Daily limit {euro(campaign.daily_budget_cents)}</small></>}
                         </td>
                         <td data-label="Results">
                           {campaign.metrics ? <><strong>{count(campaign.metrics.impressions)}</strong><span className={styles.resultUnit}> impressions</span><small className={styles.statusHint}>{count(campaign.metrics.clicks)} clicks</small></> : <span className={styles.muted}>Unavailable</span>}
                         </td>
-                        <td data-label="Prepaid"><strong>{euro(campaign.funded_balance_cents)}</strong><small className={styles.statusHint}>remaining</small></td>
+                        <td data-label="Prepaid">{campaign.billing_mode === 'admin_free'
+                          ? <><strong>Not required</strong><small className={styles.statusHint}>Free admin campaign</small></>
+                          : <><strong>{euro(campaign.funded_balance_cents)}</strong><small className={styles.statusHint}>remaining</small></>}</td>
                         <td data-label="Actions">
                           <div className={styles.rowActions}>
                             {canEdit ? <button type="button" className={styles.rowButton} onClick={() => openEditForm(campaign)}>Manage</button> : null}
@@ -627,7 +646,9 @@ export default function AdsManagerClient({ ownerId }: { ownerId: string }) {
           {!metricsAvailable && !loading && campaigns.length > 0 ? <p className={styles.metricsNote}>Some performance totals are unavailable; no estimates are shown.</p> : null}
         </section>
 
-        <p className={styles.footerNote}>Campaign delivery requires FreeTrust approval, an admin-set click price, a valid schedule, and prepaid balance. Editing an approved campaign returns it to review.</p>
+        <p className={styles.footerNote}>{isAdminFreeAdvertiser
+          ? 'All campaigns still require FreeTrust approval and a valid schedule. Your personal admin-exempt campaigns show real performance metrics and never deduct advertiser spend or require prepaid funding.'
+          : 'Campaign delivery requires FreeTrust approval, an admin-set click price, a valid schedule, and prepaid balance. Editing an approved campaign returns it to review.'}</p>
       </div>
     </main>
   )

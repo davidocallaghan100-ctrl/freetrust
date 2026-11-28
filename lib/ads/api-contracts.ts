@@ -3,7 +3,7 @@ import {
   validateAdCampaignDraft,
   type AdCampaignDraft,
   type AdObjective,
-} from './policy'
+} from './policy.ts'
 
 type ContractResult<T> = { ok: true; value: T } | { ok: false; error: string }
 type CampaignRow = {
@@ -11,6 +11,7 @@ type CampaignRow = {
   created_by: string
   owner_type: 'personal' | 'business' | 'organisation'
   owner_id: string
+  billing_mode?: 'prepaid' | 'admin_free'
   campaign_name: string
   objective: AdObjective
   headline: string
@@ -73,12 +74,15 @@ function readAliasedField(input: Record<string, unknown>, names: string[]): Cont
     : { ok: true, value: { present: false } }
 }
 
-export function validateAdCampaignCreateBody(input: unknown): ContractResult<AdCampaignDraft> {
+export function validateAdCampaignCreateBody(
+  input: unknown,
+  options: { allowZeroBudget?: boolean } = {},
+): ContractResult<AdCampaignDraft> {
   if (!isRecord(input)) return { ok: false, error: 'Campaign details are required' }
   if (!hasOnlyKeys(input, CREATE_FIELDS)) {
     return { ok: false, error: 'Campaign includes unsupported or server-managed fields' }
   }
-  const result = validateAdCampaignDraft(input)
+  const result = validateAdCampaignDraft(input, options)
   return result.ok ? result : { ok: false, error: result.error }
 }
 
@@ -105,6 +109,7 @@ function draftFromRow(row: CampaignRow): Record<string, unknown> {
 export function validateAdCampaignUpdateBody(
   input: unknown,
   current: CampaignRow,
+  options: { allowZeroBudget?: boolean } = {},
 ): ContractResult<{ draft: AdCampaignDraft; changed: boolean }> {
   if (!isRecord(input)) return { ok: false, error: 'Campaign updates are required' }
   if (!hasOnlyKeys(input, UPDATE_FIELDS)) {
@@ -132,8 +137,12 @@ export function validateAdCampaignUpdateBody(
   }
   if (!changed) return { ok: false, error: 'No editable campaign fields were provided' }
 
-  const result = validateAdCampaignDraft(merged)
+  const result = validateAdCampaignDraft(merged, options)
   if (!result.ok) return { ok: false, error: result.error }
+  if (options.allowZeroBudget
+    && (result.value.dailyBudgetCents !== 0 || result.value.lifetimeBudgetCents !== 0)) {
+    return { ok: false, error: 'Admin-free campaigns must remain zero budget' }
+  }
   return { ok: true, value: { draft: result.value, changed } }
 }
 
@@ -165,6 +174,7 @@ export function campaignDraftToInsert(
     created_by: createdBy,
     owner_type: draft.ownerType,
     owner_id: draft.ownerId,
+    billing_mode: 'prepaid',
     livemode,
     status: 'pending_approval',
   }

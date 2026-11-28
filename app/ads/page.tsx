@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
+import { isFreeTrustAdminEmail } from '@/lib/admin/emails'
 import { createClient } from '@/lib/supabase/server'
 import AdsManagerClient from './AdsManagerClient'
 
@@ -16,5 +17,5 @@ export default async function AdsPage() {
   const { data: { user }, error } = await supabase.auth.getUser()
   if (error || !user) redirect('/login?redirect=%2Fads')
 
-  return <AdsManagerClient ownerId={user.id} />
+  return <AdsManagerClient ownerId={user.id} isAdminFreeAdvertiser={isFreeTrustAdminEmail(user.email)} />
 }

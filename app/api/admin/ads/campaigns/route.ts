@@ -8,7 +8,7 @@ import { privateJson } from '@/lib/ads/http'
 
 const STATUSES = ['draft', 'pending_approval', 'active', 'paused', 'completed', 'rejected']
 const CAMPAIGN_FIELDS = [
-  'id, created_by, owner_type, owner_id, livemode, campaign_name, objective, headline, description',
+  'id, created_by, owner_type, owner_id, billing_mode, livemode, campaign_name, objective, headline, description',
   'media_url, media_type, destination_url, listing_id, targeting, start_at, end_at',
   'daily_budget_cents, lifetime_budget_cents, cost_per_click_cents, funded_balance_cents',
   'total_funded_cents, spent_cents, status, pause_reason, moderated_by, moderated_at, approved_by, approved_at, rejection_reason, created_at, updated_at',
@@ -32,6 +32,7 @@ export async function GET(request: NextRequest) {
     let query = admin
       .from('ad_campaigns')
       .select(CAMPAIGN_FIELDS)
+      .eq('billing_mode', 'prepaid')
       .order('created_at', { ascending: false })
       .limit(limit)
     if (requestedStatus !== 'all') query = query.eq('status', requestedStatus)

@@ -363,7 +363,7 @@ export default function Nav() {
     DIGITAL: tNav('digital'), SOCIAL: tNav('social'), EARN: tNav('earn'), EVENTS: tNav('events'), PLANET: tNav('planet'), 'EARLY INVESTORS': tNav('earlyInvestors'), CREATE: tNav('create'), EXPERIENCE: tNav('experience'), ACCOUNT: tNav('account'),
     'Trust Wallet': tNav('wallet'), Newsfeed: tNav('newsfeed'), 'Product Marketplace': tNav('productMarketplace'), 'Services Marketplace': tNav('servicesMarketplace'), Grassroots: tNav('grassroots'), 'Member Directory': tNav('memberDirectory'), 'My Ads': 'My Ads',
     Groups: tNav('groups'), Articles: tNav('articles'), Jobs: tNav('jobs'), 'Rent & Share': tNav('rentShare'), Organisations: tNav('organisations'), 'Add Organisation': tNav('addOrganisation'), Directory: tNav('directory'), 'My Calendar': tNav('myCalendar'), 'Activity Map': tNav('activityMap'), 'Add Event': tNav('addEvent'),
-    Impact: tNav('impact'), 'Early Investors': tNav('earlyInvestors'), 'Investor Deck': tNav('investorDeck'), Agents: tNav('agents'), Pubs: 'Pubs', Profile: tNav('profile'), 'Analytics Dashboard': tNav('analytics'), Settings: tNav('settings'),
+    Impact: tNav('impact'), 'Early Investors': tNav('earlyInvestors'), 'Investor Deck': tNav('investorDeck'), Agents: tNav('agents'), Pubs: 'Pubs', Profile: tNav('profile'), 'Analytics Dashboard': tNav('analytics'), Admin: 'Admin', Settings: tNav('settings'),
   } as Record<string, string>)[label] ?? label
 
   const visibleDrawerSections = DRAWER_SECTIONS
@@ -675,7 +675,7 @@ export default function Nav() {
           {user && [
             { href: '/profile', label: 'Profile', icon: '👤' },
             { href: '/analytics', label: 'Analytics Dashboard', icon: '📊' },
-            ...(isAdminUser ? [{ href: '/admin', label: 'Admin Analytics', icon: '🔒' }] : []),
+            ...(isAdminUser ? [{ href: '/admin', label: 'Admin', icon: '🔒' }] : []),
             { href: '/settings', label: 'Settings', icon: '⚙️' },
           ].map(({ href, label, icon }) => {
             const active = isActive(href)

@@ -2,9 +2,11 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 import { NextRequest, NextResponse } from 'next/server'
+import { isFreeTrustAdminEmail } from '@/lib/admin/emails'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { canManageCampaignOwner } from '@/lib/ads/access'
+import { canManageAdminFreePersonalCampaign } from '@/lib/ads/admin-placements'
 import {
   AD_CAMPAIGN_SELECT,
   draftInputFromCampaign,
@@ -22,12 +24,16 @@ export async function POST(_request: NextRequest, { params }: { params: { id: st
     const { data: { user }, error: authError } = await supabase.auth.getUser()
     if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+    const isFreeTrustAdmin = isFreeTrustAdminEmail(user.email)
     const admin = createAdminClient()
-    const { data: rawCampaign, error: readError } = await admin
+    let campaignQuery = admin
       .from('ad_campaigns')
       .select(AD_CAMPAIGN_SELECT)
       .eq('id', params.id)
-      .maybeSingle()
+    campaignQuery = isFreeTrustAdmin
+      ? campaignQuery.in('billing_mode', ['prepaid', 'admin_free'])
+      : campaignQuery.eq('billing_mode', 'prepaid')
+    const { data: rawCampaign, error: readError } = await campaignQuery.maybeSingle()
     if (readError) throw readError
     if (!rawCampaign) return NextResponse.json({ error: 'Campaign not found' }, { status: 404 })
 
@@ -35,11 +41,20 @@ export async function POST(_request: NextRequest, { params }: { params: { id: st
     if (!isAdOwnerType(campaign.owner_type) || !await canManageCampaignOwner(admin, user.id, campaign.owner_type, campaign.owner_id)) {
       return NextResponse.json({ error: 'You are not authorised to manage this campaign' }, { status: 403 })
     }
+    if (campaign.billing_mode === 'admin_free'
+      && !canManageAdminFreePersonalCampaign(user.email, user.id, campaign)) {
+      return NextResponse.json({ error: 'Campaign not found' }, { status: 404 })
+    }
+    if (campaign.billing_mode !== 'prepaid' && campaign.billing_mode !== 'admin_free') {
+      return NextResponse.json({ error: 'Campaign billing mode is unavailable' }, { status: 409 })
+    }
     if (!['draft', 'rejected'].includes(campaign.status)) {
       return NextResponse.json({ error: 'Only draft or rejected campaigns can be submitted for approval' }, { status: 409 })
     }
 
-    const validation = validateAdCampaignDraft(draftInputFromCampaign(campaign))
+    const validation = validateAdCampaignDraft(draftInputFromCampaign(campaign), {
+      allowZeroBudget: campaign.billing_mode === 'admin_free',
+    })
     if (!validation.ok) return NextResponse.json({ error: validation.error }, { status: 400 })
     if (validation.value.listingId) {
       const { data: listing, error: listingError } = await admin

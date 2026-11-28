@@ -2,9 +2,11 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 import { NextRequest } from 'next/server'
+import { isFreeTrustAdminEmail } from '@/lib/admin/emails'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { canManageCampaignOwner } from '@/lib/ads/access'
+import { canManageAdminFreePersonalCampaign } from '@/lib/ads/admin-placements'
 import {
   campaignDraftToUpdate,
   validateAdCampaignUpdateBody,
@@ -17,19 +19,22 @@ import type { AdCampaignRow } from '@/lib/ads/campaigns'
 type CampaignRouteRow = Omit<AdCampaignRow, 'approved_by'>
 
 const CAMPAIGN_FIELDS = [
-  'id, created_by, owner_type, owner_id, livemode, campaign_name, objective, headline, description',
+  'id, created_by, owner_type, owner_id, billing_mode, livemode, campaign_name, objective, headline, description',
   'media_url, media_type, destination_url, listing_id, targeting, start_at, end_at',
   'daily_budget_cents, lifetime_budget_cents, cost_per_click_cents, funded_balance_cents',
   'total_funded_cents, spent_cents, status, pause_reason, approved_at, rejection_reason, created_at, updated_at',
 ].join(', ')
 
-async function getCampaign(id: string) {
+async function getCampaign(id: string, includeAdminFree = false) {
   const admin = createAdminClient()
-  const { data, error } = await admin
+  let query = admin
     .from('ad_campaigns')
     .select(CAMPAIGN_FIELDS)
     .eq('id', id)
-    .maybeSingle()
+  query = includeAdminFree
+    ? query.in('billing_mode', ['prepaid', 'admin_free'])
+    : query.eq('billing_mode', 'prepaid')
+  const { data, error } = await query.maybeSingle()
   // The generated Supabase Database type has not been refreshed for the new
   // monetisation tables. Keep this cast at the query boundary after checking
   // the database error, and type only the columns selected by this route.
@@ -41,12 +46,17 @@ async function authorizeCampaign(request: NextRequest, id: string) {
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError || !user) return { response: privateJson({ error: 'Unauthorized' }, 401) } as const
 
-  const { admin, data: campaign, error } = await getCampaign(id)
+  const isFreeTrustAdmin = isFreeTrustAdminEmail(user.email)
+  const { admin, data: campaign, error } = await getCampaign(id, isFreeTrustAdmin)
   if (error) {
     console.error('[api/ads/campaigns/[id]] lookup failed:', error.message)
     return { response: privateJson({ error: 'Campaign is temporarily unavailable' }, 503) } as const
   }
   if (!campaign) return { response: privateJson({ error: 'Campaign not found' }, 404) } as const
+  if (campaign.billing_mode === 'admin_free'
+    && !canManageAdminFreePersonalCampaign(user.email, user.id, campaign)) {
+    return { response: privateJson({ error: 'Campaign not found' }, 404) } as const
+  }
   if (!await canManageCampaignOwner(admin, user.id, campaign.owner_type, campaign.owner_id)) {
     return { response: privateJson({ error: 'Forbidden' }, 403) } as const
   }
@@ -108,7 +118,9 @@ export async function PATCH(
     if (!['draft', 'pending_approval', 'active', 'paused'].includes(campaign.status)) {
       return privateJson({ error: 'This campaign can no longer be edited' }, 409)
     }
-    const validation = validateAdCampaignUpdateBody(parsed.value, campaign)
+    const validation = validateAdCampaignUpdateBody(parsed.value, campaign, {
+      allowZeroBudget: campaign.billing_mode === 'admin_free',
+    })
     if (!validation.ok) return privateJson({ error: validation.error }, 400)
 
     const { count, error: fundingError } = await admin

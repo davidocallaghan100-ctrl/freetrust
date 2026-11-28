@@ -5,6 +5,7 @@ export const AD_CAMPAIGN_SELECT = [
   'created_by',
   'owner_type',
   'owner_id',
+  'billing_mode',
   'livemode',
   'campaign_name',
   'objective',
@@ -37,7 +38,8 @@ export type AdCampaignRow = {
   created_by: string
   owner_type: AdOwnerType
   owner_id: string
-  livemode: boolean
+  billing_mode: 'prepaid' | 'admin_free'
+  livemode: boolean | null
   campaign_name: string
   objective: AdCampaignDraft['objective']
   headline: string

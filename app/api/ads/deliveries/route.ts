@@ -10,6 +10,7 @@ import { privateJson, readJsonObject } from '@/lib/ads/http'
 
 type CampaignCandidate = {
   id: string
+  billing_mode: 'prepaid' | 'admin_free'
   campaign_name: string
   objective: string
   headline: string
@@ -51,13 +52,13 @@ export async function POST(request: NextRequest) {
     const now = new Date().toISOString()
     const { data: candidates, error: campaignError } = await admin
       .from('ad_campaigns')
-      .select('id, campaign_name, objective, headline, description, media_url, media_type, targeting, listing_id, destination_url')
+      .select('id, billing_mode, campaign_name, objective, headline, description, media_url, media_type, targeting, listing_id, destination_url')
       .eq('status', 'active')
       .not('approved_at', 'is', null)
       .lte('start_at', now)
       .gt('end_at', now)
-      .gt('funded_balance_cents', 0)
-      .not('cost_per_click_cents', 'is', null)
+      .or('billing_mode.eq.admin_free,funded_balance_cents.gt.0')
+      .or('billing_mode.eq.admin_free,cost_per_click_cents.not.is.null')
       .order('created_at', { ascending: true })
       .limit(100)
     if (campaignError) {

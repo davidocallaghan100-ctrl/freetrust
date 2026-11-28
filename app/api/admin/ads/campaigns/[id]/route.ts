@@ -9,7 +9,7 @@ import { isUuid } from '@/lib/ads/policy'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 const CAMPAIGN_FIELDS = [
-  'id, created_by, owner_type, owner_id, livemode, campaign_name, objective, headline, description',
+  'id, created_by, owner_type, owner_id, billing_mode, livemode, campaign_name, objective, headline, description',
   'media_url, media_type, destination_url, listing_id, targeting, start_at, end_at',
   'daily_budget_cents, lifetime_budget_cents, cost_per_click_cents, funded_balance_cents',
   'total_funded_cents, spent_cents, status, pause_reason, moderated_by, moderated_at, approved_by, approved_at, rejection_reason, created_at, updated_at',
@@ -41,8 +41,9 @@ export async function PATCH(
     const admin = createAdminClient()
     const { data: campaign, error: campaignError } = await admin
       .from('ad_campaigns')
-      .select('id, status, start_at, end_at, daily_budget_cents, lifetime_budget_cents, funded_balance_cents, spent_cents, cost_per_click_cents, approved_at, updated_at')
+      .select('id, billing_mode, status, start_at, end_at, daily_budget_cents, lifetime_budget_cents, funded_balance_cents, spent_cents, cost_per_click_cents, approved_at, updated_at')
       .eq('id', params.id)
+      .eq('billing_mode', 'prepaid')
       .maybeSingle()
     if (campaignError) {
       console.error('[PATCH /api/admin/ads/campaigns/[id]] lookup failed:', campaignError.message)

@@ -91,7 +91,10 @@ export type DraftValidation =
   | { ok: false; error: string }
 
 /** Validate only campaign fields that can be set by an advertiser. */
-export function validateAdCampaignDraft(input: unknown): DraftValidation {
+export function validateAdCampaignDraft(
+  input: unknown,
+  options: { allowZeroBudget?: boolean } = {},
+): DraftValidation {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { ok: false, error: 'Campaign details are required' }
   }
@@ -157,10 +160,17 @@ export function validateAdCampaignDraft(input: unknown): DraftValidation {
     return { ok: false, error: 'Campaign start and end dates must be valid, and the end must follow the start' }
   }
 
-  const dailyBudgetCents = boundedInteger(body.dailyBudgetCents ?? body.daily_budget_cents, 1, MAX_CENTS)
-  const lifetimeBudgetCents = boundedInteger(body.lifetimeBudgetCents ?? body.lifetime_budget_cents, 1, MAX_CENTS)
-  if (!dailyBudgetCents || !lifetimeBudgetCents) {
-    return { ok: false, error: 'Daily and lifetime budgets must be positive EUR-cent amounts' }
+  const minimumBudget = options.allowZeroBudget ? 0 : 1
+  const dailyBudgetCents = boundedInteger(body.dailyBudgetCents ?? body.daily_budget_cents, minimumBudget, MAX_CENTS)
+  const lifetimeBudgetCents = boundedInteger(body.lifetimeBudgetCents ?? body.lifetime_budget_cents, minimumBudget, MAX_CENTS)
+  if (
+    dailyBudgetCents == null
+    || lifetimeBudgetCents == null
+    || (!options.allowZeroBudget && (dailyBudgetCents === 0 || lifetimeBudgetCents === 0))
+  ) {
+    return { ok: false, error: options.allowZeroBudget
+      ? 'Daily and lifetime budgets must be non-negative EUR-cent amounts'
+      : 'Daily and lifetime budgets must be positive EUR-cent amounts' }
   }
   if (lifetimeBudgetCents < dailyBudgetCents) {
     return { ok: false, error: 'Lifetime budget must be at least the daily budget' }

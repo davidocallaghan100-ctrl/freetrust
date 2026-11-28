@@ -87,7 +87,7 @@ export async function POST(
     const admin = createAdminClient()
     const { data: campaign, error: campaignError } = await admin
       .from('ad_campaigns')
-      .select('id, created_by, owner_type, owner_id, campaign_name, livemode, lifetime_budget_cents, funded_balance_cents, spent_cents, status, approved_at')
+      .select('id, created_by, owner_type, owner_id, billing_mode, campaign_name, livemode, lifetime_budget_cents, funded_balance_cents, spent_cents, status, approved_at')
       .eq('id', params.id)
       .maybeSingle()
     if (campaignError) {
@@ -95,6 +95,9 @@ export async function POST(
       return privateJson({ error: 'Campaign funding is temporarily unavailable' }, 503)
     }
     if (!campaign) return privateJson({ error: 'Campaign not found' }, 404)
+    if (campaign.billing_mode !== 'prepaid') {
+      return privateJson({ error: 'Admin-free placements do not use prepaid funding' }, 409)
+    }
     if (!await canManageCampaignOwner(admin, user.id, campaign.owner_type, campaign.owner_id)) {
       return privateJson({ error: 'Forbidden' }, 403)
     }

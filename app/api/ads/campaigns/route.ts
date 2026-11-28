@@ -2,10 +2,15 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 import { NextRequest } from 'next/server'
+import { isFreeTrustAdminEmail } from '@/lib/admin/emails'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { canManageCampaignOwner, type CampaignOwnerType } from '@/lib/ads/access'
 import { campaignDraftToInsert, validateAdCampaignCreateBody } from '@/lib/ads/api-contracts'
+import {
+  adminFreePlacementInsertValues,
+  canListAdminFreePersonalCampaigns,
+} from '@/lib/ads/admin-placements'
 import { privateJson, readJsonObject } from '@/lib/ads/http'
 import { isUuid } from '@/lib/ads/policy'
 import { verifyAdListingOwnership } from '@/lib/ads/ownership'
@@ -17,6 +22,7 @@ type CampaignListRow = Omit<AdCampaignRow, 'approved_by'>
 
 const CAMPAIGN_FIELDS = [
   'id, created_by, owner_type, owner_id, livemode, campaign_name, objective, headline, description',
+  'billing_mode',
   'media_url, media_type, destination_url, listing_id, targeting, start_at, end_at',
   'daily_budget_cents, lifetime_budget_cents, cost_per_click_cents, funded_balance_cents',
   'total_funded_cents, spent_cents, status, pause_reason, approved_at, rejection_reason, created_at, updated_at',
@@ -63,11 +69,16 @@ export async function GET(request: NextRequest) {
     const limit = Number.isInteger(requestedLimit) && requestedLimit >= 1 && requestedLimit <= 100
       ? requestedLimit
       : 50
-    const { data, error } = await admin
+    const includeAdminFree = canListAdminFreePersonalCampaigns(user.email, user.id, ownerType, ownerId)
+    let query = admin
       .from('ad_campaigns')
       .select(CAMPAIGN_FIELDS)
       .eq('owner_type', ownerType)
       .eq('owner_id', ownerId)
+    query = includeAdminFree
+      ? query.in('billing_mode', ['prepaid', 'admin_free'])
+      : query.eq('billing_mode', 'prepaid')
+    const { data, error } = await query
       .order('created_at', { ascending: false })
       .limit(limit)
 
@@ -126,7 +137,18 @@ export async function POST(request: NextRequest) {
 
     const parsed = await readJsonObject(request)
     if (!parsed.ok) return privateJson({ error: parsed.error }, parsed.status)
-    const validation = validateAdCampaignCreateBody(parsed.value)
+    const requestedOwnerType = parsed.value.ownerType ?? parsed.value.owner_type
+    const adminFreePersonalCampaign = isFreeTrustAdminEmail(user.email) && requestedOwnerType === 'personal'
+    const input = adminFreePersonalCampaign
+      ? {
+          ...parsed.value,
+          ownerType: 'personal',
+          ownerId: user.id,
+          dailyBudgetCents: 0,
+          lifetimeBudgetCents: 0,
+        }
+      : parsed.value
+    const validation = validateAdCampaignCreateBody(input, { allowZeroBudget: adminFreePersonalCampaign })
     if (!validation.ok) return privateJson({ error: validation.error }, 400)
     const draft = validation.value
 
@@ -144,17 +166,25 @@ export async function POST(request: NextRequest) {
       if (!listing.ok) return listingFailure(listing.reason)
     }
 
-    let livemode: boolean
-    try {
-      livemode = getConfiguredStripeLivemode()
-      assertAdFundingEnvironment(livemode)
-    } catch {
-      return privateJson({ error: 'Campaign creation is temporarily unavailable until Stripe mode is configured safely' }, 503)
+    let insertValues: Record<string, unknown>
+    if (adminFreePersonalCampaign) {
+      // The verified admin account's personal campaigns are zero-charge. The
+      // client cannot select billing_mode or supply budgets for this exception.
+      insertValues = adminFreePlacementInsertValues(draft, user.id)
+    } else {
+      let livemode: boolean
+      try {
+        livemode = getConfiguredStripeLivemode()
+        assertAdFundingEnvironment(livemode)
+      } catch {
+        return privateJson({ error: 'Campaign creation is temporarily unavailable until Stripe mode is configured safely' }, 503)
+      }
+      insertValues = campaignDraftToInsert(draft, user.id, livemode)
     }
 
     const { data, error } = await admin
       .from('ad_campaigns')
-      .insert(campaignDraftToInsert(draft, user.id, livemode))
+      .insert(insertValues)
       .select(CAMPAIGN_FIELDS)
       .single()
 

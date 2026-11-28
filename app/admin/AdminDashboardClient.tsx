@@ -13,6 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import AdsAdminSection from './AdsAdminSection'
 
 type ChartPoint = { label: string; value: number }
 type NamedCount = { name: string; count: number }
@@ -136,6 +137,7 @@ type AdminPayload = {
 
 const SECTIONS = [
   ['overview', 'Overview'],
+  ['ads', 'Ads & placements'],
   ['david-only', 'David Only'],
   ['moderation', 'Moderation'],
   ['users', 'Users'],
@@ -382,6 +384,8 @@ export default function AdminDashboardClient() {
                 <ChartShell title="Engagement events"><LineViz data={data.engagement.eventSeries} color="#a78bfa" /></ChartShell>
               </div>
             </SectionCard>
+
+            <AdsAdminSection />
 
             <SectionCard id="david-only" title="David-Only Access" updatedAt={updatedAt} onRefresh={loadData} loading={loading}>
               <div className="ft-admin-grid">

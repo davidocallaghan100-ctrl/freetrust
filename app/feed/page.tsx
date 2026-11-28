@@ -8,6 +8,7 @@ import StoriesBar from '@/components/stories/StoriesBar'
 import { createClient } from '@/lib/supabase/client'
 import SalesAiOneSponsoredCard from '@/components/ads/SalesAiOneSponsoredCard'
 import PaidAdSponsoredCard, { type PaidAdDelivery } from '@/components/ads/PaidAdSponsoredCard'
+import AdsRightRailPlacement from '@/components/ads/AdsRightRailPlacement'
 import { isFreeTrustAdminEmail } from '@/lib/admin/emails'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -525,7 +526,7 @@ export default function FeedPage() {
         .feed-scroll-root { min-height: 100vh; min-height: 100dvh; }
         .feed-grid { display: grid; grid-template-columns: 1fr 272px; gap: 1.5rem; max-width: 1080px; margin: 0 auto; padding: 1.5rem; align-items: start; }
         .feed-main-col { min-width: 0; width: 100%; overflow: hidden; }
-        .feed-sidebar-col { position: sticky; top: 110px; display: flex; flex-direction: column; gap: 1rem; }
+        .feed-sidebar-col { position: sticky; top: 110px; display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
         .feed-content-ad { margin: 0 0 0.85rem; }
         @media (max-width: 800px) {
           .feed-grid { grid-template-columns: 1fr !important; padding: 0 !important; gap: 0; max-width: none !important; }
@@ -717,6 +718,7 @@ export default function FeedPage() {
               <Link key={tag} href={`/search?q=${encodeURIComponent(tag)}`} style={{ display: 'block', padding: '0.4rem 0', fontSize: '0.83rem', color: 'var(--ft-accent)', textDecoration: 'none', borderBottom: '1px solid rgba(56,189,248,0.06)' }}>{tag}</Link>
             ))}
           </div>
+          <AdsRightRailPlacement refreshKey={paidAdRefreshKey} />
           <div style={{ background: 'rgba(56,189,248,0.05)', border: '1px solid rgba(56,189,248,0.15)', borderRadius: '12px', padding: '1.25rem' }}>
             <div style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--ft-text)' }}>✨ Discover</div>
             <p style={{ fontSize: '0.82rem', color: 'var(--ft-text-tertiary)', lineHeight: 1.5, marginBottom: '0.75rem' }}>The Discover feed shows the latest real FreeTrust activity, including posts, hosted activities, member services, and published articles, in one continuous feed.</p>
