@@ -114,6 +114,24 @@ test('campaign media picker supports native mobile selection and announces uploa
   assert.match(styles, /\.success\s*\{/)
 })
 
+test('campaign media upload bounds mobile auth and reservation waits before showing byte progress', async () => {
+  const uploader = await readProject('components/ads/CampaignMediaUploader.tsx')
+  assert.match(uploader, /getStoredSessionCredentials\(\)/)
+  assert.match(uploader, /Session lookup timed out\. Please refresh and try again\./)
+  assert.match(uploader, /RESERVE_UPLOAD_TIMEOUT_MS = 20_000/)
+  assert.match(uploader, /Preparing private storage timed out\. Check your connection and retry the upload\./)
+  assert.match(uploader, /const requestController = new AbortController\(\)/)
+  assert.match(uploader, /if \(signal\.aborted\) throw caught/)
+
+  const authPending = uploader.indexOf("setUploadStage('Checking your session…')")
+  const reservationPending = uploader.indexOf("setUploadStage('Preparing private storage…')")
+  const storageUploadStarted = uploader.indexOf("setUploadStage('Uploading to private storage…')")
+  const byteProgressStarted = uploader.indexOf('setProgress({ bytesUploaded: 0, bytesTotal: readyPending.file.size')
+  assert.ok(authPending >= 0 && authPending < reservationPending)
+  assert.ok(reservationPending < storageUploadStarted && storageUploadStarted < byteProgressStarted)
+  assert.match(uploader, /uploading \? \([\s\S]*?uploadStage[\s\S]*?progress \? <div className={styles\.track}/)
+})
+
 test('server-side Storage metadata checks owner path, allowed MIME, image/video kind, and size', async () => {
   const { admin, calls } = fakeAdmin()
   assert.deepEqual(await inspectAdCampaignMediaUpload(admin, imagePath, ownerId, 'image'), {
