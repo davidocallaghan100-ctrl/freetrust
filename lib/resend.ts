@@ -740,6 +740,35 @@ export async function sendNewPostEmail(
   })
 }
 
+export async function sendContentRemovalEmail(
+  to: string,
+  name: string,
+  contentType: 'post' | 'product' | 'service',
+  contentTitle: string,
+) {
+  const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char] ?? char)
+  const safeName = escapeHtml(name.trim() || 'there')
+  const safeTitle = escapeHtml(contentTitle.trim().slice(0, 180))
+  const label = contentType === 'post' ? 'newsfeed post' : contentType
+  const safeSubjectTitle = contentTitle.replace(/[\r\n]+/g, ' ').trim().slice(0, 100) || `your ${label}`
+  const html = wrap('Content removed from FreeTrust', `
+    ${h1('Your content has been removed')}
+    ${p(`Hello ${safeName},`)}
+    ${p(`Your ${label} “${safeTitle}” has been removed from FreeTrust because it did not meet the quality standards required for our platform.`)}
+    ${p(`If you have questions, please contact <a href="mailto:hello@freetrust.co" style="color:#38bdf8;text-decoration:underline;">Hello@freetrust.co</a>.`)}
+  `)
+  const result = await getResend().emails.send({
+    from: FROM,
+    to,
+    subject: `FreeTrust content removal: ${safeSubjectTitle}`,
+    html,
+  })
+  if (result.error) throw result.error
+  return result
+}
+
 // ─── Outbound Campaigns ────────────────────────────────────────────────────────
 
 // sendCampaignEmail — used for broadcast/drip campaigns from the admin panel.

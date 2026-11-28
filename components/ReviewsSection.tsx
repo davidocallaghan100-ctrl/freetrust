@@ -17,6 +17,7 @@ interface Review {
   reviewer_id: string
   reviewee_id: string
   listing_id: string | null
+  listing_title_snapshot?: string | null
   order_id?: string | null
   order_item_id?: string | null
   rating: number
@@ -453,6 +454,11 @@ export default function ReviewsSection({
                         {revComment}
                       </p>
                     )}
+                    {!rev.listing_id && rev.listing_title_snapshot ? (
+                      <p style={{ color: 'var(--ft-text-faint)', fontSize: '0.74rem', margin: '0.45rem 0 0' }}>
+                        Review for removed listing: {rev.listing_title_snapshot}
+                      </p>
+                    ) : null}
                   </div>
                 </div>
               </div>

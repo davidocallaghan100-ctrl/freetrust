@@ -19,6 +19,7 @@ interface InboxRow {
 interface InboxConversation {
   id: string
   updated_at: string
+  listing_title_snapshot?: string | null
   last_message: {
     id: string
     conversation_id: string
@@ -67,7 +68,7 @@ async function loadInboxFallback(
   const [{ data: conversations, error: conversationsErr }, { data: allParticipants, error: allParticipantsErr }] = await Promise.all([
     admin
       .from('conversations')
-      .select('id, updated_at, last_message_at')
+      .select('id, updated_at, last_message_at, listing_title_snapshot')
       .in('id', conversationIds)
       .order('last_message_at', { ascending: false, nullsFirst: false }),
     admin
@@ -145,6 +146,7 @@ async function loadInboxFallback(
     return {
       id: conversation.id,
       updated_at: conversation.updated_at,
+      listing_title_snapshot: conversation.listing_title_snapshot ?? null,
       last_message: latestByConversation.get(conversation.id) ?? null,
       unread_count: unreadCount,
       other_user: otherUserId ? (profileById.get(otherUserId) ?? null) : null,
@@ -216,18 +218,25 @@ export async function GET() {
       .map(row => row.other_user_id)
       .filter((id): id is string => typeof id === 'string' && id.length > 0)))
 
-    const { data: otherProfiles, error: otherProfilesErr } = otherUserIds.length > 0
-      ? await admin
-        .from('profiles')
-        .select('id, full_name, avatar_url')
-        .in('id', otherUserIds)
-      : { data: [], error: null }
+    const conversationIds = rows.map(row => row.conversation_id)
+    const [otherProfilesResult, conversationContextsResult] = await Promise.all([
+      otherUserIds.length > 0
+        ? admin.from('profiles').select('id, full_name, avatar_url').in('id', otherUserIds)
+        : Promise.resolve({ data: [], error: null }),
+      admin.from('conversations').select('id, listing_title_snapshot').in('id', conversationIds),
+    ])
+    const { data: otherProfiles, error: otherProfilesErr } = otherProfilesResult
+    const { data: conversationContexts, error: conversationContextsErr } = conversationContextsResult
 
     if (otherProfilesErr) {
       return NextResponse.json({ error: otherProfilesErr.message }, { status: 500 })
     }
+    if (conversationContextsErr) {
+      return NextResponse.json({ error: conversationContextsErr.message }, { status: 500 })
+    }
 
     const profileById = new Map((otherProfiles ?? []).map(profile => [profile.id, profile]))
+    const listingSnapshotByConversation = new Map((conversationContexts ?? []).map(conversation => [conversation.id, conversation.listing_title_snapshot]))
 
     let totalUnreadCount = 0
     const enriched = rows.map(row => {
@@ -235,6 +244,7 @@ export async function GET() {
       return {
         id: row.conversation_id,
         updated_at: row.conv_updated_at,
+        listing_title_snapshot: listingSnapshotByConversation.get(row.conversation_id) ?? null,
         last_message: row.last_message_id
           ? {
             id: row.last_message_id,

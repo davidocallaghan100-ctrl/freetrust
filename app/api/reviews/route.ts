@@ -20,6 +20,7 @@ export async function GET(request: NextRequest) {
       .select(`
         id,
         listing_id,
+        listing_title_snapshot,
         reviewer_id,
         reviewee_id,
         target_type,

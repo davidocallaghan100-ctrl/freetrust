@@ -18,17 +18,30 @@ const C = {
 const SLIDES = ['cover','problem','insight','product','model','moat','traction','market','gtm','roadmap','ask'] as const;
 type SlideKey = typeof SLIDES[number];
 interface Metrics {
-  members: number;
-  listings: number;
-  orders: number;
-  trustInCirculation: number;
-  founderBuyers: number;
+  members: number | null;
+  listings: number | null;
+  orders: number | null;
+  trustInCirculation: number | null;
+  founderBuyers: number | null;
+  aiAgentRuns: number | null;
+  walletTransactions: number | null;
+}
+
+interface LandingStats {
+  members: { total: number };
+  listings: { services: number; products: number };
+  trust: { inCirculation: number | null };
   aiAgentRuns: number;
   walletTransactions: number;
 }
 
-function metricValue(value: number | undefined) {
-  return value === undefined ? '—' : value.toLocaleString('en-IE');
+interface InvestorOnlyMetrics {
+  orders: number;
+  founderBuyers: number;
+}
+
+function metricValue(value: number | null | undefined) {
+  return value == null ? '—' : value.toLocaleString('en-IE');
 }
 
 export default function InvestorDeckPage() {
@@ -58,14 +71,33 @@ export default function InvestorDeckPage() {
       const controller = new AbortController();
       activeRequest = controller;
       try {
-        const response = await fetch('/api/invest/metrics', {
+        const investorMetricsPromise = fetch('/api/invest/metrics', {
+          cache: 'no-store',
+          signal: controller.signal,
+        }).then(async (response) => {
+          if (!response.ok) return null;
+          return await response.json() as InvestorOnlyMetrics;
+        }).catch(() => null);
+        const response = await fetch('/api/stats', {
           cache: 'no-store',
           signal: controller.signal,
         });
-        if (!response.ok) throw new Error(`Metrics request failed (${response.status})`);
-        const data = await response.json() as Metrics;
+        if (!response.ok) throw new Error(`Landing metrics request failed (${response.status})`);
+        const data = await response.json() as LandingStats;
+        const investorMetrics = await investorMetricsPromise;
         if (!disposed) {
-          setMetrics(data);
+          setMetrics((current) => ({
+            // These five fields use the same endpoint and definitions as the
+            // homepage. Keep orders and invest buyers as additional deck-only
+            // figures because the landing page does not publish those counts.
+            members: data.members.total,
+            listings: data.listings.services + data.listings.products,
+            orders: investorMetrics?.orders ?? current?.orders ?? null,
+            trustInCirculation: data.trust.inCirculation,
+            founderBuyers: investorMetrics?.founderBuyers ?? current?.founderBuyers ?? null,
+            aiAgentRuns: data.aiAgentRuns,
+            walletTransactions: data.walletTransactions,
+          }));
           setMetricsUpdatedAt(Date.now());
         }
       } catch (error) {
@@ -321,10 +353,10 @@ function Slide({ k, metrics, metricsUpdatedAt }: { k: SlideKey; metrics: Metrics
       return (<>
         <div className="pre">✦ Traction · Live metrics</div>
         <h1 className="h">Early. Honest. Compounding.</h1>
-        <p className="sub">Figures update from the live database. Built solo with AI operating tooling in under 6 months.</p>
+        <p className="sub">Core figures match the live landing page; orders and invest-tier buyers are additional live metrics. Built solo with AI operating tooling in under 6 months.</p>
         <div className="g4">
           <div className="stat"><div className="sl1">Members</div><div className="sv">{metricValue(metrics?.members)}</div><div className="sh">active member profiles</div></div>
-          <div className="stat"><div className="sl1">Listings</div><div className="sv">{metricValue(metrics?.listings)}</div><div className="sh">active community listings</div></div>
+          <div className="stat"><div className="sl1">Listings</div><div className="sv">{metricValue(metrics?.listings)}</div><div className="sh">services + products, matching homepage</div></div>
           <div className="stat"><div className="sl1">Orders</div><div className="sv">{metricValue(metrics?.orders)}</div><div className="sh">paid / in progress / fulfilled</div></div>
           <div className="stat"><div className="sl1">₮ in circulation</div><div className="sv">{metricValue(metrics?.trustInCirculation)}</div><div className="sh">active member balances</div></div>
           <div className="stat"><div className="sl1">Invest tier buyers</div><div className="sv">{metricValue(metrics?.founderBuyers)}</div><div className="sh">distinct paid members</div></div>

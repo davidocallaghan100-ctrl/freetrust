@@ -1023,7 +1023,7 @@ export default function ProfilePage() {
       // Reviews received
       const { data: reviews } = await supabase
         .from('reviews')
-        .select('id, rating, comment, created_at')
+        .select('id, rating, comment, listing_id, listing_title_snapshot, created_at')
         .eq('reviewee_id', userId)
         .order('created_at', { ascending: false })
         .limit(3)
@@ -1032,7 +1032,9 @@ export default function ProfilePage() {
           items.push({
             id: `review-${r.id}`,
             type: 'review',
-            title: `${r.rating}★ review received`,
+            title: r.listing_id === null && r.listing_title_snapshot
+              ? `${r.rating}★ review received · ${r.listing_title_snapshot} (listing removed)`
+              : `${r.rating}★ review received`,
             subtitle: (r.comment as string | null)?.slice(0, 60),
             created_at: r.created_at,
           })

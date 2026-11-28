@@ -1748,12 +1748,14 @@ export default function PostCard({
   post,
   expanded = false,
   currentUserId,
+  canModerateContent = false,
   onDelete,
   onBlockAuthor,
 }: {
   post: FeedPost
   expanded?: boolean
   currentUserId?: string
+  canModerateContent?: boolean
   onDelete?: (postId: string) => void
   onBlockAuthor?: (authorId: string) => void
 }) {
@@ -1985,13 +1987,20 @@ export default function PostCard({
 
   const authorDisplayOverride = getAuthorDisplayOverride(post.metadata)
   const isOwner = !!currentUserId && currentUserId === authorId && !authorDisplayOverride?.suppressOwnerMenu
+  const serviceListingId = post.type === 'service' && post.id.startsWith('service-')
+    ? post.id.slice('service-'.length)
+    : null
+  const isAdminRemovableContent = Boolean(
+    (serviceListingId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(serviceListingId))
+    || (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(post.id) && !authorDisplayOverride)
+  )
   // Music background editing follows the same owner rule as every other post:
   // only the member who uploaded the song may edit it. Organisation ownership
   // or admin membership must not grant access to another member's post.
   const canEditMusicBackground = post.type === 'music' && isOwner
   const canEditPost = isOwner
   const canUseSafetyActions = Boolean(currentUserId && authorId && currentUserId !== authorId)
-  const canShowPostMenu = canEditPost || canUseSafetyActions
+  const canShowPostMenu = canEditPost || canUseSafetyActions || (canModerateContent && isAdminRemovableContent)
 
   const startEditing = () => {
     setEditedContent(stripInternalMarkers(postContent))
@@ -2212,6 +2221,36 @@ export default function PostCard({
       alert(`Could not delete ${itemLabel}. Please try again.`)
     }
     finally { setDeleting(false); setShowMenu(false) }
+  }
+
+  const handleAdminRemove = async () => {
+    if (!canModerateContent || !isAdminRemovableContent || deleting) return
+    const isListing = Boolean(serviceListingId)
+    const contentKind = isListing ? 'service' : 'post'
+    const contentId = isListing ? serviceListingId! : post.id
+    const contentTitle = postTitle || stripInternalMarkers(postContent) || (isListing ? 'this service' : 'this post')
+    const consequences = isListing
+      ? ' The listing is permanently deleted; review, conversation, and order history is preserved.'
+      : ' Attached comments and reactions are also removed; media files are retained.'
+    if (!window.confirm(`Permanently remove “${contentTitle.slice(0, 120)}”? The member will be emailed that it did not meet FreeTrust quality standards.${consequences}`)) return
+
+    setDeleting(true)
+    try {
+      const response = await fetch(`/api/admin/content/${contentKind}/${encodeURIComponent(contentId)}`, { method: 'DELETE' })
+      const data = await response.json().catch(() => ({} as { error?: string; warning?: string; emailSent?: boolean }))
+      if (!response.ok) {
+        alert(data.error ?? 'Content could not be removed. Please try again.')
+        return
+      }
+      setDeleted(true)
+      onDelete?.(post.id)
+      if (!data.emailSent) alert(data.warning ?? 'Content was removed, but the member notice could not be delivered. Please contact them directly.')
+    } catch {
+      alert('Content could not be removed. Please try again.')
+    } finally {
+      setDeleting(false)
+      setShowMenu(false)
+    }
   }
 
   const openSafetyPanel = () => {
@@ -2802,6 +2841,21 @@ export default function PostCard({
                     <span>🗑️</span>
                     <span>{deleting ? 'Deleting…' : 'Delete post'}</span>
                   </button>
+                ) : null}
+                {canModerateContent && isAdminRemovableContent ? (
+                  <>
+                    {isOwner || canUseSafetyActions ? <div style={{ height: 1, background: 'var(--ft-border-strong)', opacity: 0.55 }} /> : null}
+                    <button
+                      onClick={handleAdminRemove}
+                      disabled={deleting}
+                      style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '11px 14px', background: 'none', border: 'none', color: 'var(--ft-danger)', fontSize: '13px', cursor: deleting ? 'wait' : 'pointer', fontFamily: 'inherit', textAlign: 'left', opacity: deleting ? 0.6 : 1 }}
+                      onMouseEnter={e => (e.currentTarget.style.background = 'rgba(248,113,113,0.08)')}
+                      onMouseLeave={e => (e.currentTarget.style.background = 'none')}
+                    >
+                      <span>🗑</span>
+                      <span>{deleting ? 'Removing…' : 'Remove · Admin only'}</span>
+                    </button>
+                  </>
                 ) : null}
                 {canUseSafetyActions ? (
                   <>

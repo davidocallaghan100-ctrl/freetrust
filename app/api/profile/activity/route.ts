@@ -88,11 +88,11 @@ export async function GET(req: NextRequest) {
     } catch { /* skip */ }
 
     // ── Recent reviews received ───────────────────────────────────────────────
-    let recentReviews: { id: string; rating: number; comment: string | null; reviewer_name: string; created_at: string }[] = []
+    let recentReviews: { id: string; rating: number; comment: string | null; reviewer_name: string; created_at: string; listing_title_snapshot: string | null }[] = []
     try {
       const { data } = await supabase
         .from('reviews')
-        .select('id, rating, comment, created_at, reviewer_id, profiles!reviews_reviewer_id_fkey(full_name, email)')
+        .select('id, rating, comment, created_at, reviewer_id, listing_id, listing_title_snapshot, profiles!reviews_reviewer_id_fkey(full_name, email)')
         .eq('reviewee_id', targetId)
         .order('created_at', { ascending: false })
         .limit(5)
@@ -102,6 +102,7 @@ export async function GET(req: NextRequest) {
         comment: r.comment,
         reviewer_name: r.profiles?.full_name ?? r.profiles?.email ?? 'Anonymous',
         created_at: r.created_at,
+        listing_title_snapshot: r.listing_id ? null : (r.listing_title_snapshot ?? null),
       }))
     } catch { /* table may not exist */ }
 

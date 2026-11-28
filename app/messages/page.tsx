@@ -53,6 +53,7 @@ interface Message {
 interface ConversationItem {
   id: string
   updated_at: string
+  listing_title_snapshot?: string | null
   last_message?: Message | null
   unread_count: number
   other_user: Profile
@@ -539,6 +540,7 @@ function MessagesPageInner() {
         conversations: Array<{
           id:           string
           updated_at:   string
+          listing_title_snapshot?: string | null
           last_message: Message | null
           unread_count: number
           other_user:   Profile | null
@@ -549,6 +551,7 @@ function MessagesPageInner() {
         .map(c => ({
           id:           c.id,
           updated_at:   c.updated_at,
+          listing_title_snapshot: c.listing_title_snapshot ?? null,
           last_message: c.last_message,
           unread_count: c.unread_count ?? 0,
           other_user:   c.other_user as Profile,
@@ -1212,6 +1215,11 @@ function MessagesPageInner() {
                     {conv.last_message.sender_id === userId ? 'You: ' : ''}{messagePreview(conv.last_message)}
                   </div>
                 )}
+                {conv.listing_title_snapshot ? (
+                  <div style={{ marginTop: '0.2rem', color: '#7dd3fc', fontSize: '0.69rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    About removed listing: {conv.listing_title_snapshot}
+                  </div>
+                ) : null}
               </div>
             </div>
           ))}
@@ -1242,10 +1250,15 @@ function MessagesPageInner() {
                 <AvatarCircle profile={activeConv?.other_user ?? null} id={activeConv?.other_user.id} name={activeConv?.other_user.full_name} size={42} fontSize="0.78rem" ring />
                 <span aria-hidden="true" style={{ position: 'absolute', right: -3, bottom: -3, width: 16, height: 16, borderRadius: '50%', background: '#2dd4bf', color: '#042f2e', border: '2px solid #0a1423', fontSize: '0.62rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>✓</span>
               </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{activeConv?.other_user.full_name || 'Unknown'}</div>
-                <div style={{ fontSize: '0.75rem', color: '#93c5fd' }}>Active Member · FreeTrust protected</div>
-              </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{activeConv?.other_user.full_name || 'Unknown'}</div>
+                  <div style={{ fontSize: '0.75rem', color: '#93c5fd' }}>Active Member · FreeTrust protected</div>
+                  {activeConv?.listing_title_snapshot ? (
+                    <div style={{ marginTop: 3, color: '#7dd3fc', fontSize: '0.7rem' }}>
+                      About removed listing: {activeConv.listing_title_snapshot}
+                    </div>
+                  ) : null}
+                </div>
               <button onClick={() => router.push(`/profile?id=${activeConv?.other_user.id}`)} style={{ background: 'rgba(56,189,248,0.08)', border: '1px solid rgba(56,189,248,0.2)', borderRadius: 999, padding: '0.38rem 0.72rem', fontSize: '0.76rem', color: '#7dd3fc', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700 }}>
                 View Profile
               </button>

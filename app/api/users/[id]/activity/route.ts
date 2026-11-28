@@ -57,7 +57,7 @@ export async function GET(
         .limit(20),
       admin
         .from('reviews')
-        .select('id, rating, comment, reviewee_id, created_at, reviewee:profiles!reviewee_id(full_name)')
+        .select('id, rating, comment, reviewee_id, listing_id, listing_title_snapshot, created_at, reviewee:profiles!reviewee_id(full_name)')
         .eq('reviewer_id', userId)
         .order('created_at', { ascending: false })
         .limit(20),
@@ -145,7 +145,9 @@ export async function GET(
         id:         `review-${r.id}`,
         type:       'review',
         title:      `Left a ${r.rating}★ review`,
-        subtitle:   reviewee?.full_name ? `for ${reviewee.full_name}` : undefined,
+        subtitle:   r.listing_id === null && r.listing_title_snapshot
+          ? `for removed listing: ${r.listing_title_snapshot}`
+          : reviewee?.full_name ? `for ${reviewee.full_name}` : undefined,
         description: (r.comment as string | null)?.slice(0, 120) ?? undefined,
         created_at: r.created_at as string,
         link:       `/profile?id=${r.reviewee_id}`,

@@ -7,6 +7,7 @@ import PostCard, { FeedPost } from '@/components/PostCard'
 import StoriesBar from '@/components/stories/StoriesBar'
 import { createClient } from '@/lib/supabase/client'
 import SalesAiOneSponsoredCard from '@/components/ads/SalesAiOneSponsoredCard'
+import { isFreeTrustAdminEmail } from '@/lib/admin/emails'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -124,6 +125,7 @@ export default function FeedPage() {
   const [scope,         setScope]         = useState<FeedScope>('discover')
   const [activeFilter,  setActiveFilter]  = useState<Filter>('all')
   const [currentUserId, setCurrentUserId] = useState<string | undefined>(undefined)
+  const [canModerateContent, setCanModerateContent] = useState(false)
   const [newPostsAvailable, setNewPostsAvailable] = useState(0)
   const newestSeenAtRef = useRef<string | null>(null)
   const sentinelRef = useRef<HTMLDivElement | null>(null)
@@ -187,9 +189,11 @@ export default function FeedPage() {
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
         setCurrentUserId(data.user.id)
+        setCanModerateContent(isFreeTrustAdminEmail(data.user.email))
         sessionStorage.setItem('ft_uid', data.user.id)
       } else {
         setCurrentUserId(undefined)
+        setCanModerateContent(false)
         sessionStorage.removeItem('ft_uid')
       }
     }).catch(() => {})
@@ -524,6 +528,7 @@ export default function FeedPage() {
                   <PostCard
                     post={post}
                     currentUserId={currentUserId}
+                    canModerateContent={canModerateContent}
                     onDelete={(id) => setPosts(prev => prev.filter(p => p.id !== id))}
                     onBlockAuthor={(blockedAuthorId) => setPosts(prev => prev.filter(p => (p.user_id ?? p.author_id) !== blockedAuthorId))}
                   />
