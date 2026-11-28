@@ -9,12 +9,13 @@ import { canManageCampaignOwner } from '@/lib/ads/access'
 import { canManageAdminFreePersonalCampaign } from '@/lib/ads/admin-placements'
 import {
   AD_CAMPAIGN_SELECT,
-  draftInputFromCampaign,
   isAdOwnerType,
   listingBelongsToCampaignOwner,
+  validateAdCampaignForPublication,
   type AdCampaignRow,
 } from '@/lib/ads/campaigns'
-import { isUuid, validateAdCampaignDraft } from '@/lib/ads/policy'
+import { isUuid } from '@/lib/ads/policy'
+import { validateAdCampaignMediaUpload } from '@/lib/ads/media-server'
 
 export async function POST(_request: NextRequest, { params }: { params: { id: string } }) {
   if (!isUuid(params.id)) return NextResponse.json({ error: 'Invalid campaign id' }, { status: 400 })
@@ -52,10 +53,25 @@ export async function POST(_request: NextRequest, { params }: { params: { id: st
       return NextResponse.json({ error: 'Only draft or rejected campaigns can be submitted for approval' }, { status: 409 })
     }
 
-    const validation = validateAdCampaignDraft(draftInputFromCampaign(campaign), {
+    const validation = validateAdCampaignForPublication(campaign, {
       allowZeroBudget: campaign.billing_mode === 'admin_free',
     })
     if (!validation.ok) return NextResponse.json({ error: validation.error }, { status: 400 })
+    if (validation.value.mediaStoragePath) {
+      const media = await validateAdCampaignMediaUpload(
+        admin,
+        validation.value.mediaStoragePath,
+        campaign.created_by,
+        validation.value.mediaType,
+      )
+      if (!media.ok) {
+        if (media.kind === 'lookup_failed') {
+          console.error('[ads/campaigns/:id/submit] media verification failed:', media.message)
+          return NextResponse.json({ error: 'Campaign media could not be verified; retry before submission' }, { status: 503 })
+        }
+        return NextResponse.json({ error: media.message }, { status: 409 })
+      }
+    }
     if (validation.value.listingId) {
       const { data: listing, error: listingError } = await admin
         .from('listings')

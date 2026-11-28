@@ -27,7 +27,7 @@ function validDraft(overrides = {}) {
     headline: 'Discover the FreeTrust community',
     description: 'Join a community marketplace for people and local businesses.',
     destinationUrl: '/feed',
-    mediaUrl: null,
+    mediaStoragePath: null,
     mediaType: null,
     startAt: '2026-11-28T14:00:00.000Z',
     endAt: '2026-12-28T14:00:00.000Z',
@@ -141,14 +141,18 @@ test('admin-free member campaign visibility and management require David, his pe
   assert.equal(canManageAdminFreePersonalCampaign('davidocallaghan100@gmail.com', adminId, { ...campaign, billing_mode: 'prepaid' }), false)
 })
 
-test('mobile Account menu places an Admin link immediately below Analytics Dashboard for David only', async () => {
+test('Account menu separates Member Admin and keeps David-only Admin conditional', async () => {
   const nav = await readProject('components/Nav.tsx')
+  const memberAdminLinkStart = nav.indexOf("{ href: '/member-admin', label: 'Member Admin'")
   const accountLinksStart = nav.indexOf("{ href: '/analytics', label: 'Analytics Dashboard'")
   const adminLinkStart = nav.indexOf("{ href: '/admin', label: 'Admin', icon: '🔒' }")
+  assert.notEqual(memberAdminLinkStart, -1)
   assert.notEqual(accountLinksStart, -1)
   assert.notEqual(adminLinkStart, -1)
+  assert.ok(memberAdminLinkStart < accountLinksStart)
   assert.ok(adminLinkStart > accountLinksStart)
-  assert.ok(nav.includes("{ href: '/analytics', label: 'Analytics Dashboard', icon: '📊' },\n            ...(isAdminUser ? [{ href: '/admin', label: 'Admin', icon: '🔒' }] : []),"))
+  assert.ok(nav.includes("{ href: '/member-admin', label: 'Member Admin', icon: '🧰' },"))
+  assert.match(nav, /\{ href: '\/member-admin', label: 'Member Admin', icon: '🧰' \},\n            \{ href: '\/analytics', label: 'Analytics Dashboard', icon: '📊' \},\n            \...\(isAdminUser \? \[\{ href: '\/admin', label: 'Admin', icon: '🔒' \}\] : \[\]\)/)
   assert.match(nav, /const isAdminUser = isFreeTrustAdminEmail\(user\?\.email\)/)
   assert.match(nav, /'Analytics Dashboard': tNav\('analytics'\), Admin: 'Admin'/)
 })

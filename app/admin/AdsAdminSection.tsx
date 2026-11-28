@@ -2,6 +2,8 @@
 
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import styles from './AdsAdminSection.module.css'
+import { useRef } from 'react'
+import CampaignMediaUploader, { type CampaignMediaUploaderHandle } from '@/components/ads/CampaignMediaUploader'
 
 type Metrics = { impressions: number; clicks: number; spendCents: number }
 type StaticPlacement = {
@@ -18,9 +20,11 @@ type AdminPlacement = {
   campaign_name: string
   headline: string
   description: string
+  media_url: string | null
+  ad_media_storage_path: string | null
+  ad_media_preview_url?: string | null
   destination_url: string | null
   listing_id: string | null
-  media_url: string | null
   media_type: 'image' | 'video' | null
   start_at: string
   end_at: string
@@ -36,6 +40,11 @@ type ReviewCampaign = {
   daily_budget_cents: number
   lifetime_budget_cents: number
   funded_balance_cents: number
+  media_url: string | null
+  ad_media_storage_path: string | null
+  ad_media_preview_url?: string | null
+  media_type: 'image' | 'video' | null
+  description: string
 }
 type PlacementPayload = { staticPlacements?: StaticPlacement[]; campaigns?: AdminPlacement[] }
 type CampaignPayload = { campaigns?: ReviewCampaign[] }
@@ -45,8 +54,9 @@ type FormState = {
   headline: string
   description: string
   destinationUrl: string
-  mediaUrl: string
+  mediaStoragePath: string
   mediaType: '' | 'image' | 'video'
+  clearExistingMedia: boolean
   startAt: string
   endAt: string
 }
@@ -76,8 +86,9 @@ function defaultForm(): FormState {
     headline: '',
     description: '',
     destinationUrl: '',
-    mediaUrl: '',
+    mediaStoragePath: '',
     mediaType: '',
+    clearExistingMedia: false,
     startAt: localDateTime(start),
     endAt: localDateTime(end),
   }
@@ -126,6 +137,8 @@ export default function AdsAdminSection() {
   const [form, setForm] = useState<FormState | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [mediaBusy, setMediaBusy] = useState(false)
+  const mediaUploaderRef = useRef<CampaignMediaUploaderHandle | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -158,7 +171,7 @@ export default function AdsAdminSection() {
 
   const savePlacement = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!form || saving) return
+    if (!form || saving || mediaBusy) return
     setSaving(true)
     setError('')
     setNotice('')
@@ -167,10 +180,13 @@ export default function AdsAdminSection() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...form,
+          campaignName: form.campaignName.trim(),
+          objective: form.objective,
+          headline: form.headline.trim(),
+          description: form.description.trim(),
           destinationUrl: form.destinationUrl.trim(),
-          mediaUrl: form.mediaUrl.trim() || null,
-          mediaType: form.mediaUrl.trim() ? form.mediaType : null,
+          mediaStoragePath: form.mediaStoragePath.trim() || null,
+          mediaType: form.mediaStoragePath.trim() ? form.mediaType : null,
           startAt: new Date(form.startAt).toISOString(),
           endAt: new Date(form.endAt).toISOString(),
           targeting: {},
@@ -178,6 +194,7 @@ export default function AdsAdminSection() {
       })
       const payload = await json(response)
       if (!response.ok) throw new Error(errorMessage(payload, 'Free admin placement could not be created'))
+      mediaUploaderRef.current?.markCommitted()
       setForm(null)
       setNotice('Placement submitted for admin review. It will be free to advertise and will not use a prepaid balance.')
       await load()
@@ -249,6 +266,11 @@ export default function AdsAdminSection() {
     }
   }
 
+  const closeCreateForm = () => {
+    mediaUploaderRef.current?.discardStagedUploads()
+    setForm(null)
+  }
+
   return (
     <section id="ads" className={styles.section} aria-labelledby="ads-heading">
       <div className={styles.sectionHeader}>
@@ -259,7 +281,7 @@ export default function AdsAdminSection() {
         </div>
         <div className={styles.headerActions}>
           <button type="button" className={styles.secondaryButton} onClick={() => void load()} disabled={loading}>↻ Refresh</button>
-          <button type="button" className={styles.primaryButton} onClick={() => { setError(''); setNotice(''); setForm(current => current ? null : defaultForm()) }}>
+          <button type="button" className={styles.primaryButton} onClick={() => { setError(''); setNotice(''); if (form) closeCreateForm(); else setForm(defaultForm()) }} disabled={mediaBusy}>
             {form ? 'Close form' : '+ Create free admin ad'}
           </button>
         </div>
@@ -276,7 +298,7 @@ export default function AdsAdminSection() {
         <form className={styles.formPanel} onSubmit={savePlacement}>
           <div className={styles.formHeading}>
             <div><p className={styles.eyebrow}>Zero advertiser charge</p><h3>Create a free admin ad</h3></div>
-            <button className={styles.closeButton} type="button" onClick={() => setForm(null)} aria-label="Close form">×</button>
+            <button className={styles.closeButton} type="button" onClick={closeCreateForm} aria-label="Close form" disabled={mediaBusy}>×</button>
           </div>
           <p className={styles.formIntro}>No click price or funding is collected. New placements start in review and use the normal Sponsored disclosure and feed schedule.</p>
           <div className={styles.formGrid}>
@@ -284,15 +306,30 @@ export default function AdsAdminSection() {
             <label className={styles.field}><span>Objective</span><select value={form.objective} onChange={event => updateForm('objective', event.target.value)}>{OBJECTIVES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label className={styles.fieldWide}><span>Headline</span><input value={form.headline} onChange={event => updateForm('headline', event.target.value)} required maxLength={120} /></label>
             <label className={styles.fieldWide}><span>Description</span><textarea value={form.description} onChange={event => updateForm('description', event.target.value)} required maxLength={700} rows={3} /></label>
-            <label className={styles.fieldWide}><span>Destination · HTTPS URL or FreeTrust path</span><input value={form.destinationUrl} onChange={event => updateForm('destinationUrl', event.target.value)} required maxLength={2048} inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="https://… or /feed" /></label>
-            <label className={styles.fieldWide}><span>Creative image or video URL <em>Optional</em></span><input value={form.mediaUrl} onChange={event => updateForm('mediaUrl', event.target.value)} maxLength={2048} inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="https://…" /></label>
-            <label className={styles.field}><span>Media type</span><select value={form.mediaType} onChange={event => updateForm('mediaType', event.target.value as FormState['mediaType'])} disabled={!form.mediaUrl.trim()}><option value="">No media</option><option value="image">Image</option><option value="video">Video</option></select></label>
+            <label className={styles.fieldWide}><span>Add link</span><input value={form.destinationUrl} onChange={event => updateForm('destinationUrl', event.target.value)} required maxLength={2048} inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="https://… or /feed" /><small>This is where people go when they tap the ad. Placement is automatic in the Newsfeed.</small></label>
+            <div className={styles.fieldWide}>
+              <CampaignMediaUploader
+                key="new-admin-campaign"
+                ref={mediaUploaderRef}
+                storagePath={form.mediaStoragePath || null}
+                mediaType={form.mediaType}
+                previewUrl={null}
+                disabled={saving}
+                onBusyChange={setMediaBusy}
+                onChange={media => setForm(current => current ? {
+                  ...current,
+                  mediaStoragePath: media.storagePath ?? '',
+                  mediaType: media.mediaType ?? '',
+                  clearExistingMedia: media.clearExisting,
+                } : current)}
+              />
+            </div>
             <label className={styles.field}><span>Start date and time</span><input type="datetime-local" value={form.startAt} onChange={event => updateForm('startAt', event.target.value)} required /></label>
             <label className={styles.field}><span>End date and time</span><input type="datetime-local" value={form.endAt} onChange={event => updateForm('endAt', event.target.value)} required /></label>
           </div>
           <div className={styles.formFooter}>
             <span>Times are saved in UTC. No budget fields are used for admin placements.</span>
-            <button type="submit" className={styles.primaryButton} disabled={saving}>{saving ? 'Saving…' : 'Submit for review'}</button>
+            <button type="submit" className={styles.primaryButton} disabled={saving || mediaBusy}>{mediaBusy ? 'Uploading media…' : saving ? 'Saving…' : 'Submit for review'}</button>
           </div>
         </form>
       ) : null}
@@ -314,6 +351,13 @@ export default function AdsAdminSection() {
               ))}
               {placements.map(campaign => (
                 <article key={campaign.id} className={styles.campaignCard}>
+                  {(campaign.ad_media_preview_url || campaign.media_url) && campaign.media_type ? (
+                    <div className={styles.mediaPreview}>
+                      {campaign.media_type === 'video'
+                        ? <video src={campaign.ad_media_preview_url || campaign.media_url || ''} controls muted playsInline preload="metadata" aria-label="Admin campaign media preview" />
+                        : <img src={campaign.ad_media_preview_url || campaign.media_url || ''} alt="Campaign media preview" />}
+                    </div>
+                  ) : null}
                   <div className={styles.campaignTop}><div><strong>{campaign.campaign_name}</strong><span>{campaign.headline}</span></div><span className={`${styles.status} ${styles[`status_${campaign.status}`] ?? ''}`}>{statusLabel(campaign.status)}</span></div>
                   <p className={styles.campaignDescription}>{campaign.description}</p>
                   <div className={styles.metricsRow}>
@@ -343,6 +387,14 @@ export default function AdsAdminSection() {
               {reviewQueue.map(campaign => (
                 <article key={campaign.id} className={styles.reviewCard}>
                   <div className={styles.campaignTop}><div><strong>{campaign.campaign_name}</strong><span>{campaign.headline}</span></div><span className={styles.memberBadge}>Prepaid member ad</span></div>
+                  {campaign.description ? <p className={styles.campaignDescription}>{campaign.description}</p> : null}
+                  {(campaign.ad_media_preview_url || campaign.media_url) && campaign.media_type ? (
+                    <div className={styles.mediaPreview}>
+                      {campaign.media_type === 'video'
+                        ? <video src={campaign.ad_media_preview_url || campaign.media_url || ''} controls muted playsInline preload="metadata" aria-label="Member campaign media preview" />
+                        : <img src={campaign.ad_media_preview_url || campaign.media_url || ''} alt="Member campaign media preview" />}
+                    </div>
+                  ) : null}
                   <div className={styles.placementMeta}><span>Daily cap {euro(campaign.daily_budget_cents)}</span><span>Lifetime {euro(campaign.lifetime_budget_cents)}</span><span>Funded {euro(campaign.funded_balance_cents)}</span></div>
                   <div className={styles.rowActions}>
                     <button type="button" className={styles.primaryButton} onClick={() => void reviewAction(campaign, 'approve')} disabled={busyId === campaign.id}>{busyId === campaign.id ? 'Saving…' : 'Approve · set CPC'}</button>

@@ -4,13 +4,16 @@ export const revalidate = 0
 import { NextRequest } from 'next/server'
 import { requireFreeTrustAdmin } from '@/lib/admin/access'
 import { buildAdminCampaignUpdate } from '@/lib/ads/api-contracts'
+import { validateAdCampaignForPublication, type AdCampaignRow } from '@/lib/ads/campaigns'
 import { privateJson, readJsonObject } from '@/lib/ads/http'
 import { isUuid } from '@/lib/ads/policy'
+import { verifyAdListingOwnership } from '@/lib/ads/ownership'
+import { validateAdCampaignMediaUpload } from '@/lib/ads/media-server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 const CAMPAIGN_FIELDS = [
   'id, created_by, owner_type, owner_id, billing_mode, livemode, campaign_name, objective, headline, description',
-  'media_url, media_type, destination_url, listing_id, targeting, start_at, end_at',
+  'media_url, ad_media_storage_path, media_type, destination_url, listing_id, targeting, start_at, end_at',
   'daily_budget_cents, lifetime_budget_cents, cost_per_click_cents, funded_balance_cents',
   'total_funded_cents, spent_cents, status, pause_reason, moderated_by, moderated_at, approved_by, approved_at, rejection_reason, created_at, updated_at',
 ].join(', ')
@@ -39,9 +42,9 @@ export async function PATCH(
 
   try {
     const admin = createAdminClient()
-    const { data: campaign, error: campaignError } = await admin
+    const { data: rawCampaign, error: campaignError } = await admin
       .from('ad_campaigns')
-      .select('id, billing_mode, status, start_at, end_at, daily_budget_cents, lifetime_budget_cents, funded_balance_cents, spent_cents, cost_per_click_cents, approved_at, updated_at')
+      .select(CAMPAIGN_FIELDS)
       .eq('id', params.id)
       .eq('billing_mode', 'prepaid')
       .maybeSingle()
@@ -49,7 +52,34 @@ export async function PATCH(
       console.error('[PATCH /api/admin/ads/campaigns/[id]] lookup failed:', campaignError.message)
       return privateJson({ error: 'Campaign review is temporarily unavailable' }, 503)
     }
-    if (!campaign) return privateJson({ error: 'Campaign not found' }, 404)
+    if (!rawCampaign) return privateJson({ error: 'Campaign not found' }, 404)
+    const campaign = rawCampaign as unknown as AdCampaignRow
+
+    if (parsed.value.action === 'approve' || parsed.value.action === 'resume') {
+      const readiness = validateAdCampaignForPublication(campaign)
+      if (!readiness.ok) return privateJson({ error: readiness.error }, 409)
+      if (readiness.value.listingId) {
+        const listing = await verifyAdListingOwnership(admin, readiness.value.listingId, campaign.owner_type, campaign.owner_id)
+        if (!listing.ok) {
+          return privateJson({ error: listing.reason === 'lookup_failed'
+            ? 'Campaign listing ownership is temporarily unavailable'
+            : 'Campaign listing must still be active and owned by this campaign account' }, listing.reason === 'lookup_failed' ? 503 : 409)
+        }
+      }
+      if (readiness.value.mediaStoragePath) {
+        const media = await validateAdCampaignMediaUpload(
+          admin,
+          readiness.value.mediaStoragePath,
+          campaign.created_by,
+          readiness.value.mediaType,
+        )
+        if (!media.ok) {
+          return privateJson({ error: media.kind === 'lookup_failed'
+            ? 'Campaign media verification is temporarily unavailable'
+            : media.message }, media.kind === 'lookup_failed' ? 503 : 409)
+        }
+      }
+    }
 
     let spendTodayCents = 0
     if (parsed.value.action === 'resume') {

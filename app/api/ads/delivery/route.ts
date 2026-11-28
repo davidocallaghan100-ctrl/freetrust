@@ -6,6 +6,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { adTargetingMatches, isUuid } from '@/lib/ads/policy'
 import { AD_CAMPAIGN_SELECT, type AdCampaignRow } from '@/lib/ads/campaigns'
+import { createAdCampaignMediaPreviewUrl } from '@/lib/ads/media-server'
+import { adMediaKindFromStoragePath } from '@/lib/ads/media'
+import { isSafeAdMediaUrl } from '@/lib/ads/api-contracts'
 
 type DeliveryBody = { category?: unknown }
 
@@ -49,6 +52,22 @@ export async function POST(request: NextRequest) {
 
     for (const campaign of candidates) {
       if (!isUuid(campaign.id) || !adTargetingMatches(campaign.targeting, { category })) continue
+      let mediaUrl: string | null = null
+      let mediaType: 'image' | 'video' | null = null
+      if (campaign.ad_media_storage_path) {
+        const pathKind = adMediaKindFromStoragePath(campaign.ad_media_storage_path)
+        if (!pathKind || campaign.media_type !== pathKind) continue
+        try {
+          mediaUrl = await createAdCampaignMediaPreviewUrl(admin, campaign.ad_media_storage_path, campaign.created_by)
+          mediaType = pathKind
+        } catch (error) {
+          console.warn('[ads/delivery] private media signing failed:', error instanceof Error ? error.message : 'unknown')
+          continue
+        }
+      } else if (isSafeAdMediaUrl(campaign.media_url) && (campaign.media_type === 'image' || campaign.media_type === 'video')) {
+        mediaUrl = campaign.media_url
+        mediaType = campaign.media_type
+      }
       const { data: deliveryToken, error: deliveryError } = await admin.rpc('create_ad_delivery', {
         p_campaign_id: campaign.id,
         p_slot_key: randomUUID(),
@@ -78,8 +97,8 @@ export async function POST(request: NextRequest) {
           campaignName: campaign.campaign_name,
           headline: campaign.headline,
           description: campaign.description,
-          mediaUrl: campaign.media_url,
-          mediaType: campaign.media_type,
+          mediaUrl,
+          mediaType,
           destinationUrl: campaign.destination_url,
           listingId: campaign.listing_id,
           deliveryToken,

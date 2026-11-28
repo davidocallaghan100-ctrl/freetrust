@@ -15,12 +15,18 @@ import { privateJson, readJsonObject } from '@/lib/ads/http'
 import { isUuid } from '@/lib/ads/policy'
 import { verifyAdListingOwnership } from '@/lib/ads/ownership'
 import type { AdCampaignRow } from '@/lib/ads/campaigns'
+import {
+  createAdCampaignMediaPreviewUrl,
+  createAdCampaignMediaPreviewUrlOrNull,
+  deleteAdCampaignMediaIfUnreferenced,
+  validateAdCampaignMediaUpload,
+} from '@/lib/ads/media-server'
 
 type CampaignRouteRow = Omit<AdCampaignRow, 'approved_by'>
 
 const CAMPAIGN_FIELDS = [
   'id, created_by, owner_type, owner_id, billing_mode, livemode, campaign_name, objective, headline, description',
-  'media_url, media_type, destination_url, listing_id, targeting, start_at, end_at',
+  'media_url, ad_media_storage_path, media_type, destination_url, listing_id, targeting, start_at, end_at',
   'daily_budget_cents, lifetime_budget_cents, cost_per_click_cents, funded_balance_cents',
   'total_funded_cents, spent_cents, status, pause_reason, approved_at, rejection_reason, created_at, updated_at',
 ].join(', ')
@@ -71,7 +77,16 @@ export async function GET(
   try {
     const auth = await authorizeCampaign(_request, params.id)
     if ('response' in auth) return auth.response
-    return privateJson({ campaign: auth.campaign })
+    return privateJson({
+      campaign: {
+        ...auth.campaign,
+        ad_media_preview_url: await createAdCampaignMediaPreviewUrlOrNull(
+          auth.admin,
+          auth.campaign.ad_media_storage_path ?? null,
+          auth.campaign.created_by,
+        ),
+      },
+    })
   } catch (error) {
     console.error('[GET /api/ads/campaigns/[id]] unexpected:', error)
     return privateJson({ error: 'Campaign is temporarily unavailable' }, 503)
@@ -90,6 +105,10 @@ export async function PATCH(
 
     const parsed = await readJsonObject(request)
     if (!parsed.ok) return privateJson({ error: parsed.error }, parsed.status)
+    const requestedMediaUrl = parsed.value.mediaUrl ?? parsed.value.media_url
+    if (typeof requestedMediaUrl === 'string' && requestedMediaUrl.trim()) {
+      return privateJson({ error: 'Hosted creative URLs can’t be added to campaigns. Upload a media file instead.' }, 400)
+    }
 
     if (parsed.value.action === 'pause') {
       if (Object.keys(parsed.value).length !== 1) {
@@ -137,6 +156,27 @@ export async function PATCH(
     }
 
     const draft = validation.value.draft
+    const currentMediaPath = campaign.ad_media_storage_path ?? null
+    const mediaPathChanged = draft.mediaStoragePath !== currentMediaPath
+    if (mediaPathChanged && draft.mediaStoragePath && auth.user.id !== campaign.created_by) {
+      return privateJson({ error: 'Only the campaign creator can replace its media file' }, 403)
+    }
+    // Existing media belongs to the campaign creator, even when another
+    // authorized business/organisation manager edits non-media fields.
+    const mediaUploaderId = mediaPathChanged ? auth.user.id : campaign.created_by
+    const mediaValidation = await validateAdCampaignMediaUpload(
+      admin,
+      draft.mediaStoragePath,
+      mediaUploaderId,
+      draft.mediaType,
+    )
+    if (!mediaValidation.ok) {
+      if (mediaValidation.kind === 'lookup_failed') {
+        console.error('[PATCH /api/ads/campaigns/[id]] media verification failed:', mediaValidation.message)
+        return privateJson({ error: 'Campaign media could not be verified; please retry' }, 503)
+      }
+      return privateJson({ error: mediaValidation.message }, 400)
+    }
     if (draft.listingId) {
       const listing = await verifyAdListingOwnership(admin, draft.listingId, campaign.owner_type, campaign.owner_id)
       if (!listing.ok) {
@@ -145,6 +185,14 @@ export async function PATCH(
         return privateJson({ error: 'The advertised listing is not available' }, 400)
       }
     }
+
+    // Complete all fallible Storage work before the database mutation so a
+    // signing error cannot make a committed edit look unsuccessful.
+    const mediaPreviewUrl = await createAdCampaignMediaPreviewUrl(
+      admin,
+      draft.mediaStoragePath,
+      campaign.created_by,
+    )
 
     const { data: rawUpdated, error } = await admin
       .from('ad_campaigns')
@@ -161,7 +209,17 @@ export async function PATCH(
     }
     const updated = rawUpdated as unknown as CampaignRouteRow | null
     if (!updated) return privateJson({ error: 'Campaign changed while this request was being processed; refresh and retry' }, 409)
-    return privateJson({ campaign: updated })
+    const oldStoragePath = campaign.ad_media_storage_path ?? null
+    if (oldStoragePath && oldStoragePath !== updated.ad_media_storage_path) {
+      const cleanup = await deleteAdCampaignMediaIfUnreferenced(admin, oldStoragePath, campaign.created_by)
+      if (cleanup.error) console.warn('[PATCH /api/ads/campaigns/[id]] old media cleanup deferred:', cleanup.error)
+    }
+    return privateJson({
+      campaign: {
+        ...updated,
+        ad_media_preview_url: mediaPreviewUrl,
+      },
+    })
   } catch (error) {
     console.error('[PATCH /api/ads/campaigns/[id]] unexpected:', error)
     return privateJson({ error: 'Campaign could not be updated' }, 503)

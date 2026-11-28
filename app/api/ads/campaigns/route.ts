@@ -17,13 +17,18 @@ import { verifyAdListingOwnership } from '@/lib/ads/ownership'
 import { assertAdFundingEnvironment, getConfiguredStripeLivemode } from '@/lib/ads/stripe-mode'
 import { aggregateAdCampaignDailyMetrics, type AdCampaignDailyMetricRow } from '@/lib/ads/dashboard'
 import type { AdCampaignRow } from '@/lib/ads/campaigns'
+import {
+  createAdCampaignMediaPreviewUrl,
+  createAdCampaignMediaPreviewUrlOrNull,
+  validateAdCampaignMediaUpload,
+} from '@/lib/ads/media-server'
 
 type CampaignListRow = Omit<AdCampaignRow, 'approved_by'>
 
 const CAMPAIGN_FIELDS = [
   'id, created_by, owner_type, owner_id, livemode, campaign_name, objective, headline, description',
   'billing_mode',
-  'media_url, media_type, destination_url, listing_id, targeting, start_at, end_at',
+  'media_url, ad_media_storage_path, media_type, destination_url, listing_id, targeting, start_at, end_at',
   'daily_budget_cents, lifetime_budget_cents, cost_per_click_cents, funded_balance_cents',
   'total_funded_cents, spent_cents, status, pause_reason, approved_at, rejection_reason, created_at, updated_at',
 ].join(', ')
@@ -118,12 +123,16 @@ export async function GET(request: NextRequest) {
       Object.assign(metricsByCampaign, aggregateAdCampaignDailyMetrics(campaignIds, metricRows))
     }
 
-    return privateJson({
-      campaigns: campaigns.map(campaign => ({
-        ...campaign,
-        metrics: metricsByCampaign[campaign.id] ?? { impressions: 0, clicks: 0, spendCents: 0 },
-      })),
-    })
+    const campaignResponses = await Promise.all(campaigns.map(async campaign => ({
+      ...campaign,
+      ad_media_preview_url: await createAdCampaignMediaPreviewUrlOrNull(
+        admin,
+        campaign.ad_media_storage_path ?? null,
+        campaign.created_by,
+      ),
+      metrics: metricsByCampaign[campaign.id] ?? { impressions: 0, clicks: 0, spendCents: 0 },
+    })))
+    return privateJson({ campaigns: campaignResponses })
   } catch (error) {
     console.error('[GET /api/ads/campaigns] unexpected:', error)
     return privateJson({ error: 'Campaigns are temporarily unavailable' }, 503)
@@ -137,6 +146,10 @@ export async function POST(request: NextRequest) {
 
     const parsed = await readJsonObject(request)
     if (!parsed.ok) return privateJson({ error: parsed.error }, parsed.status)
+    const requestedMediaUrl = parsed.value.mediaUrl ?? parsed.value.media_url
+    if (typeof requestedMediaUrl === 'string' && requestedMediaUrl.trim()) {
+      return privateJson({ error: 'Upload campaign creative files directly; hosted creative URLs are no longer accepted for new campaigns' }, 400)
+    }
     const requestedOwnerType = parsed.value.ownerType ?? parsed.value.owner_type
     const adminFreePersonalCampaign = isFreeTrustAdminEmail(user.email) && requestedOwnerType === 'personal'
     const input = adminFreePersonalCampaign
@@ -161,6 +174,15 @@ export async function POST(request: NextRequest) {
       return privateJson({ error: 'You are not authorised to create campaigns for this account' }, 403)
     }
 
+    const mediaValidation = await validateAdCampaignMediaUpload(admin, draft.mediaStoragePath, user.id, draft.mediaType)
+    if (!mediaValidation.ok) {
+      if (mediaValidation.kind === 'lookup_failed') {
+        console.error('[POST /api/ads/campaigns] media verification failed:', mediaValidation.message)
+        return privateJson({ error: 'Campaign media could not be verified; please retry' }, 503)
+      }
+      return privateJson({ error: mediaValidation.message }, 400)
+    }
+
     if (draft.listingId) {
       const listing = await verifyAdListingOwnership(admin, draft.listingId, draft.ownerType, draft.ownerId)
       if (!listing.ok) return listingFailure(listing.reason)
@@ -182,6 +204,14 @@ export async function POST(request: NextRequest) {
       insertValues = campaignDraftToInsert(draft, user.id, livemode)
     }
 
+    // Sign before inserting: a Storage signing failure must not turn a
+    // successfully committed campaign into a misleading retryable 503.
+    const mediaPreviewUrl = await createAdCampaignMediaPreviewUrl(
+      admin,
+      draft.mediaStoragePath,
+      user.id,
+    )
+
     const { data, error } = await admin
       .from('ad_campaigns')
       .insert(insertValues)
@@ -192,7 +222,13 @@ export async function POST(request: NextRequest) {
       console.error('[POST /api/ads/campaigns] insert failed:', error?.message ?? 'no row returned')
       return privateJson({ error: 'Campaign could not be created' }, 503)
     }
-    return privateJson({ campaign: data }, 201)
+    const campaign = data as unknown as CampaignListRow
+    return privateJson({
+      campaign: {
+        ...campaign,
+        ad_media_preview_url: mediaPreviewUrl,
+      },
+    }, 201)
   } catch (error) {
     console.error('[POST /api/ads/campaigns] unexpected:', error)
     return privateJson({ error: 'Campaign could not be created' }, 503)

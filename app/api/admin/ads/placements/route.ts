@@ -9,10 +9,15 @@ import { privateJson, readJsonObject } from '@/lib/ads/http'
 import { SALES_AI_ONE_STATIC_PARTNER, salesAiOneReferralHref } from '@/lib/ads/static-placements'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { verifyAdListingOwnership } from '@/lib/ads/ownership'
+import {
+  createAdCampaignMediaPreviewUrl,
+  createAdCampaignMediaPreviewUrlOrNull,
+  validateAdCampaignMediaUpload,
+} from '@/lib/ads/media-server'
 
 const PLACEMENT_FIELDS = [
   'id, created_by, owner_type, owner_id, billing_mode, campaign_name, objective, headline, description',
-  'media_url, media_type, destination_url, listing_id, targeting, start_at, end_at',
+  'media_url, ad_media_storage_path, media_type, destination_url, listing_id, targeting, start_at, end_at',
   'daily_budget_cents, lifetime_budget_cents, cost_per_click_cents, funded_balance_cents',
   'total_funded_cents, spent_cents, status, pause_reason, approved_by, approved_at, rejection_reason, created_at, updated_at',
 ].join(', ')
@@ -60,10 +65,14 @@ export async function GET() {
         ...SALES_AI_ONE_STATIC_PARTNER,
         href: salesAiOneReferralHref('feed-inline'),
       }],
-      campaigns: campaigns.map(campaign => ({
+      campaigns: await Promise.all(campaigns.map(async campaign => ({
         ...campaign,
+        ad_media_preview_url: typeof campaign.ad_media_storage_path === 'string'
+          && typeof campaign.created_by === 'string'
+          ? await createAdCampaignMediaPreviewUrlOrNull(admin, campaign.ad_media_storage_path, campaign.created_by)
+          : null,
         metrics: metricsByCampaign[campaign.id] ?? { impressions: 0, clicks: 0, spendCents: 0 },
-      })),
+      }))),
     })
   } catch (error) {
     console.error('[GET /api/admin/ads/placements] unexpected:', error)
@@ -86,6 +95,19 @@ export async function POST(request: NextRequest) {
 
   try {
     const admin = createAdminClient()
+    const mediaValidation = await validateAdCampaignMediaUpload(
+      admin,
+      draft.mediaStoragePath,
+      auth.user.id,
+      draft.mediaType,
+    )
+    if (!mediaValidation.ok) {
+      if (mediaValidation.kind === 'lookup_failed') {
+        console.error('[POST /api/admin/ads/placements] media verification failed:', mediaValidation.message)
+        return privateJson({ error: 'Campaign media could not be verified; please retry' }, 503)
+      }
+      return privateJson({ error: mediaValidation.message }, 400)
+    }
     if (draft.listingId) {
       const listing = await verifyAdListingOwnership(admin, draft.listingId, 'personal', auth.user.id)
       if (!listing.ok) {
@@ -99,6 +121,14 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Sign before creating the row, so Storage failure cannot return a 503
+    // after the admin placement has already been committed.
+    const mediaPreviewUrl = await createAdCampaignMediaPreviewUrl(
+      admin,
+      draft.mediaStoragePath,
+      auth.user.id,
+    )
+
     const { data, error } = await admin
       .from('ad_campaigns')
       .insert(adminFreePlacementInsertValues(draft, auth.user.id))
@@ -108,7 +138,13 @@ export async function POST(request: NextRequest) {
       console.error('[POST /api/admin/ads/placements] insert failed:', error?.message ?? 'no row returned')
       return privateJson({ error: 'Admin placement could not be created' }, 503)
     }
-    return privateJson({ campaign: data }, 201)
+    const campaign = data as unknown as Record<string, unknown>
+    return privateJson({
+      campaign: {
+        ...campaign,
+        ad_media_preview_url: mediaPreviewUrl,
+      },
+    }, 201)
   } catch (error) {
     console.error('[POST /api/admin/ads/placements] unexpected:', error)
     return privateJson({ error: 'Admin placement could not be created' }, 503)

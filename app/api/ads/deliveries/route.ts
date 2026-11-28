@@ -7,15 +7,19 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { adTargetingMatches } from '@/lib/ads/policy'
 import { isSafeAdMediaUrl, resolveAdDestination, validateAdDeliveryBody } from '@/lib/ads/api-contracts'
 import { privateJson, readJsonObject } from '@/lib/ads/http'
+import { createAdCampaignMediaPreviewUrl } from '@/lib/ads/media-server'
+import { adMediaKindFromStoragePath } from '@/lib/ads/media'
 
 type CampaignCandidate = {
   id: string
+  created_by: string
   billing_mode: 'prepaid' | 'admin_free'
   campaign_name: string
   objective: string
   headline: string
   description: string
   media_url: string | null
+  ad_media_storage_path: string | null
   media_type: string | null
   targeting: Record<string, unknown> | null
   listing_id: string | null
@@ -52,7 +56,7 @@ export async function POST(request: NextRequest) {
     const now = new Date().toISOString()
     const { data: candidates, error: campaignError } = await admin
       .from('ad_campaigns')
-      .select('id, billing_mode, campaign_name, objective, headline, description, media_url, media_type, targeting, listing_id, destination_url')
+      .select('id, created_by, billing_mode, campaign_name, objective, headline, description, media_url, ad_media_storage_path, media_type, targeting, listing_id, destination_url')
       .eq('status', 'active')
       .not('approved_at', 'is', null)
       .lte('start_at', now)
@@ -108,6 +112,23 @@ export async function POST(request: NextRequest) {
     while (targeted.length > 0) {
       const index = randomInt(targeted.length)
       const [campaign] = targeted.splice(index, 1)
+      let mediaUrl: string | null = null
+      let mediaType: 'image' | 'video' | null = null
+      if (campaign.ad_media_storage_path) {
+        const pathKind = adMediaKindFromStoragePath(campaign.ad_media_storage_path)
+        if (!pathKind || campaign.media_type !== pathKind) continue
+        try {
+          mediaUrl = await createAdCampaignMediaPreviewUrl(admin, campaign.ad_media_storage_path, campaign.created_by)
+          mediaType = pathKind
+        } catch (error) {
+          console.warn('[POST /api/ads/deliveries] private media signing failed:', error instanceof Error ? error.message : 'unknown')
+          continue
+        }
+      } else if (isSafeAdMediaUrl(campaign.media_url) && (campaign.media_type === 'image' || campaign.media_type === 'video')) {
+        mediaUrl = campaign.media_url
+        mediaType = campaign.media_type
+      }
+
       const slotKey = randomUUID()
       const { data: deliveryToken, error: deliveryError } = await admin.rpc('create_ad_delivery', {
         p_campaign_id: campaign.id,
@@ -126,11 +147,8 @@ export async function POST(request: NextRequest) {
           objective: campaign.objective,
           headline: campaign.headline,
           description: campaign.description,
-          mediaUrl: isSafeAdMediaUrl(campaign.media_url) ? campaign.media_url : null,
-          mediaType: isSafeAdMediaUrl(campaign.media_url)
-            && (campaign.media_type === 'image' || campaign.media_type === 'video')
-            ? campaign.media_type
-            : null,
+          mediaUrl,
+          mediaType,
           deliveryToken,
           impressionEndpoint: '/api/ads/impressions',
           clickEndpoint: '/api/ads/clicks',

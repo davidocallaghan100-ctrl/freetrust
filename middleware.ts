@@ -205,6 +205,7 @@ export async function middleware(request: NextRequest) {
   const protectedPaths = [
     // Account & commerce
     '/dashboard',
+    '/member-admin',
     '/wallet',
     '/admin',
     // '/profile' intentionally excluded — public profiles (/profile?id=...) must

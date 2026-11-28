@@ -1,4 +1,4 @@
-import type { AdCampaignDraft, AdOwnerType } from '@/lib/ads/policy'
+import { validateAdCampaignDraft, type AdCampaignDraft, type AdOwnerType } from '@/lib/ads/policy'
 
 export const AD_CAMPAIGN_SELECT = [
   'id',
@@ -12,6 +12,7 @@ export const AD_CAMPAIGN_SELECT = [
   'headline',
   'description',
   'media_url',
+  'ad_media_storage_path',
   'media_type',
   'destination_url',
   'listing_id',
@@ -45,6 +46,7 @@ export type AdCampaignRow = {
   headline: string
   description: string
   media_url: string | null
+  ad_media_storage_path: string | null
   media_type: 'image' | 'video' | null
   destination_url: string | null
   listing_id: string | null
@@ -92,7 +94,7 @@ export function listingBelongsToCampaignOwner(
 export function draftInputFromCampaign(
   campaign: Pick<AdCampaignRow,
     | 'owner_type' | 'owner_id' | 'campaign_name' | 'objective' | 'headline' | 'description'
-    | 'media_url' | 'media_type' | 'destination_url' | 'listing_id' | 'targeting'
+    | 'media_url' | 'ad_media_storage_path' | 'media_type' | 'destination_url' | 'listing_id' | 'targeting'
     | 'start_at' | 'end_at' | 'daily_budget_cents' | 'lifetime_budget_cents'
   >,
   patch: Record<string, unknown> = {},
@@ -105,6 +107,7 @@ export function draftInputFromCampaign(
     headline: campaign.headline,
     description: campaign.description,
     mediaUrl: campaign.media_url,
+    mediaStoragePath: campaign.ad_media_storage_path ?? null,
     mediaType: campaign.media_type,
     destinationUrl: campaign.destination_url,
     listingId: campaign.listing_id,
@@ -117,6 +120,24 @@ export function draftInputFromCampaign(
   }
 }
 
+/** Revalidate persisted advertiser fields at the point a campaign can enter review or delivery. */
+export function validateAdCampaignForPublication(
+  campaign: Pick<AdCampaignRow,
+    | 'owner_type' | 'owner_id' | 'campaign_name' | 'objective' | 'headline' | 'description'
+    | 'media_url' | 'ad_media_storage_path' | 'media_type' | 'destination_url' | 'listing_id' | 'targeting'
+    | 'start_at' | 'end_at' | 'daily_budget_cents' | 'lifetime_budget_cents'
+  >,
+  options: { allowZeroBudget?: boolean } = {},
+  now = new Date(),
+) {
+  const validation = validateAdCampaignDraft(draftInputFromCampaign(campaign), options)
+  if (!validation.ok) return validation
+  if (Date.parse(validation.value.endAt) <= now.getTime()) {
+    return { ok: false as const, error: 'Campaign end time must be in the future before it can be published' }
+  }
+  return validation
+}
+
 export function draftToCampaignValues(draft: AdCampaignDraft): Record<string, unknown> {
   return {
     campaign_name: draft.campaignName,
@@ -124,6 +145,7 @@ export function draftToCampaignValues(draft: AdCampaignDraft): Record<string, un
     headline: draft.headline,
     description: draft.description,
     media_url: draft.mediaUrl,
+    ad_media_storage_path: draft.mediaStoragePath,
     media_type: draft.mediaType,
     destination_url: draft.destinationUrl,
     listing_id: draft.listingId,

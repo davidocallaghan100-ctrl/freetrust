@@ -1,8 +1,9 @@
 'use client'
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import styles from './AdsManager.module.css'
 import { summarizeAdCampaigns } from '@/lib/ads/dashboard'
+import CampaignMediaUploader, { type CampaignMediaUploaderHandle } from '@/components/ads/CampaignMediaUploader'
 
 type CampaignPerformance = {
   impressions: number
@@ -20,6 +21,8 @@ type Campaign = {
   headline: string
   description: string
   media_url: string | null
+  ad_media_storage_path?: string | null
+  ad_media_preview_url?: string | null
   media_type: 'image' | 'video' | null
   destination_url: string | null
   listing_id: string | null
@@ -46,8 +49,9 @@ type CampaignForm = {
   headline: string
   description: string
   destination: string
-  mediaUrl: string
+  mediaStoragePath: string
   mediaType: '' | 'image' | 'video'
+  clearExistingMedia: boolean
   startAt: string
   endAt: string
   dailyBudget: string
@@ -89,8 +93,9 @@ function defaultForm(): CampaignForm {
     headline: '',
     description: '',
     destination: '',
-    mediaUrl: '',
+    mediaStoragePath: '',
     mediaType: '',
+    clearExistingMedia: false,
     startAt: dateTimeLocalValue(start),
     endAt: dateTimeLocalValue(end),
     dailyBudget: '',
@@ -105,8 +110,9 @@ function formFromCampaign(campaign: Campaign): CampaignForm {
     headline: campaign.headline,
     description: campaign.description,
     destination: campaign.listing_id ?? campaign.destination_url ?? '',
-    mediaUrl: campaign.media_url ?? '',
+    mediaStoragePath: campaign.ad_media_storage_path ?? '',
     mediaType: campaign.media_type ?? '',
+    clearExistingMedia: false,
     startAt: dateTimeLocalValue(campaign.start_at),
     endAt: dateTimeLocalValue(campaign.end_at),
     dailyBudget: (campaign.daily_budget_cents / 100).toFixed(2),
@@ -191,6 +197,8 @@ export default function AdsManagerClient({
   const [fundingCampaign, setFundingCampaign] = useState<Campaign | null>(null)
   const [fundingAmount, setFundingAmount] = useState('')
   const [fundingBusy, setFundingBusy] = useState(false)
+  const [mediaBusy, setMediaBusy] = useState(false)
+  const mediaUploaderRef = useRef<CampaignMediaUploaderHandle | null>(null)
 
   const summary = useMemo(() => summarizeAdCampaigns(campaigns), [campaigns])
   const metricsAvailable = campaigns.every(campaign => Boolean(campaign.metrics))
@@ -216,6 +224,7 @@ export default function AdsManagerClient({
   }, [loadCampaigns])
 
   const closeForm = () => {
+    mediaUploaderRef.current?.discardStagedUploads()
     setForm(null)
     setEditingCampaign(null)
     setActionError('')
@@ -243,7 +252,7 @@ export default function AdsManagerClient({
 
   const saveCampaign = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!form || saving) return
+    if (!form || saving || mediaBusy) return
     setActionError('')
     setNotice('')
 
@@ -254,7 +263,7 @@ export default function AdsManagerClient({
     const destination = form.destination.trim()
     const listingId = UUID_PATTERN.test(destination) ? destination : null
     const destinationUrl = destination && !listingId ? destination : null
-    const mediaUrl = form.mediaUrl.trim() || null
+    const mediaStoragePath = form.mediaStoragePath.trim() || null
 
     if (!isAdminFreeAdvertiser && (!dailyBudgetCents || !lifetimeBudgetCents)) {
       setActionError('Enter daily and lifetime budgets as positive EUR amounts with up to two decimal places.')
@@ -272,8 +281,8 @@ export default function AdsManagerClient({
       setActionError('Add an HTTPS URL, a FreeTrust path, or the UUID of an active listing you own.')
       return
     }
-    if (mediaUrl && !form.mediaType) {
-      setActionError('Choose whether the creative URL is an image or video.')
+    if (mediaStoragePath && !form.mediaType) {
+      setActionError('Choose an image or video file for the campaign media.')
       return
     }
 
@@ -284,8 +293,9 @@ export default function AdsManagerClient({
       objective: form.objective,
       headline: form.headline.trim(),
       description: form.description.trim(),
-      mediaUrl,
-      mediaType: mediaUrl ? form.mediaType : null,
+      ...(editingCampaign && form.clearExistingMedia ? { mediaUrl: null } : {}),
+      mediaStoragePath,
+      mediaType: mediaStoragePath ? form.mediaType : form.clearExistingMedia ? null : form.mediaType || null,
       destinationUrl,
       listingId,
       targeting: {},
@@ -306,6 +316,7 @@ export default function AdsManagerClient({
       if (!response.ok) throw new Error(typeof payload.error === 'string' ? payload.error : 'Campaign could not be saved.')
 
       const previousStatus = editingCampaign?.status
+      mediaUploaderRef.current?.markCommitted()
       setNotice(editingCampaign
         ? previousStatus === 'draft'
           ? 'Draft changes saved.'
@@ -456,7 +467,7 @@ export default function AdsManagerClient({
                 <span className={styles.sectionEyebrow}>{editingCampaign ? 'Campaign settings' : 'New campaign'}</span>
                 <h2 id="campaign-form-heading">{editingCampaign ? 'Manage campaign' : 'Create a campaign'}</h2>
               </div>
-              <button className={styles.closeButton} type="button" onClick={closeForm} aria-label="Close campaign form">×</button>
+              <button className={styles.closeButton} type="button" onClick={closeForm} aria-label="Close campaign form" disabled={saving || mediaBusy}>×</button>
             </div>
             {editingCampaign && ['active', 'paused'].includes(editingCampaign.status) ? (
               <div className={styles.warning} role="note">
@@ -490,22 +501,28 @@ export default function AdsManagerClient({
                   <small>{form.description.length}/700 characters</small>
                 </label>
                 <label className={styles.fieldWide}>
-                  <span>Destination</span>
+                  <span>Add link</span>
                   <input value={form.destination} onChange={event => updateForm('destination', event.target.value)} required maxLength={2048} placeholder="https://example.com, /services, or an active listing UUID" />
-                  <small>Use one HTTPS URL, a FreeTrust path, or the UUID of an active listing you own.</small>
+                  <small>This is where people go when they tap your ad. Placement is automatic in the Newsfeed. Use an HTTPS URL, a FreeTrust path, or an active listing you own.</small>
                 </label>
-                <label className={styles.fieldWide}>
-                  <span>Creative image or video URL <em>Optional</em></span>
-                  <input value={form.mediaUrl} onChange={event => updateForm('mediaUrl', event.target.value)} maxLength={2048} placeholder="https://…" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
-                </label>
-                <label className={styles.field}>
-                  <span>Media type</span>
-                  <select value={form.mediaType} onChange={event => updateForm('mediaType', event.target.value as CampaignForm['mediaType'])} disabled={!form.mediaUrl.trim()}>
-                    <option value="">No media</option>
-                    <option value="image">Image</option>
-                    <option value="video">Video</option>
-                  </select>
-                </label>
+                <div className={styles.fieldWide}>
+                  <CampaignMediaUploader
+                    key={editingCampaign?.id ?? 'new-campaign'}
+                    ref={mediaUploaderRef}
+                    storagePath={form.mediaStoragePath || null}
+                    mediaType={form.mediaType}
+                    previewUrl={editingCampaign?.ad_media_preview_url ?? null}
+                    legacyMediaUrl={editingCampaign?.media_url ?? null}
+                    disabled={saving}
+                    onBusyChange={setMediaBusy}
+                    onChange={media => setForm(current => current ? {
+                      ...current,
+                      mediaStoragePath: media.storagePath ?? '',
+                      mediaType: media.mediaType ?? '',
+                      clearExistingMedia: media.clearExisting,
+                    } : current)}
+                  />
+                </div>
                 {!isAdminFreeAdvertiser ? (
                   <>
                     <label className={styles.field}>
@@ -530,8 +547,8 @@ export default function AdsManagerClient({
               <div className={styles.formFooter}>
                 <span>{isAdminFreeAdvertiser ? 'No ad budget or prepaid balance is charged to your admin account.' : 'Times are saved in UTC and shown in your local time.'}</span>
                 <div className={styles.formActions}>
-                  <button type="button" className={styles.secondaryButton} onClick={closeForm} disabled={saving}>Cancel</button>
-                  <button type="submit" className={styles.primaryButton} disabled={saving}>{saving ? 'Saving…' : editingCampaign ? 'Save changes' : 'Submit for review'}</button>
+                  <button type="button" className={styles.secondaryButton} onClick={closeForm} disabled={saving || mediaBusy}>Cancel</button>
+                  <button type="submit" className={styles.primaryButton} disabled={saving || mediaBusy}>{mediaBusy ? 'Uploading media…' : saving ? 'Saving…' : editingCampaign ? 'Save changes' : 'Submit for review'}</button>
                 </div>
               </div>
             </form>
@@ -597,11 +614,11 @@ export default function AdsManagerClient({
                         <td data-label="Campaign">
                           <div className={styles.campaignIdentity}>
                             <div className={styles.thumb}>
-                              {campaign.media_url && campaign.media_type === 'image'
+                              {(campaign.ad_media_preview_url || campaign.media_url) && campaign.media_type === 'image'
                                 ? (
-                                  // Campaign creative hosts are member-selected HTTPS URLs, not a fixed Next Image host list.
+                                  // Private campaign media is served from a short-lived signed URL.
                                   // eslint-disable-next-line @next/next/no-img-element
-                                  <img src={campaign.media_url} alt="" loading="lazy" />
+                                  <img src={campaign.ad_media_preview_url || campaign.media_url || ''} alt="" loading="lazy" />
                                 )
                                 : <span aria-hidden="true">{campaign.media_type === 'video' ? '▶' : '◉'}</span>}
                             </div>

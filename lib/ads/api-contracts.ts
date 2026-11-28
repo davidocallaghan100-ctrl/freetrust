@@ -17,6 +17,7 @@ type CampaignRow = {
   headline: string
   description: string
   media_url: string | null
+  ad_media_storage_path?: string | null
   media_type: 'image' | 'video' | null
   destination_url: string | null
   listing_id: string | null
@@ -39,6 +40,7 @@ const CAMPAIGN_FIELDS: Record<string, string[]> = {
   headline: ['headline'],
   description: ['description'],
   mediaUrl: ['mediaUrl', 'media_url'],
+  mediaStoragePath: ['mediaStoragePath', 'adMediaStoragePath', 'ad_media_storage_path'],
   mediaType: ['mediaType', 'media_type'],
   destinationUrl: ['destinationUrl', 'destination_url'],
   listingId: ['listingId', 'listing_id'],
@@ -95,6 +97,7 @@ function draftFromRow(row: CampaignRow): Record<string, unknown> {
     headline: row.headline,
     description: row.description,
     mediaUrl: row.media_url,
+    mediaStoragePath: row.ad_media_storage_path ?? null,
     mediaType: row.media_type,
     destinationUrl: row.destination_url,
     listingId: row.listing_id,
@@ -153,6 +156,7 @@ export function campaignDraftToDatabaseFields(draft: AdCampaignDraft): Record<st
     headline: draft.headline,
     description: draft.description,
     media_url: draft.mediaUrl,
+    ad_media_storage_path: draft.mediaStoragePath,
     media_type: draft.mediaType,
     destination_url: draft.destinationUrl,
     listing_id: draft.listingId,

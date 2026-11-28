@@ -23,6 +23,7 @@ export type AdCampaignDraft = {
   headline: string
   description: string
   mediaUrl: string | null
+  mediaStoragePath: string | null
   mediaType: 'image' | 'video' | null
   destinationUrl: string | null
   listingId: string | null
@@ -119,10 +120,24 @@ export function validateAdCampaignDraft(
   }
 
   const rawMediaUrl = body.mediaUrl ?? body.media_url ?? null
+  const rawMediaStoragePath = body.mediaStoragePath ?? body.adMediaStoragePath ?? body.ad_media_storage_path ?? null
   const rawMediaType = body.mediaType ?? body.media_type ?? null
   let mediaUrl: string | null = null
+  let mediaStoragePath: string | null = null
   let mediaType: 'image' | 'video' | null = null
-  if (rawMediaUrl != null && rawMediaUrl !== '') {
+  if (rawMediaUrl != null && rawMediaUrl !== '' && rawMediaStoragePath != null && rawMediaStoragePath !== '') {
+    return { ok: false, error: 'Choose one campaign media source: an uploaded file or an existing HTTPS creative' }
+  }
+  if (rawMediaStoragePath != null && rawMediaStoragePath !== '') {
+    if (typeof rawMediaStoragePath !== 'string' || rawMediaStoragePath.length > 512) {
+      return { ok: false, error: 'Campaign media upload path is invalid' }
+    }
+    mediaStoragePath = rawMediaStoragePath
+    if (rawMediaType !== 'image' && rawMediaType !== 'video') {
+      return { ok: false, error: 'Choose whether the uploaded campaign media is an image or video' }
+    }
+    mediaType = rawMediaType
+  } else if (rawMediaUrl != null && rawMediaUrl !== '') {
     mediaUrl = validHttpsUrl(rawMediaUrl)
     if (!mediaUrl) return { ok: false, error: 'Campaign media must use a valid HTTPS URL' }
     if (rawMediaType !== 'image' && rawMediaType !== 'video') {
@@ -192,6 +207,7 @@ export function validateAdCampaignDraft(
       headline,
       description,
       mediaUrl,
+      mediaStoragePath,
       mediaType,
       destinationUrl,
       listingId,

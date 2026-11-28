@@ -37,6 +37,8 @@
 .textLink{display:inline-flex;align-items:center;min-height:40px;color:#7dd3fc;font-size:.75rem;font-weight:800;text-decoration:none}
 .textLink:hover{text-decoration:underline}
 .campaignTop{align-items:flex-start}
+.mediaPreview{width:min(100%,420px);aspect-ratio:16/8;max-height:220px;overflow:hidden;margin:.65rem 0;border:1px solid rgba(148,163,184,.18);border-radius:12px;background:#081321}
+.mediaPreview img,.mediaPreview video{display:block;width:100%;height:100%;object-fit:contain}
 .status{display:inline-flex;align-items:center;border-radius:999px;padding:.27rem .55rem;border:1px solid rgba(148,163,184,.19);background:rgba(148,163,184,.06);color:#cbd5e1;font-size:.66rem;font-weight:850;white-space:nowrap}
 .status_active{border-color:rgba(52,211,153,.22);background:rgba(52,211,153,.07);color:#86efac}
 .status_pending_approval{border-color:rgba(251,191,36,.2);background:rgba(251,191,36,.07);color:#fde68a}
@@ -54,6 +56,7 @@
 .formGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
 .field,.fieldWide{display:grid;gap:.35rem;min-width:0;color:#cbd5e1;font-size:.72rem;font-weight:750}
 .fieldWide{grid-column:1/-1}
+.fieldWide small{color:#94a3b8;font-size:.68rem;font-weight:500;line-height:1.4}
 .field input,.field select,.fieldWide input,.fieldWide textarea{box-sizing:border-box;width:100%;min-width:0;min-height:44px;border:1px solid rgba(148,163,184,.19);border-radius:11px;background:#081321;color:#f8fafc;padding:.62rem .72rem;font:inherit;font-size:16px;font-weight:500;outline:none}
 .fieldWide textarea{min-height:92px;resize:vertical}
 .field input:focus,.field select:focus,.fieldWide input:focus,.fieldWide textarea:focus{border-color:rgba(56,189,248,.55);box-shadow:0 0 0 3px rgba(56,189,248,.09)}
