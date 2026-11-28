@@ -1,6 +1,6 @@
 'use client'
 
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
 import {
   AD_CAMPAIGN_MEDIA_BUCKET,
   AD_MEDIA_ACCEPT,
@@ -63,6 +63,7 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
   onBusyChange,
 }, ref) {
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const mediaInputId = useId()
   const stagedPathsRef = useRef(new Set<string>())
   const cleanupInFlightRef = useRef(new Set<string>())
   const activeUploadControllerRef = useRef<AbortController | null>(null)
@@ -73,6 +74,7 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
   const [uploading, setUploading] = useState(false)
   const [progress, setProgress] = useState<UploadProgressSnapshot | null>(null)
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
   const [retry, setRetry] = useState<PendingRetry | null>(null)
   const [dragging, setDragging] = useState(false)
   const [stagedUploads, setStagedUploads] = useState<StagedUpload[]>([])
@@ -196,6 +198,7 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
     setLocalPreviewUrl(localUrl)
     onChange({ storagePath: pending.storagePath, mediaType: pending.kind, clearExisting: true })
     setRetry(null)
+    setSuccess(`${pending.kind === 'image' ? 'Image' : 'Video'} uploaded and ready. Save your campaign to keep it.`)
     setProgress({ bytesUploaded: pending.file.size, bytesTotal: pending.file.size, percent: 100, etaSeconds: 0 })
   }
 
@@ -204,6 +207,7 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
     const controller = new AbortController()
     activeUploadControllerRef.current = controller
     setError('')
+    setSuccess('')
     setProgress({ bytesUploaded: 0, bytesTotal: pending.file.size, percent: 0, etaSeconds: null })
     changeBusy(true)
     let objectUrl: string | null = null
@@ -302,6 +306,7 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
       void cleanupPath(retry.storagePath)
     }
     setError('')
+    setSuccess('')
     const mime = resolveAdMediaMime(file)
     const kind = mime ? adMediaKindFromMime(mime) : null
     if (!mime || !kind) {
@@ -323,6 +328,7 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
     setLocalPreviewUrl(null)
     setProgress(null)
     setError('')
+    setSuccess('')
     setRetry(null)
     if (storagePath && stagedPathsRef.current.has(storagePath)) void cleanupPath(storagePath)
     onChange({ storagePath: null, mediaType: null, clearExisting: Boolean(storagePath || legacyMediaUrl) })
@@ -367,11 +373,14 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
       >
         <input
           ref={inputRef}
+          id={mediaInputId}
           className={styles.fileInput}
           type="file"
           accept={AD_MEDIA_ACCEPT}
           disabled={controlsDisabled}
           aria-label="Choose campaign image or video"
+          aria-hidden="true"
+          tabIndex={-1}
           onChange={event => {
             chooseFile(event.currentTarget.files?.[0])
             event.currentTarget.value = ''
@@ -380,9 +389,22 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
         <span className={styles.uploadIcon} aria-hidden="true">↑</span>
         <strong>{uploading ? 'Uploading privately…' : displayUrl ? 'Replace campaign media' : 'Add an image or video'}</strong>
         <span>Drop a file here or choose one from this device.</span>
-        <button type="button" className={styles.chooseButton} onClick={() => inputRef.current?.click()} disabled={controlsDisabled}>
+        <label
+          htmlFor={mediaInputId}
+          className={styles.chooseButton}
+          role="button"
+          tabIndex={controlsDisabled ? -1 : 0}
+          aria-disabled={controlsDisabled}
+          onClick={event => { if (controlsDisabled) event.preventDefault() }}
+          onKeyDown={event => {
+            if (!controlsDisabled && (event.key === 'Enter' || event.key === ' ')) {
+              event.preventDefault()
+              inputRef.current?.click()
+            }
+          }}
+        >
           {uploading ? 'Uploading…' : 'Choose media'}
-        </button>
+        </label>
         <small>JPEG, PNG, GIF, WebP, HEIC, HEIF · MP4, WebM, QuickTime, M4V, 3GPP · images ≤10 MiB, videos ≤300 MiB</small>
       </div>
 
@@ -392,6 +414,7 @@ const CampaignMediaUploader = forwardRef<CampaignMediaUploaderHandle, {
           <div className={styles.track}><span style={{ width: `${progress.percent}%` }} /></div>
         </div>
       ) : null}
+      {success ? <div className={styles.success} role="status" aria-live="polite">{success}</div> : null}
       {error ? (
         <div className={styles.error} role="alert">
           <span>{error}</span>

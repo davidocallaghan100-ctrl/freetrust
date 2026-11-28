@@ -24,7 +24,9 @@ export const AD_MEDIA_MIME_TO_EXTENSION: Record<string, string> = {
 export const AD_IMAGE_MIME_TYPES = Object.keys(AD_MEDIA_MIME_TO_EXTENSION).filter(type => type.startsWith('image/'))
 export const AD_VIDEO_MIME_TYPES = Object.keys(AD_MEDIA_MIME_TO_EXTENSION).filter(type => type.startsWith('video/'))
 export const AD_MEDIA_MIME_TYPES = [...AD_IMAGE_MIME_TYPES, ...AD_VIDEO_MIME_TYPES]
-export const AD_MEDIA_ACCEPT = '.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.mp4,.webm,.mov,.m4v,.3gp'
+// Wildcards let mobile browsers open their native photo/video library; the
+// resolver and server reservation still enforce the supported MIME formats.
+export const AD_MEDIA_ACCEPT = 'image/*,video/*'
 
 const MIME_BY_EXTENSION = Object.fromEntries(
   Object.entries(AD_MEDIA_MIME_TO_EXTENSION).map(([mime, extension]) => [extension, mime]),

@@ -35,8 +35,10 @@
 }
 
 .remove:hover:not(:disabled),
-.chooseButton:hover:not(:disabled) { border-color: var(--ft-accent); color: var(--ft-text); }
-.remove:disabled,.chooseButton:disabled,.error button:disabled { cursor: wait; opacity: 0.6; }
+.chooseButton:hover:not([aria-disabled='true']) { border-color: var(--ft-accent); color: var(--ft-text); }
+.remove:disabled,.error button:disabled { cursor: wait; opacity: 0.6; }
+.chooseButton[aria-disabled='true'] { cursor: wait; opacity: 0.6; }
+.chooseButton:focus-visible { outline: 3px solid color-mix(in srgb, var(--ft-accent) 55%, transparent); outline-offset: 2px; }
 
 .preview {
   position: relative;
@@ -78,6 +80,7 @@
 .progress { display: grid; gap: 0.35rem; }
 .progressHeader { display: flex; justify-content: space-between; gap: 0.7rem; color: var(--ft-text-tertiary); font-size: 0.68rem; }
 .progressHeader strong { color: var(--ft-accent); font-size: inherit; }
+.success { border: 1px solid color-mix(in srgb, var(--ft-accent) 38%, var(--ft-border-strong)); border-radius: 10px; padding: 0.65rem 0.75rem; color: var(--ft-accent); background: color-mix(in srgb, var(--ft-accent) 8%, var(--ft-bg)); font-size: 0.72rem; line-height: 1.45; }
 .track { height: 6px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--ft-text-tertiary) 20%, transparent); }
 .track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #38bdf8, #2dd4bf); transition: width 120ms linear; }
 .error { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; border: 1px solid rgba(248,113,113,.35); border-radius: 10px; padding: 0.65rem 0.75rem; color: var(--ft-danger); background: rgba(127,29,29,.12); font-size: 0.72rem; line-height: 1.45; }

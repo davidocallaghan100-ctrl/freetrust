@@ -8,6 +8,7 @@ import {
   AD_IMAGE_MAX_BYTES,
   AD_MEMBER_STAGING_MAX_BYTES,
   AD_MEDIA_MIME_TO_EXTENSION,
+  AD_MEDIA_ACCEPT,
   AD_VIDEO_MAX_BYTES,
   adMediaKindFromMime,
   isAdMediaStoragePathForUser,
@@ -91,11 +92,26 @@ test('campaign media formats map to constrained MIME types, extensions, and priv
   assert.equal(AD_IMAGE_MAX_BYTES, 10 * 1024 * 1024)
   assert.equal(AD_VIDEO_MAX_BYTES, 300 * 1024 * 1024)
   assert.equal(AD_MEMBER_STAGING_MAX_BYTES, 600 * 1024 * 1024)
+  assert.equal(AD_MEDIA_ACCEPT, 'image/*,video/*')
   assert.deepEqual(validateAdMediaReservation(imagePath, ownerId, 'image/png', AD_IMAGE_MAX_BYTES), {
     ok: true, mediaType: 'image', contentType: 'image/png', sizeBytes: AD_IMAGE_MAX_BYTES,
   })
   assert.equal(validateAdMediaReservation(imagePath, ownerId, 'image/jpeg', 1024).ok, false)
   assert.equal(validateAdMediaReservation(imagePath, ownerId, 'image/png', AD_IMAGE_MAX_BYTES + 1).ok, false)
+})
+
+test('campaign media picker supports native mobile selection and announces upload completion', async () => {
+  const [uploader, styles] = await Promise.all([
+    readProject('components/ads/CampaignMediaUploader.tsx'),
+    readProject('components/ads/CampaignMediaUploader.module.css'),
+  ])
+  assert.match(uploader, /const mediaInputId = useId\(\)/)
+  assert.match(uploader, /id={mediaInputId}[\s\S]*?accept={AD_MEDIA_ACCEPT}/)
+  assert.match(uploader, /<label[\s\S]*?htmlFor={mediaInputId}[\s\S]*?role="button"/)
+  assert.doesNotMatch(uploader, /onClick=\{\(\) => inputRef\.current\?\.click\(\)\}/)
+  assert.match(uploader, /uploaded and ready\. Save your campaign to keep it\./)
+  assert.match(uploader, /className={styles\.success} role="status" aria-live="polite"/)
+  assert.match(styles, /\.success\s*\{/)
 })
 
 test('server-side Storage metadata checks owner path, allowed MIME, image/video kind, and size', async () => {
