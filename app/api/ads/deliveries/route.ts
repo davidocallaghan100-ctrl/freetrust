@@ -1,0 +1,146 @@
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
+import { randomUUID, randomInt } from 'node:crypto'
+import { NextRequest } from 'next/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { adTargetingMatches } from '@/lib/ads/policy'
+import { isSafeAdMediaUrl, resolveAdDestination, validateAdDeliveryBody } from '@/lib/ads/api-contracts'
+import { privateJson, readJsonObject } from '@/lib/ads/http'
+
+type CampaignCandidate = {
+  id: string
+  campaign_name: string
+  objective: string
+  headline: string
+  description: string
+  media_url: string | null
+  media_type: string | null
+  targeting: Record<string, unknown> | null
+  listing_id: string | null
+  destination_url: string | null
+}
+
+export async function POST(request: NextRequest) {
+  const parsed = await readJsonObject(request)
+  if (!parsed.ok) return privateJson({ error: parsed.error }, parsed.status)
+  const validation = validateAdDeliveryBody(parsed.value)
+  if (!validation.ok) return privateJson({ error: validation.error }, 400)
+
+  try {
+    // Public feed delivery is intentional. This route stores only a random
+    // per-placement token and never records viewer or request identity.
+    const admin = createAdminClient()
+    const { error: resumeError } = await admin.rpc('resume_eligible_ad_campaigns')
+    if (resumeError) {
+      console.error('[POST /api/ads/deliveries] resume check failed:', resumeError.message)
+      return privateJson({ error: 'Ad delivery is temporarily unavailable' }, 503)
+    }
+
+    const { data: settings, error: settingsError } = await admin
+      .from('monetization_ad_settings')
+      .select('organic_posts_between_ads')
+      .eq('singleton_id', 1)
+      .maybeSingle()
+    const cadence = Number(settings?.organic_posts_between_ads)
+    if (settingsError || ![4, 5].includes(cadence)) {
+      console.error('[POST /api/ads/deliveries] ad cadence unavailable:', settingsError?.message ?? 'invalid cadence')
+      return privateJson({ error: 'Ad delivery is temporarily unavailable' }, 503)
+    }
+
+    const now = new Date().toISOString()
+    const { data: candidates, error: campaignError } = await admin
+      .from('ad_campaigns')
+      .select('id, campaign_name, objective, headline, description, media_url, media_type, targeting, listing_id, destination_url')
+      .eq('status', 'active')
+      .not('approved_at', 'is', null)
+      .lte('start_at', now)
+      .gt('end_at', now)
+      .gt('funded_balance_cents', 0)
+      .not('cost_per_click_cents', 'is', null)
+      .order('created_at', { ascending: true })
+      .limit(100)
+    if (campaignError) {
+      console.error('[POST /api/ads/deliveries] campaign lookup failed:', campaignError.message)
+      return privateJson({ error: 'Ad delivery is temporarily unavailable' }, 503)
+    }
+
+    const candidateRows = (candidates ?? []) as CampaignCandidate[]
+    const listingIds = Array.from(new Set(candidateRows
+      .map(campaign => campaign.listing_id)
+      .filter((id): id is string => typeof id === 'string')))
+    const availableListings = new Map<string, string>()
+    if (listingIds.length > 0) {
+      const { data: listings, error: listingError } = await admin
+        .from('listings')
+        .select('id, status, product_type')
+        .in('id', listingIds)
+      if (listingError) {
+        console.error('[POST /api/ads/deliveries] listing availability lookup failed:', listingError.message)
+        return privateJson({ error: 'Ad delivery is temporarily unavailable' }, 503)
+      }
+      for (const listing of listings ?? []) {
+        if (
+          listing.status === 'active'
+          && ['service', 'physical', 'digital', 'product'].includes(String(listing.product_type))
+        ) availableListings.set(listing.id, String(listing.product_type))
+      }
+    }
+
+    const targeted = candidateRows.filter(campaign => (
+      (!campaign.listing_id || availableListings.has(campaign.listing_id))
+      && resolveAdDestination({
+        destination_url: campaign.destination_url,
+        listing_id: campaign.listing_id,
+      }, campaign.listing_id
+        ? {
+            id: campaign.listing_id,
+            status: 'active',
+            product_type: availableListings.get(campaign.listing_id) ?? '',
+          }
+        : null).ok
+      && adTargetingMatches(
+        campaign.targeting as { category?: string } | null,
+        { category: validation.value.category },
+      )
+    ))
+    while (targeted.length > 0) {
+      const index = randomInt(targeted.length)
+      const [campaign] = targeted.splice(index, 1)
+      const slotKey = randomUUID()
+      const { data: deliveryToken, error: deliveryError } = await admin.rpc('create_ad_delivery', {
+        p_campaign_id: campaign.id,
+        p_slot_key: slotKey,
+      })
+      if (deliveryError) {
+        console.error('[POST /api/ads/deliveries] delivery creation failed:', deliveryError.message)
+        return privateJson({ error: 'Ad delivery is temporarily unavailable' }, 503)
+      }
+      if (typeof deliveryToken !== 'string') continue
+
+      return privateJson({
+        delivery: {
+          campaignId: campaign.id,
+          campaignName: campaign.campaign_name,
+          objective: campaign.objective,
+          headline: campaign.headline,
+          description: campaign.description,
+          mediaUrl: isSafeAdMediaUrl(campaign.media_url) ? campaign.media_url : null,
+          mediaType: isSafeAdMediaUrl(campaign.media_url)
+            && (campaign.media_type === 'image' || campaign.media_type === 'video')
+            ? campaign.media_type
+            : null,
+          deliveryToken,
+          impressionEndpoint: '/api/ads/impressions',
+          clickEndpoint: '/api/ads/clicks',
+        },
+        organicPostsBetweenAds: cadence,
+      })
+    }
+
+    return privateJson({ delivery: null, organicPostsBetweenAds: cadence })
+  } catch (error) {
+    console.error('[POST /api/ads/deliveries] unexpected:', error)
+    return privateJson({ error: 'Ad delivery is temporarily unavailable' }, 503)
+  }
+}

@@ -6,6 +6,7 @@ import { sendEmail } from "@/lib/email/send";
 import { sendBasketSellerOrderEmails } from "@/lib/orders/basketSellerEmails";
 import { insertNotification } from "@/lib/notifications/insert";
 import { logActivity } from "@/lib/activity/logActivity";
+import { FREETRUST_AD_FUNDING_TYPE, handleAdFundingCheckoutSession } from "@/lib/ads/stripe-funding";
 
 const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2024-04-10" })
@@ -91,6 +92,14 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   });
 
   const type = session.metadata?.type;
+
+  // Ad funding is settled only from the signature-verified Checkout Session;
+  // the ad funding RPC validates and idempotently credits the stored intent.
+  if (type === FREETRUST_AD_FUNDING_TYPE) {
+    const handled = await handleAdFundingCheckoutSession(createAdminClient(), session);
+    if (!handled) throw new Error('Ad funding Checkout was not consumed');
+    return;
+  }
 
   // ── Founder Investment payment confirmed ──────────────────────────────────
   if (type === 'founder_investment') {
@@ -349,6 +358,12 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
 }
 
 async function handleCheckoutExpired(session: Stripe.Checkout.Session) {
+  if (session.metadata?.type === FREETRUST_AD_FUNDING_TYPE) {
+    const handled = await handleAdFundingCheckoutSession(createAdminClient(), session);
+    if (!handled) throw new Error('Expired ad funding Checkout was not consumed');
+    return;
+  }
+
   const orderId = session.metadata?.order_id
   if (!orderId) return
 

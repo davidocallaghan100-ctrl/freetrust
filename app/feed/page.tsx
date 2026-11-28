@@ -7,6 +7,7 @@ import PostCard, { FeedPost } from '@/components/PostCard'
 import StoriesBar from '@/components/stories/StoriesBar'
 import { createClient } from '@/lib/supabase/client'
 import SalesAiOneSponsoredCard from '@/components/ads/SalesAiOneSponsoredCard'
+import PaidAdSponsoredCard, { type PaidAdDelivery } from '@/components/ads/PaidAdSponsoredCard'
 import { isFreeTrustAdminEmail } from '@/lib/admin/emails'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -114,6 +115,38 @@ function ComposerCard() {
 // the URL filter on the client.
 const VALID_FILTERS: Filter[] = ['all', 'photos', 'videos', 'articles', 'services', 'jobs', 'events', 'trending']
 
+type PaidAdRequestContext = {
+  key: string
+  generation: number
+  requestedSlots: Set<number>
+  cadence: number | null
+}
+
+function paidAdSlotForOrganicPostCount(organicPostCount: number, cadence: number | null): number | null {
+  if (!cadence || ![4, 5].includes(cadence)) return null
+  // Keep the existing Sales AI One partner placement after organic post 4.
+  // Paid placements begin only after the configured number of further organic
+  // posts, then continue at that same server-controlled cadence.
+  const firstPaidPostCount = 4 + cadence
+  if (organicPostCount < firstPaidPostCount) return null
+  const organicPostsSinceFirstPaidSlot = organicPostCount - firstPaidPostCount
+  if (organicPostsSinceFirstPaidSlot % cadence !== 0) return null
+  return Math.floor(organicPostsSinceFirstPaidSlot / cadence) + 1
+}
+
+function isPaidAdDelivery(value: unknown): value is PaidAdDelivery {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const delivery = value as Record<string, unknown>
+  return typeof delivery.campaignId === 'string'
+    && typeof delivery.campaignName === 'string'
+    && typeof delivery.objective === 'string'
+    && typeof delivery.headline === 'string'
+    && typeof delivery.description === 'string'
+    && typeof delivery.deliveryToken === 'string'
+    && (delivery.mediaUrl === null || typeof delivery.mediaUrl === 'string')
+    && (delivery.mediaType === null || delivery.mediaType === 'image' || delivery.mediaType === 'video')
+}
+
 export default function FeedPage() {
   const [posts,         setPosts]         = useState<FeedPost[]>([])
   const [page,          setPage]          = useState(1)
@@ -127,11 +160,16 @@ export default function FeedPage() {
   const [currentUserId, setCurrentUserId] = useState<string | undefined>(undefined)
   const [canModerateContent, setCanModerateContent] = useState(false)
   const [newPostsAvailable, setNewPostsAvailable] = useState(0)
+  const [paidAdCadence, setPaidAdCadence] = useState<number | null>(null)
+  const [paidAdsBySlot, setPaidAdsBySlot] = useState<Record<number, PaidAdDelivery | null>>({})
+  const [paidAdsUnavailable, setPaidAdsUnavailable] = useState(false)
+  const [paidAdRefreshKey, setPaidAdRefreshKey] = useState(0)
   const newestSeenAtRef = useRef<string | null>(null)
   const sentinelRef = useRef<HTMLDivElement | null>(null)
   const pullStartYRef = useRef<number | null>(null)
   const pullActiveRef = useRef(false)
   const penDragRef = useRef<{ active: boolean; startY: number; lastY: number; total: number }>({ active: false, startY: 0, lastY: 0, total: 0 })
+  const paidAdRequestContextRef = useRef<PaidAdRequestContext>({ key: '', generation: 0, requestedSlots: new Set(), cadence: null })
 
   // ── URL <-> filter sync ──
   // On mount, restore filter from ?filter=X. After mount, every filter
@@ -180,6 +218,118 @@ export default function FeedPage() {
     } catch { /* silent */ }
     finally { setLoading(false); setLoadingMore(false) }
   }, [apiFilter])
+
+  const requestPaidAdSlot = useCallback(async (slot: number, generation: number) => {
+    const markUnavailable = () => {
+      setPaidAdsUnavailable(true)
+      if (slot === 1) setPaidAdCadence(4)
+      setPaidAdsBySlot(previous => ({ ...previous, [slot]: null }))
+    }
+
+    try {
+      const response = await fetch('/api/ads/deliveries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        // No user, cookie, or visitor identifier is included in the payload.
+        body: JSON.stringify({}),
+      })
+      const rawPayload = await response.json().catch(() => null)
+      const payload = rawPayload && typeof rawPayload === 'object' && !Array.isArray(rawPayload)
+        ? rawPayload as Record<string, unknown>
+        : null
+
+      const context = paidAdRequestContextRef.current
+      if (context.generation !== generation) return
+      if (!response.ok || !payload) {
+        markUnavailable()
+        return
+      }
+
+      const cadence = payload.organicPostsBetweenAds
+      if (cadence !== 4 && cadence !== 5) {
+        markUnavailable()
+        return
+      }
+
+      if (slot === 1) {
+        context.cadence = cadence
+        setPaidAdCadence(cadence)
+      } else if (context.cadence !== cadence) {
+        // If the admin cadence changes mid-feed, do not risk placing a token at
+        // the wrong interval. A refresh will start a new cadence window.
+        markUnavailable()
+        return
+      }
+
+      setPaidAdsBySlot(previous => ({
+        ...previous,
+        [slot]: isPaidAdDelivery(payload.delivery) ? payload.delivery : null,
+      }))
+    } catch {
+      if (paidAdRequestContextRef.current.generation === generation) markUnavailable()
+    }
+  }, [])
+
+  // A new feed scope/filter or explicit pull-to-refresh starts a fresh random
+  // per-placement token set. Tokens are never derived from visitor identity.
+  useEffect(() => {
+    const key = `${scope}:${activeFilter}:${paidAdRefreshKey}`
+    const previous = paidAdRequestContextRef.current
+    if (previous.key === key) return
+
+    paidAdRequestContextRef.current = {
+      key,
+      generation: previous.generation + 1,
+      requestedSlots: new Set<number>(),
+      cadence: null,
+    }
+    setPaidAdCadence(null)
+    setPaidAdsBySlot({})
+    setPaidAdsUnavailable(false)
+  }, [scope, activeFilter, paidAdRefreshKey])
+
+  // Fetch the first delivery only once the existing partner slot is in view of
+  // the loaded feed. The public endpoint also supplies the admin-controlled
+  // cadence, so subsequent placements can be spaced correctly.
+  useEffect(() => {
+    if (
+      scope !== 'discover'
+      || activeFilter !== 'all'
+      || loading
+      || posts.length < 4
+      || paidAdCadence !== null
+      || paidAdsUnavailable
+    ) return
+
+    const context = paidAdRequestContextRef.current
+    if (context.requestedSlots.has(1)) return
+    context.requestedSlots.add(1)
+    void requestPaidAdSlot(1, context.generation)
+  }, [scope, activeFilter, loading, posts.length, paidAdCadence, paidAdsUnavailable, requestPaidAdSlot])
+
+  // Request only the paid slots that can be reached in the organic posts
+  // already loaded; later pages extend the same cadence without changing it.
+  useEffect(() => {
+    if (
+      scope !== 'discover'
+      || activeFilter !== 'all'
+      || loading
+      || !paidAdCadence
+      || paidAdsUnavailable
+    ) return
+
+    const firstPaidPostCount = 4 + paidAdCadence
+    if (posts.length < firstPaidPostCount) return
+    const lastReachableSlot = Math.floor((posts.length - firstPaidPostCount) / paidAdCadence) + 1
+    const context = paidAdRequestContextRef.current
+
+    for (let slot = 1; slot <= lastReachableSlot; slot += 1) {
+      if (context.requestedSlots.has(slot)) continue
+      context.requestedSlots.add(slot)
+      void requestPaidAdSlot(slot, context.generation)
+    }
+  }, [scope, activeFilter, loading, posts.length, paidAdCadence, paidAdsUnavailable, requestPaidAdSlot])
 
   // Load current user ID once on mount for delete ownership checks.
   // Do not trust a cached ID before Supabase confirms an active session: a
@@ -258,6 +408,7 @@ export default function FeedPage() {
     setNewPostsAvailable(0)
     setLoading(true)
     setPage(1)
+    setPaidAdRefreshKey(current => current + 1)
     await fetchPosts(1, false)
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
     setRefreshing(false)
@@ -523,20 +674,30 @@ export default function FeedPage() {
             </div>
           ) : (
             <>
-              {posts.map((post, index) => (
-                <React.Fragment key={post.id}>
-                  <PostCard
-                    post={post}
-                    currentUserId={currentUserId}
-                    canModerateContent={canModerateContent}
-                    onDelete={(id) => setPosts(prev => prev.filter(p => p.id !== id))}
-                    onBlockAuthor={(blockedAuthorId) => setPosts(prev => prev.filter(p => (p.user_id ?? p.author_id) !== blockedAuthorId))}
-                  />
-                  {index === 3 && scope === 'discover' && activeFilter === 'all' ? (
-                    <div className="feed-content-ad"><SalesAiOneSponsoredCard placement="feed-inline" /></div>
-                  ) : null}
-                </React.Fragment>
-              ))}
+              {posts.map((post, index) => {
+                const paidAdSlot = scope === 'discover' && activeFilter === 'all'
+                  ? paidAdSlotForOrganicPostCount(index + 1, paidAdCadence)
+                  : null
+                const paidAd = paidAdSlot ? paidAdsBySlot[paidAdSlot] : null
+
+                return (
+                  <React.Fragment key={post.id}>
+                    <PostCard
+                      post={post}
+                      currentUserId={currentUserId}
+                      canModerateContent={canModerateContent}
+                      onDelete={(id) => setPosts(prev => prev.filter(p => p.id !== id))}
+                      onBlockAuthor={(blockedAuthorId) => setPosts(prev => prev.filter(p => (p.user_id ?? p.author_id) !== blockedAuthorId))}
+                    />
+                    {index === 3 && scope === 'discover' && activeFilter === 'all' ? (
+                      <div className="feed-content-ad"><SalesAiOneSponsoredCard placement="feed-inline" /></div>
+                    ) : null}
+                    {paidAd ? (
+                      <div className="feed-content-ad"><PaidAdSponsoredCard delivery={paidAd} /></div>
+                    ) : null}
+                  </React.Fragment>
+                )
+              })}
               {/* Infinite scroll sentinel */}
               <div ref={sentinelRef} style={{ height: 1 }} />
               {loadingMore && (

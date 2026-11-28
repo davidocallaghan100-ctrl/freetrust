@@ -54,6 +54,12 @@ const DRAWER_SECTIONS = [
     ],
   },
   {
+    label: 'EARN',
+    links: [
+      { href: '/ads', label: 'My Ads', icon: '📣' },
+    ],
+  },
+  {
     label: 'EVENTS',
     links: [
       { href: '/events',        label: 'Directory',    icon: '📅' },
@@ -354,14 +360,14 @@ export default function Nav() {
   const isAdminUser = isFreeTrustAdminEmail(user?.email)
 
   const navLabel = (label: string) => ({
-    DIGITAL: tNav('digital'), SOCIAL: tNav('social'), EVENTS: tNav('events'), PLANET: tNav('planet'), 'EARLY INVESTORS': tNav('earlyInvestors'), CREATE: tNav('create'), EXPERIENCE: tNav('experience'), ACCOUNT: tNav('account'),
-    'Trust Wallet': tNav('wallet'), Newsfeed: tNav('newsfeed'), 'Product Marketplace': tNav('productMarketplace'), 'Services Marketplace': tNav('servicesMarketplace'), Grassroots: tNav('grassroots'), 'Member Directory': tNav('memberDirectory'),
+    DIGITAL: tNav('digital'), SOCIAL: tNav('social'), EARN: tNav('earn'), EVENTS: tNav('events'), PLANET: tNav('planet'), 'EARLY INVESTORS': tNav('earlyInvestors'), CREATE: tNav('create'), EXPERIENCE: tNav('experience'), ACCOUNT: tNav('account'),
+    'Trust Wallet': tNav('wallet'), Newsfeed: tNav('newsfeed'), 'Product Marketplace': tNav('productMarketplace'), 'Services Marketplace': tNav('servicesMarketplace'), Grassroots: tNav('grassroots'), 'Member Directory': tNav('memberDirectory'), 'My Ads': 'My Ads',
     Groups: tNav('groups'), Articles: tNav('articles'), Jobs: tNav('jobs'), 'Rent & Share': tNav('rentShare'), Organisations: tNav('organisations'), 'Add Organisation': tNav('addOrganisation'), Directory: tNav('directory'), 'My Calendar': tNav('myCalendar'), 'Activity Map': tNav('activityMap'), 'Add Event': tNav('addEvent'),
     Impact: tNav('impact'), 'Early Investors': tNav('earlyInvestors'), 'Investor Deck': tNav('investorDeck'), Agents: tNav('agents'), Pubs: 'Pubs', Profile: tNav('profile'), 'Analytics Dashboard': tNav('analytics'), Settings: tNav('settings'),
   } as Record<string, string>)[label] ?? label
 
   const visibleDrawerSections = DRAWER_SECTIONS
-    .map(section => ({ ...section, links: section.links.filter(link => link.href !== '/experience-pubs' || pubExperienceEligible) }))
+    .map(section => ({ ...section, links: section.links.filter(link => (link.href !== '/ads' || Boolean(user)) && (link.href !== '/experience-pubs' || pubExperienceEligible)) }))
     .filter(section => section.links.length > 0)
 
   if (pathname === '/agents') return null
