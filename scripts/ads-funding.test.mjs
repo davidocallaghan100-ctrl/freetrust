@@ -5,7 +5,24 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
+const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === '@/lib/ads/policy' && context.parentURL?.endsWith('/lib/ads/campaigns.ts')) {
+      return nextResolve('./policy.ts', context)
+    }
+    if (specifier === './funding-validation' && context.parentURL?.endsWith('/lib/ads/stripe-funding.ts')) {
+      return nextResolve('./funding-validation.ts', context)
+    }
+    if (specifier === './policy' && context.parentURL?.endsWith('/lib/ads/api-contracts.ts')) {
+      return nextResolve('./policy.ts', context)
+    }
+    return nextResolve(specifier, context)
+  },
+})
+
 const { validateAdCampaignDraft } = await import('../lib/ads/policy.ts')
+const { getApprovedCampaignState, validateAdCampaignForPublication } = await import('../lib/ads/campaigns.ts')
 const {
   isExactAdFundingSessionLink,
   validateAdFundingCheckoutSession,
@@ -16,17 +33,6 @@ const {
   getConfiguredStripeLivemode,
 } = await import('../lib/ads/stripe-mode.ts')
 const { isMissingOptionalAdSession } = await import('../lib/ads/access.ts')
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier === './funding-validation' && context.parentURL?.endsWith('/lib/ads/stripe-funding.ts')) {
-      return nextResolve('./funding-validation.ts', context)
-    }
-    if (specifier === './policy' && context.parentURL?.endsWith('/lib/ads/api-contracts.ts')) {
-      return nextResolve('./policy.ts', context)
-    }
-    return nextResolve(specifier, context)
-  },
-})
 const {
   AD_REPORT_STATUSES,
   buildAdminCampaignUpdate,
@@ -46,7 +52,6 @@ const {
   persistAdFundingCheckoutSession,
 } = await import('../lib/ads/stripe-funding.ts')
 
-const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const migrationsDir = join(projectRoot, 'supabase/migrations')
 const adsMigrationPath = join(migrationsDir, '20261128090400_advertising_campaigns.sql')
 const adsMigration = await readFile(adsMigrationPath, 'utf8')
@@ -178,6 +183,73 @@ function fakeAdmin({ intent = funding(), settlementResult = true } = {}) {
 test('campaign owner policy accepts personal and rejects the legacy user owner type', () => {
   assert.equal(validateAdCampaignDraft(validDraft()).ok, true)
   assert.equal(validateAdCampaignDraft({ ...validDraft(), ownerType: 'user' }).ok, false)
+})
+
+test('campaigns accept an omitted or null end date, but still reject invalid or earlier end dates', () => {
+  const omittedEnd = { ...validDraft() }
+  delete omittedEnd.endAt
+  assert.equal(validateAdCampaignDraft(omittedEnd).ok, true)
+  assert.equal(validateAdCampaignDraft({ ...validDraft(), endAt: null }).ok, true)
+  assert.equal(validateAdCampaignDraft({ ...validDraft(), endAt: null }).value?.endAt, null)
+  assert.equal(validateAdCampaignDraft({ ...validDraft(), endAt: 'not-a-date' }).ok, false)
+  assert.equal(validateAdCampaignDraft({ ...validDraft(), endAt: '2026-11-30T09:00:00.000Z' }).ok, false)
+
+  const currentWithNoEnd = {
+    id: campaignId,
+    created_by: fundingId,
+    owner_type: 'personal',
+    owner_id: fundingId,
+    campaign_name: 'Local campaign',
+    objective: 'brand_awareness',
+    headline: 'A local offer',
+    description: 'A clear campaign description',
+    media_url: null,
+    ad_media_storage_path: null,
+    media_type: null,
+    destination_url: '/services',
+    listing_id: null,
+    targeting: {},
+    start_at: '2026-12-01T10:00:00.000Z',
+    end_at: null,
+    daily_budget_cents: 500,
+    lifetime_budget_cents: 2500,
+    status: 'paused',
+  }
+  const edited = validateAdCampaignUpdateBody({ headline: 'Updated headline' }, currentWithNoEnd)
+  assert.equal(edited.ok, true)
+  assert.equal(edited.value?.draft.endAt, null)
+  assert.equal(validateAdCampaignUpdateBody({ endAt: '2026-11-30T09:00:00.000Z' }, currentWithNoEnd).ok, false)
+  assert.equal(validateAdCampaignUpdateBody({ endAt: null }, { ...currentWithNoEnd, end_at: '2026-12-08T10:00:00.000Z' }).value?.draft.endAt, null)
+})
+
+test('no-end campaigns pass publication, approval, resume, and schedule state checks', () => {
+  const now = new Date('2026-11-28T10:00:00.000Z')
+  const draft = validDraft({ startAt: '2026-11-28T09:00:00.000Z', endAt: null })
+  const campaign = {
+    owner_type: 'personal',
+    owner_id: fundingId,
+    campaign_name: draft.campaignName,
+    objective: draft.objective,
+    headline: draft.headline,
+    description: draft.description,
+    media_url: null,
+    ad_media_storage_path: null,
+    media_type: null,
+    destination_url: draft.destinationUrl,
+    listing_id: null,
+    targeting: {},
+    start_at: draft.startAt,
+    end_at: null,
+    daily_budget_cents: 500,
+    lifetime_budget_cents: 2500,
+  }
+  assert.equal(validateAdCampaignForPublication(campaign, {}, now).ok, true)
+  assert.deepEqual(getApprovedCampaignState({ ...campaign, funded_balance_cents: 1000 }, now.getTime()), {
+    status: 'active', pause_reason: null,
+  })
+  assert.deepEqual(getApprovedCampaignState({ ...campaign, start_at: '2026-11-29T10:00:00.000Z', funded_balance_cents: 1000 }, now.getTime()), {
+    status: 'paused', pause_reason: 'scheduled',
+  })
 })
 
 test('anonymous ad clicks distinguish a missing session from an auth verification failure', () => {

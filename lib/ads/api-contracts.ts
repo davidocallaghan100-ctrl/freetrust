@@ -23,7 +23,7 @@ type CampaignRow = {
   listing_id: string | null
   targeting: Record<string, unknown> | null
   start_at: string
-  end_at: string
+  end_at: string | null
   daily_budget_cents: number
   lifetime_budget_cents: number
   status: string
@@ -216,7 +216,7 @@ export function validateAdFundingAmountBody(input: unknown): ContractResult<numb
 export type AdminCampaignForUpdate = {
   status: string
   start_at: string
-  end_at: string
+  end_at: string | null
   daily_budget_cents: number
   lifetime_budget_cents: number
   funded_balance_cents: number
@@ -250,7 +250,8 @@ export function buildAdminCampaignUpdate(
     if ((cpc as number) > campaign.daily_budget_cents || (cpc as number) > campaign.lifetime_budget_cents) {
       return { ok: false, error: 'Click price cannot exceed the campaign daily or lifetime budget' }
     }
-    if (!Number.isFinite(Date.parse(campaign.end_at)) || Date.parse(campaign.end_at) <= now.getTime()) {
+    const endAt = campaign.end_at === null ? null : Date.parse(campaign.end_at)
+    if (endAt !== null && (!Number.isFinite(endAt) || endAt <= now.getTime())) {
       return { ok: false, error: 'An expired campaign cannot be approved' }
     }
     const scheduled = Date.parse(campaign.start_at) > now.getTime()
@@ -319,7 +320,10 @@ export function buildAdminCampaignUpdate(
     if (campaign.status !== 'paused' || !campaign.approved_at || !campaign.cost_per_click_cents) {
       return { ok: false, error: 'Only an approved, paused campaign can be resumed' }
     }
-    if (Date.parse(campaign.start_at) > now.getTime() || Date.parse(campaign.end_at) <= now.getTime()) {
+    const startAt = Date.parse(campaign.start_at)
+    const endAt = campaign.end_at === null ? null : Date.parse(campaign.end_at)
+    if (!Number.isFinite(startAt) || startAt > now.getTime()
+      || (endAt !== null && (!Number.isFinite(endAt) || endAt <= now.getTime()))) {
       return { ok: false, error: 'Campaign is outside its scheduled delivery window' }
     }
     if (campaign.funded_balance_cents <= 0 || campaign.spent_cents >= campaign.lifetime_budget_cents) {

@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
       .eq('status', 'active')
       .not('approved_at', 'is', null)
       .lte('start_at', now)
-      .gt('end_at', now)
+      .or(`end_at.is.null,end_at.gt.${now}`)
       .or('billing_mode.eq.admin_free,funded_balance_cents.gt.0')
       .or('billing_mode.eq.admin_free,cost_per_click_cents.not.is.null')
       .order('created_at', { ascending: true })

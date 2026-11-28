@@ -27,7 +27,7 @@ type Campaign = {
   destination_url: string | null
   listing_id: string | null
   start_at: string
-  end_at: string
+  end_at: string | null
   daily_budget_cents: number
   lifetime_budget_cents: number
   cost_per_click_cents: number | null
@@ -54,6 +54,7 @@ type CampaignForm = {
   clearExistingMedia: boolean
   startAt: string
   endAt: string
+  noEndDate: boolean
   dailyBudget: string
   lifetimeBudget: string
 }
@@ -70,7 +71,8 @@ const OBJECTIVES = [
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-function dateTimeLocalValue(value: string | Date): string {
+function dateTimeLocalValue(value: string | Date | null): string {
+  if (value === null) return ''
   const date = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(date.getTime())) return ''
   const pad = (part: number) => String(part).padStart(2, '0')
@@ -98,6 +100,7 @@ function defaultForm(): CampaignForm {
     clearExistingMedia: false,
     startAt: dateTimeLocalValue(start),
     endAt: dateTimeLocalValue(end),
+    noEndDate: false,
     dailyBudget: '',
     lifetimeBudget: '',
   }
@@ -115,6 +118,7 @@ function formFromCampaign(campaign: Campaign): CampaignForm {
     clearExistingMedia: false,
     startAt: dateTimeLocalValue(campaign.start_at),
     endAt: dateTimeLocalValue(campaign.end_at),
+    noEndDate: campaign.end_at === null,
     dailyBudget: (campaign.daily_budget_cents / 100).toFixed(2),
     lifetimeBudget: (campaign.lifetime_budget_cents / 100).toFixed(2),
   }
@@ -259,7 +263,7 @@ export default function AdsManagerClient({
     const dailyBudgetCents = isAdminFreeAdvertiser ? 0 : eurosToCents(form.dailyBudget)
     const lifetimeBudgetCents = isAdminFreeAdvertiser ? 0 : eurosToCents(form.lifetimeBudget)
     const startAt = localDateTimeToIso(form.startAt)
-    const endAt = localDateTimeToIso(form.endAt)
+    const endAt = form.noEndDate ? null : localDateTimeToIso(form.endAt)
     const destination = form.destination.trim()
     const listingId = UUID_PATTERN.test(destination) ? destination : null
     const destinationUrl = destination && !listingId ? destination : null
@@ -273,7 +277,7 @@ export default function AdsManagerClient({
       setActionError('The lifetime budget must be at least as high as the daily budget.')
       return
     }
-    if (!startAt || !endAt || Date.parse(endAt) <= Date.parse(startAt)) {
+    if (!startAt || (!form.noEndDate && (!endAt || Date.parse(endAt) <= Date.parse(startAt)))) {
       setActionError('Choose valid start and end times; the end must be after the start.')
       return
     }
@@ -321,7 +325,9 @@ export default function AdsManagerClient({
         ? previousStatus === 'draft'
           ? 'Draft changes saved.'
           : 'Changes saved. FreeTrust will review the campaign again before delivery resumes.'
-        : 'Campaign submitted. It will run only after FreeTrust approves it and it has prepaid funds.')
+      : isAdminFreeAdvertiser
+        ? 'Campaign submitted for review.'
+        : 'Campaign submitted for review and funding.')
       closeForm()
       await loadCampaigns()
     } catch (error) {
@@ -422,7 +428,7 @@ export default function AdsManagerClient({
           <div>
             <div className={styles.kicker}><span className={styles.kickerDot} /> Member workspace</div>
             <h1>My Ads</h1>
-            <p>Manage your campaigns and see their real delivery results.</p>
+            <p>Campaigns and results.</p>
           </div>
           <button className={styles.primaryButton} type="button" onClick={openCreateForm}>
             <span aria-hidden="true">＋</span> Create campaign
@@ -432,8 +438,8 @@ export default function AdsManagerClient({
         <div className={styles.notice} role="note">
           <span className={styles.noticeIcon} aria-hidden="true">i</span>
           <span>{isAdminFreeAdvertiser
-            ? 'Your personal ads are free to place. They still go through FreeTrust review and keep the same live performance metrics.'
-            : 'Every campaign is reviewed before it runs. FreeTrust sets the click price.'}</span>
+            ? 'Free campaigns still need approval.'
+            : 'Review required; FreeTrust sets the click price.'}</span>
           <span className={styles.previewLabel}>Live campaign data</span>
         </div>
 
@@ -470,20 +476,14 @@ export default function AdsManagerClient({
               <button className={styles.closeButton} type="button" onClick={closeForm} aria-label="Close campaign form" disabled={saving || mediaBusy}>×</button>
             </div>
             {editingCampaign && ['active', 'paused'].includes(editingCampaign.status) ? (
-              <div className={styles.warning} role="note">
-                Saving changes sends this campaign back to FreeTrust review. Its approval and click price are cleared until it is reviewed again.
-              </div>
-            ) : (
-              <p className={styles.formIntro}>{isAdminFreeAdvertiser
-                ? 'Your personal campaign is free to advertise. It will be submitted for review with no click charge or prepaid funding; performance remains visible in this dashboard.'
-                : 'New campaigns are submitted directly for review. You can’t set the click price or approve your own campaign.'}</p>
-            )}
+              <div className={styles.warning} role="note">Changes restart FreeTrust review.</div>
+            ) : null}
 
             <form className={styles.form} onSubmit={saveCampaign}>
               <div className={styles.formGrid}>
                 <label className={styles.field}>
                   <span>Campaign name</span>
-                  <input value={form.campaignName} onChange={event => updateForm('campaignName', event.target.value)} required maxLength={120} placeholder="e.g. Local spring launch" />
+                  <input value={form.campaignName} onChange={event => updateForm('campaignName', event.target.value)} required maxLength={120} />
                 </label>
                 <label className={styles.field}>
                   <span>Objective</span>
@@ -491,19 +491,17 @@ export default function AdsManagerClient({
                     {OBJECTIVES.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </select>
                 </label>
-                <label className={styles.fieldWide}>
+                <label className={`${styles.field} ${styles.fieldWide}`}>
                   <span>Headline</span>
-                  <input value={form.headline} onChange={event => updateForm('headline', event.target.value)} required maxLength={120} placeholder="A clear, useful message for the community" />
+                  <input value={form.headline} onChange={event => updateForm('headline', event.target.value)} required maxLength={120} />
                 </label>
-                <label className={styles.fieldWide}>
+                <label className={`${styles.field} ${styles.fieldWide}`}>
                   <span>Description</span>
-                  <textarea value={form.description} onChange={event => updateForm('description', event.target.value)} required maxLength={700} rows={3} placeholder="Tell people what you are promoting and why it matters." />
-                  <small>{form.description.length}/700 characters</small>
+                  <textarea value={form.description} onChange={event => updateForm('description', event.target.value)} required maxLength={700} rows={3} />
                 </label>
-                <label className={styles.fieldWide}>
-                  <span>Add link</span>
-                  <input value={form.destination} onChange={event => updateForm('destination', event.target.value)} required maxLength={2048} placeholder="https://example.com, /services, or an active listing UUID" />
-                  <small>This is where people go when they tap your ad. Placement is automatic in the Newsfeed. Use an HTTPS URL, a FreeTrust path, or an active listing you own.</small>
+                <label className={`${styles.field} ${styles.fieldWide}`}>
+                  <span>Destination link</span>
+                  <input value={form.destination} onChange={event => updateForm('destination', event.target.value)} required maxLength={2048} inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="URL, FreeTrust path, or listing ID" />
                 </label>
                 <div className={styles.fieldWide}>
                   <CampaignMediaUploader
@@ -539,13 +537,31 @@ export default function AdsManagerClient({
                   <span>Start date and time</span>
                   <input type="datetime-local" value={form.startAt} onChange={event => updateForm('startAt', event.target.value)} required />
                 </label>
-                <label className={styles.field}>
-                  <span>End date and time</span>
-                  <input type="datetime-local" value={form.endAt} onChange={event => updateForm('endAt', event.target.value)} required />
+                <label className={styles.noEndDateOption}>
+                  <input
+                    type="checkbox"
+                    checked={form.noEndDate}
+                    onChange={event => setForm(current => current ? {
+                      ...current,
+                      noEndDate: event.target.checked,
+                      endAt: event.target.checked ? '' : current.endAt,
+                    } : current)}
+                  />
+                  <span>No end date</span>
                 </label>
+                {!form.noEndDate ? (
+                  <label className={styles.field}>
+                    <span>End date and time</span>
+                    <input type="datetime-local" value={form.endAt} onChange={event => updateForm('endAt', event.target.value)} required />
+                  </label>
+                ) : null}
               </div>
               <div className={styles.formFooter}>
-                <span>{isAdminFreeAdvertiser ? 'No ad budget or prepaid balance is charged to your admin account.' : 'Times are saved in UTC and shown in your local time.'}</span>
+                <span>{form.noEndDate
+                  ? isAdminFreeAdvertiser
+                    ? 'No end date; pause to stop. Start time saved in UTC.'
+                    : 'No end date; budget limits apply. Start time saved in UTC.'
+                  : 'Times saved in UTC.'}</span>
                 <div className={styles.formActions}>
                   <button type="button" className={styles.secondaryButton} onClick={closeForm} disabled={saving || mediaBusy}>Cancel</button>
                   <button type="submit" className={styles.primaryButton} disabled={saving || mediaBusy}>{mediaBusy ? 'Uploading media…' : saving ? 'Saving…' : editingCampaign ? 'Save changes' : 'Submit for review'}</button>
@@ -593,7 +609,7 @@ export default function AdsManagerClient({
             <div className={styles.emptyState}>
               <span className={styles.emptyIcon} aria-hidden="true">◉</span>
               <h3>No campaigns yet</h3>
-              <p>Create a campaign to promote an eligible FreeTrust listing or a secure HTTPS destination.</p>
+              <p>Promote a FreeTrust listing or link.</p>
               <button className={styles.primaryButton} type="button" onClick={openCreateForm}>Create your first campaign</button>
             </div>
           ) : (
@@ -663,9 +679,6 @@ export default function AdsManagerClient({
           {!metricsAvailable && !loading && campaigns.length > 0 ? <p className={styles.metricsNote}>Some performance totals are unavailable; no estimates are shown.</p> : null}
         </section>
 
-        <p className={styles.footerNote}>{isAdminFreeAdvertiser
-          ? 'All campaigns still require FreeTrust approval and a valid schedule. Your personal admin-exempt campaigns show real performance metrics and never deduct advertiser spend or require prepaid funding.'
-          : 'Campaign delivery requires FreeTrust approval, an admin-set click price, a valid schedule, and prepaid balance. Editing an approved campaign returns it to review.'}</p>
       </div>
     </main>
   )

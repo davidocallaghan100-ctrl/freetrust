@@ -47,7 +47,10 @@ export function validateAdminFreePlacementCreateBody(
     dailyBudgetCents: 0,
     lifetimeBudgetCents: 0,
   }, { allowZeroBudget: true })
-  return result.ok ? result : { ok: false, error: result.error }
+  if (!result.ok) return { ok: false, error: result.error }
+  return result.value.endAt
+    ? result
+    : { ok: false, error: 'Admin placements require an end date' }
 }
 
 export function adminFreePlacementInsertValues(
@@ -86,7 +89,7 @@ export type AdminFreePlacementState = {
   billing_mode: string
   status: string
   start_at: string
-  end_at: string
+  end_at: string | null
   approved_at: string | null
   updated_at: string
 }
@@ -110,9 +113,9 @@ export function buildAdminFreePlacementAction(
     if (Object.keys(input).some(key => key !== 'action') || campaign.status !== 'pending_approval') {
       return { ok: false, error: 'Only a pending admin placement can be approved' }
     }
-    const end = Date.parse(campaign.end_at)
     const start = Date.parse(campaign.start_at)
-    if (!Number.isFinite(end) || !Number.isFinite(start) || end <= now.getTime()) {
+    const end = campaign.end_at === null ? null : Date.parse(campaign.end_at)
+    if (!Number.isFinite(start) || (end !== null && (!Number.isFinite(end) || end <= now.getTime()))) {
       return { ok: false, error: 'An expired or invalid placement cannot be approved' }
     }
     const scheduled = start > now.getTime()
@@ -154,7 +157,10 @@ export function buildAdminFreePlacementAction(
     if (campaign.status !== 'paused' || !campaign.approved_at) {
       return { ok: false, error: 'Only approved paused placements can be resumed' }
     }
-    if (Date.parse(campaign.start_at) > now.getTime() || Date.parse(campaign.end_at) <= now.getTime()) {
+    const start = Date.parse(campaign.start_at)
+    const end = campaign.end_at === null ? null : Date.parse(campaign.end_at)
+    if (!Number.isFinite(start) || start > now.getTime()
+      || (end !== null && (!Number.isFinite(end) || end <= now.getTime()))) {
       return { ok: false, error: 'Placement is outside its approved schedule' }
     }
     return { ok: true, value: { ...base, status: 'active', pause_reason: null } }

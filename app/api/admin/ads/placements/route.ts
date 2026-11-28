@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
   const validation = validateAdminFreePlacementCreateBody(parsed.value, auth.user.id)
   if (!validation.ok) return privateJson({ error: validation.error }, 400)
   const draft = validation.value
-  if (Date.parse(draft.endAt) <= Date.now()) {
+  if (!draft.endAt || Date.parse(draft.endAt) <= Date.now()) {
     return privateJson({ error: 'Placement end time must be in the future' }, 400)
   }
 

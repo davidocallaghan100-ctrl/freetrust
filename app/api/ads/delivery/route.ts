@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
       .eq('status', 'active')
       .not('approved_at', 'is', null)
       .lte('start_at', now)
-      .gt('end_at', now)
+      .or(`end_at.is.null,end_at.gt.${now}`)
       .gt('funded_balance_cents', 0)
       .gt('cost_per_click_cents', 0)
       .order('created_at', { ascending: true })

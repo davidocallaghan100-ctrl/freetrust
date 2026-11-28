@@ -27,7 +27,7 @@ type AdminPlacement = {
   listing_id: string | null
   media_type: 'image' | 'video' | null
   start_at: string
-  end_at: string
+  end_at: string | null
   status: string
   pause_reason: string | null
   rejection_reason: string | null
@@ -94,7 +94,8 @@ function defaultForm(): FormState {
   }
 }
 
-function dateLabel(value: string): string {
+function dateLabel(value: string | null): string {
+  if (value === null) return 'No end date'
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' })
 }

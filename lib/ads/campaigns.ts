@@ -52,7 +52,7 @@ export type AdCampaignRow = {
   listing_id: string | null
   targeting: AdCampaignDraft['targeting'] | null
   start_at: string
-  end_at: string
+  end_at: string | null
   daily_budget_cents: number
   lifetime_budget_cents: number
   cost_per_click_cents: number | null
@@ -132,7 +132,7 @@ export function validateAdCampaignForPublication(
 ) {
   const validation = validateAdCampaignDraft(draftInputFromCampaign(campaign), options)
   if (!validation.ok) return validation
-  if (Date.parse(validation.value.endAt) <= now.getTime()) {
+  if (validation.value.endAt && Date.parse(validation.value.endAt) <= now.getTime()) {
     return { ok: false as const, error: 'Campaign end time must be in the future before it can be published' }
   }
   return validation
@@ -184,9 +184,11 @@ export function getApprovedCampaignState(
   now = Date.now(),
 ): ApprovedCampaignState {
   const startAt = Date.parse(campaign.start_at)
-  const endAt = Date.parse(campaign.end_at)
-  if (Number.isFinite(endAt) && endAt <= now) return { status: 'completed', pause_reason: 'ended' }
-  if (!Number.isFinite(startAt) || !Number.isFinite(endAt)) return { status: 'paused', pause_reason: 'scheduled' }
+  const endAt = campaign.end_at === null ? null : Date.parse(campaign.end_at)
+  if (endAt !== null && Number.isFinite(endAt) && endAt <= now) return { status: 'completed', pause_reason: 'ended' }
+  if (!Number.isFinite(startAt) || (endAt !== null && !Number.isFinite(endAt))) {
+    return { status: 'paused', pause_reason: 'scheduled' }
+  }
   if (campaign.funded_balance_cents <= 0) return { status: 'paused', pause_reason: 'awaiting_funds' }
   if (startAt > now) return { status: 'paused', pause_reason: 'scheduled' }
   return { status: 'active', pause_reason: null }

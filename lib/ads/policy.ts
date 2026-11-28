@@ -29,7 +29,7 @@ export type AdCampaignDraft = {
   listingId: string | null
   targeting: AdTargeting
   startAt: string
-  endAt: string
+  endAt: string | null
   dailyBudgetCents: number
   lifetimeBudgetCents: number
 }
@@ -170,8 +170,10 @@ export function validateAdCampaignDraft(
   }
 
   const startAt = parseIsoDate(body.startAt ?? body.start_at)
-  const endAt = parseIsoDate(body.endAt ?? body.end_at)
-  if (!startAt || !endAt || Date.parse(endAt) <= Date.parse(startAt)) {
+  const rawEndAt = Object.prototype.hasOwnProperty.call(body, 'endAt') ? body.endAt : body.end_at
+  const endAtIsEmpty = rawEndAt == null || rawEndAt === ''
+  const endAt = endAtIsEmpty ? null : parseIsoDate(rawEndAt)
+  if (!startAt || (!endAtIsEmpty && !endAt) || (endAt && Date.parse(endAt) <= Date.parse(startAt))) {
     return { ok: false, error: 'Campaign start and end dates must be valid, and the end must follow the start' }
   }
 
