@@ -77,15 +77,20 @@ type UploadAuth = {
   accessToken: string
 }
 
+const SERVER_PHOTO_UPLOAD_FALLBACK_MAX_BYTES = 4 * 1024 * 1024
+
+function getUsableStoredUploadAuth(): UploadAuth | null {
+  const stored = getStoredSessionCredentials()
+  const stillValid = stored && (stored.expiresAt == null || stored.expiresAt > Math.floor(Date.now() / 1000) + 30)
+  return stillValid ? { userId: stored.userId, accessToken: stored.accessToken } : null
+}
+
 async function resolveUploadAuth(supabase: ReturnType<typeof createClient>): Promise<UploadAuth | null> {
   // The SSR browser client stores the signed session in cookies. Reading that
   // value first avoids GoTrue's async lock/refresh path, which can hang on
   // iOS Safari/WKWebView even though the user is visibly signed in.
-  const stored = getStoredSessionCredentials()
-  const stillValid = stored && (stored.expiresAt == null || stored.expiresAt > Math.floor(Date.now() / 1000) + 30)
-  if (stillValid) {
-    return { userId: stored.userId, accessToken: stored.accessToken }
-  }
+  const stored = getUsableStoredUploadAuth()
+  if (stored) return stored
 
   // Keep the normal Supabase path as a fallback for a session that is not
   // available in the browser cookie yet or needs a refresh.
@@ -97,6 +102,45 @@ async function resolveUploadAuth(supabase: ReturnType<typeof createClient>): Pro
   const session = sessionData.session
   if (!session?.user?.id || !session.access_token) return null
   return { userId: session.user.id, accessToken: session.access_token }
+}
+
+async function uploadPhotoWithServerSession(file: File): Promise<string> {
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('type', 'photo')
+
+  // This same-origin route verifies the member from the server session cookie
+  // and writes into that member's own storage folder. It avoids exposing a
+  // bearer token to the page when the browser auth lock cannot provide one.
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), 55_000)
+  let response: Response
+  try {
+    response = await fetch('/api/upload/media', {
+      method: 'POST',
+      body: formData,
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new Error('Image upload timed out. Check your connection and try again.')
+    }
+    throw error
+  } finally {
+    window.clearTimeout(timeout)
+  }
+  const result = await response.json().catch(() => null) as { url?: unknown; error?: unknown } | null
+  if (!response.ok || typeof result?.url !== 'string' || !result.url) {
+    if (response.status === 401) {
+      throw new Error('FreeTrust could not verify your session. Please refresh and sign in again.')
+    }
+    const message = typeof result?.error === 'string'
+      ? result.error
+      : `Image upload failed (HTTP ${response.status}).`
+    throw new Error(message)
+  }
+  return result.url
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -636,6 +680,25 @@ export default function CreatePage() {
       // ── 3. Auth (needed for RLS — the bucket policy allows inserts only
       //        under folders named after the user's own id) ───────────────
       step = 'auth'
+      const storedAuth = getUsableStoredUploadAuth()
+      const canUseServerPhotoFallback = _type === 'photo'
+        && isImage
+        && file.size <= SERVER_PHOTO_UPLOAD_FALLBACK_MAX_BYTES
+      if (canUseServerPhotoFallback && !storedAuth) {
+        // The server route verifies the session cookie and keeps bearer
+        // tokens out of the page when GoTrue's browser lock is stalled.
+        step = 'server-auth-fallback'
+        setUploadProgress('Uploading photo securely…')
+        const publicUrl = await uploadPhotoWithServerSession(file)
+        setUploadedPhotoUrls(prev => {
+          const next = [...prev, publicUrl]
+          setUploadedMediaUrl(next[0] ?? publicUrl)
+          setUploadProgress(`✓ ${next.length} photo${next.length === 1 ? '' : 's'} ready`)
+          return next
+        })
+        return
+      }
+
       const supabase = createClient()
       setUploadProgress('Checking session…')
       // The old getUser()+getSession() Promise.all could leave iOS Safari on
@@ -643,7 +706,7 @@ export default function CreatePage() {
       // The session already contains the user id and bearer token needed by
       // Storage RLS, so avoid the extra network round-trip and fail clearly
       // if the local auth lock does not resolve promptly.
-      const auth = await resolveUploadAuth(supabase)
+      const auth = storedAuth ?? await resolveUploadAuth(supabase)
       if (!auth) {
         setUploadProgress('Upload failed — please sign in and try again')
         setUploadingMedia(false)
