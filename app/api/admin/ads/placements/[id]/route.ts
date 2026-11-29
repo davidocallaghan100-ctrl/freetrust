@@ -12,7 +12,7 @@ import { validateAdCampaignMediaUpload } from '@/lib/ads/media-server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 const PLACEMENT_FIELDS = [
-  'id, created_by, owner_type, owner_id, billing_mode, campaign_name, objective, headline, description',
+  'id, created_by, owner_type, owner_id, billing_mode, campaign_name, objective, cta_action, headline, description',
   'media_url, ad_media_storage_path, media_type, destination_url, listing_id, targeting, start_at, end_at',
   'daily_budget_cents, lifetime_budget_cents, cost_per_click_cents, funded_balance_cents',
   'total_funded_cents, spent_cents, status, pause_reason, approved_by, approved_at, rejection_reason, created_at, updated_at',

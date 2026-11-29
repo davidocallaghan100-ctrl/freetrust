@@ -4,17 +4,9 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import styles from './AdsAdminSection.module.css'
 import { useRef } from 'react'
 import CampaignMediaUploader, { type CampaignMediaUploaderHandle } from '@/components/ads/CampaignMediaUploader'
+import { AD_CTA_ACTIONS, type AdCtaAction } from '@/lib/ads/policy'
 
 type Metrics = { impressions: number; clicks: number; spendCents: number }
-type StaticPlacement = {
-  id: string
-  name: string
-  headline: string
-  description: string
-  placement: string
-  href: string
-  performanceTracked: boolean
-}
 type AdminPlacement = {
   id: string
   campaign_name: string
@@ -46,11 +38,12 @@ type ReviewCampaign = {
   media_type: 'image' | 'video' | null
   description: string
 }
-type PlacementPayload = { staticPlacements?: StaticPlacement[]; campaigns?: AdminPlacement[] }
+type PlacementPayload = { campaigns?: AdminPlacement[] }
 type CampaignPayload = { campaigns?: ReviewCampaign[] }
 type FormState = {
   campaignName: string
   objective: string
+  ctaAction: AdCtaAction
   headline: string
   description: string
   destinationUrl: string
@@ -83,6 +76,7 @@ function defaultForm(): FormState {
   return {
     campaignName: '',
     objective: 'brand_awareness',
+    ctaAction: 'learn_more',
     headline: '',
     description: '',
     destinationUrl: '',
@@ -129,7 +123,6 @@ function errorMessage(payload: Record<string, unknown>, fallback: string): strin
 }
 
 export default function AdsAdminSection() {
-  const [staticPlacements, setStaticPlacements] = useState<StaticPlacement[]>([])
   const [placements, setPlacements] = useState<AdminPlacement[]>([])
   const [reviewQueue, setReviewQueue] = useState<ReviewCampaign[]>([])
   const [loading, setLoading] = useState(true)
@@ -154,7 +147,6 @@ export default function AdsAdminSection() {
       if (!reviewResponse.ok) throw new Error(errorMessage(reviewPayload, 'Member campaign review queue could not be loaded'))
       const placementsData = placementPayload as PlacementPayload
       const reviewData = reviewPayload as CampaignPayload
-      setStaticPlacements(Array.isArray(placementsData.staticPlacements) ? placementsData.staticPlacements : [])
       setPlacements(Array.isArray(placementsData.campaigns) ? placementsData.campaigns : [])
       setReviewQueue(Array.isArray(reviewData.campaigns) ? reviewData.campaigns : [])
     } catch (loadError) {
@@ -183,6 +175,7 @@ export default function AdsAdminSection() {
         body: JSON.stringify({
           campaignName: form.campaignName.trim(),
           objective: form.objective,
+          ctaAction: form.ctaAction,
           headline: form.headline.trim(),
           description: form.description.trim(),
           destinationUrl: form.destinationUrl.trim(),
@@ -278,7 +271,7 @@ export default function AdsAdminSection() {
         <div>
           <p className={styles.eyebrow}>Administered placements</p>
           <h2 id="ads-heading">Ads &amp; placements</h2>
-          <p className={styles.subheading}>Manage the existing feed promotion and your free admin ads.</p>
+          <p className={styles.subheading}>Manage your free admin ads and review member campaigns.</p>
         </div>
         <div className={styles.headerActions}>
           <button type="button" className={styles.secondaryButton} onClick={() => void load()} disabled={loading}>↻ Refresh</button>
@@ -305,6 +298,7 @@ export default function AdsAdminSection() {
           <div className={styles.formGrid}>
             <label className={styles.field}><span>Campaign name</span><input value={form.campaignName} onChange={event => updateForm('campaignName', event.target.value)} required maxLength={120} placeholder="e.g. FreeTrust community launch" /></label>
             <label className={styles.field}><span>Objective</span><select value={form.objective} onChange={event => updateForm('objective', event.target.value)}>{OBJECTIVES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <label className={styles.field}><span>Button label</span><select value={form.ctaAction} onChange={event => updateForm('ctaAction', event.target.value)} required>{AD_CTA_ACTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
             <label className={styles.fieldWide}><span>Headline</span><input value={form.headline} onChange={event => updateForm('headline', event.target.value)} required maxLength={120} /></label>
             <label className={styles.fieldWide}><span>Description</span><textarea value={form.description} onChange={event => updateForm('description', event.target.value)} required maxLength={700} rows={3} /></label>
             <label className={styles.fieldWide}><span>Add link</span><input value={form.destinationUrl} onChange={event => updateForm('destinationUrl', event.target.value)} required maxLength={2048} inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="https://… or /feed" /><small>This is where people go when they tap the ad. Placement is automatic in the Newsfeed.</small></label>
@@ -337,19 +331,9 @@ export default function AdsAdminSection() {
 
       <div className={styles.placementsGrid}>
         <div className={styles.panel}>
-          <div className={styles.panelHeading}><div><p className={styles.eyebrow}>Already on the feed</p><h3>Your free placements</h3></div><span className={styles.countBadge}>{staticPlacements.length + placements.length}</span></div>
+          <div className={styles.panelHeading}><div><p className={styles.eyebrow}>Admin campaigns</p><h3>Your free placements</h3></div><span className={styles.countBadge}>{placements.length}</span></div>
           {loading ? <div className={styles.emptyState}>Loading placements…</div> : (
             <div className={styles.placementList}>
-              {staticPlacements.map(item => (
-                <article key={item.id} className={styles.staticPlacement}>
-                  <div className={styles.staticTop}><span className={styles.partnerIcon} aria-hidden="true">🚀</span><div className={styles.staticTitle}><strong>{item.name}</strong><span>Sponsored partner · Static placement</span></div><span className={styles.freeBadge}>Free · admin</span></div>
-                  <h4>{item.headline}</h4>
-                  <p>{item.description}</p>
-                  <div className={styles.placementMeta}><span>{item.placement}</span><span>Active</span></div>
-                  <p className={styles.untracked}>Performance not tracked for this static partner card.</p>
-                  <a href={item.href} target="_blank" rel="sponsored nofollow noopener" className={styles.textLink}>Open partner destination ↗</a>
-                </article>
-              ))}
               {placements.map(campaign => (
                 <article key={campaign.id} className={styles.campaignCard}>
                   {(campaign.ad_media_preview_url || campaign.media_url) && campaign.media_type ? (
@@ -376,7 +360,7 @@ export default function AdsAdminSection() {
                   </div>
                 </article>
               ))}
-              {!staticPlacements.length && !placements.length ? <div className={styles.emptyState}>No placements to show.</div> : null}
+              {!placements.length ? <div className={styles.emptyState}>No placements to show.</div> : null}
             </div>
           )}
         </div>

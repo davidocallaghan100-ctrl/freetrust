@@ -2,6 +2,7 @@ import {
   isUuid,
   validateAdCampaignDraft,
   type AdCampaignDraft,
+  type AdCtaAction,
   type AdObjective,
 } from './policy.ts'
 
@@ -14,6 +15,7 @@ type CampaignRow = {
   billing_mode?: 'prepaid' | 'admin_free'
   campaign_name: string
   objective: AdObjective
+  cta_action?: AdCtaAction | null
   headline: string
   description: string
   media_url: string | null
@@ -37,6 +39,7 @@ type CampaignRow = {
 const CAMPAIGN_FIELDS: Record<string, string[]> = {
   campaignName: ['campaignName', 'campaign_name', 'name'],
   objective: ['objective'],
+  ctaAction: ['ctaAction', 'cta_action'],
   headline: ['headline'],
   description: ['description'],
   mediaUrl: ['mediaUrl', 'media_url'],
@@ -94,6 +97,7 @@ function draftFromRow(row: CampaignRow): Record<string, unknown> {
     ownerId: row.owner_id,
     campaignName: row.campaign_name,
     objective: row.objective,
+    ctaAction: row.cta_action ?? 'learn_more',
     headline: row.headline,
     description: row.description,
     mediaUrl: row.media_url,
@@ -153,6 +157,7 @@ export function campaignDraftToDatabaseFields(draft: AdCampaignDraft): Record<st
   return {
     campaign_name: draft.campaignName,
     objective: draft.objective,
+    cta_action: draft.ctaAction,
     headline: draft.headline,
     description: draft.description,
     media_url: draft.mediaUrl,

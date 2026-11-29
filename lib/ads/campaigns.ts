@@ -9,6 +9,7 @@ export const AD_CAMPAIGN_SELECT = [
   'livemode',
   'campaign_name',
   'objective',
+  'cta_action',
   'headline',
   'description',
   'media_url',
@@ -43,6 +44,7 @@ export type AdCampaignRow = {
   livemode: boolean | null
   campaign_name: string
   objective: AdCampaignDraft['objective']
+  cta_action: AdCampaignDraft['ctaAction']
   headline: string
   description: string
   media_url: string | null
@@ -93,7 +95,7 @@ export function listingBelongsToCampaignOwner(
 
 export function draftInputFromCampaign(
   campaign: Pick<AdCampaignRow,
-    | 'owner_type' | 'owner_id' | 'campaign_name' | 'objective' | 'headline' | 'description'
+    | 'owner_type' | 'owner_id' | 'campaign_name' | 'objective' | 'cta_action' | 'headline' | 'description'
     | 'media_url' | 'ad_media_storage_path' | 'media_type' | 'destination_url' | 'listing_id' | 'targeting'
     | 'start_at' | 'end_at' | 'daily_budget_cents' | 'lifetime_budget_cents'
   >,
@@ -104,6 +106,7 @@ export function draftInputFromCampaign(
     ownerId: campaign.owner_id,
     campaignName: campaign.campaign_name,
     objective: campaign.objective,
+    ctaAction: campaign.cta_action ?? 'learn_more',
     headline: campaign.headline,
     description: campaign.description,
     mediaUrl: campaign.media_url,
@@ -123,7 +126,7 @@ export function draftInputFromCampaign(
 /** Revalidate persisted advertiser fields at the point a campaign can enter review or delivery. */
 export function validateAdCampaignForPublication(
   campaign: Pick<AdCampaignRow,
-    | 'owner_type' | 'owner_id' | 'campaign_name' | 'objective' | 'headline' | 'description'
+    | 'owner_type' | 'owner_id' | 'campaign_name' | 'objective' | 'cta_action' | 'headline' | 'description'
     | 'media_url' | 'ad_media_storage_path' | 'media_type' | 'destination_url' | 'listing_id' | 'targeting'
     | 'start_at' | 'end_at' | 'daily_budget_cents' | 'lifetime_budget_cents'
   >,
@@ -142,6 +145,7 @@ export function draftToCampaignValues(draft: AdCampaignDraft): Record<string, un
   return {
     campaign_name: draft.campaignName,
     objective: draft.objective,
+    cta_action: draft.ctaAction,
     headline: draft.headline,
     description: draft.description,
     media_url: draft.mediaUrl,

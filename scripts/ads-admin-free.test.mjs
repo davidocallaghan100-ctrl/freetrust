@@ -39,6 +39,7 @@ function validDraft(overrides = {}) {
 test('admin placement validation supplies owner and zero budgets from server context', () => {
   const result = validateAdminFreePlacementCreateBody(validDraft(), adminId)
   assert.equal(result.ok, true)
+  assert.equal(result.value.ctaAction, 'learn_more')
   assert.equal(result.value.ownerType, 'personal')
   assert.equal(result.value.ownerId, adminId)
   assert.equal(result.value.dailyBudgetCents, 0)
@@ -87,6 +88,7 @@ test('David-only personal Ads workspace may use zero budgets without accepting c
   assert.equal(row.total_funded_cents, 0)
   assert.equal(row.spent_cents, 0)
   assert.equal(row.status, 'pending_approval')
+  assert.equal(row.cta_action, 'learn_more')
 })
 
 test('admin-free campaign edits preserve zero budgets while prepaid edits retain budget controls', () => {
@@ -98,6 +100,7 @@ test('admin-free campaign edits preserve zero budgets while prepaid edits retain
     billing_mode: 'admin_free',
     campaign_name: 'FreeTrust community launch',
     objective: 'brand_awareness',
+    cta_action: 'learn_more',
     headline: 'Discover the FreeTrust community',
     description: 'Join a community marketplace for people and local businesses.',
     media_url: null,
@@ -267,14 +270,14 @@ test('SQL migration represents admin-free as zero-budget/no-livemode and records
   assert.match(sql, /Admin-free placements cannot use paid campaign funding/)
 })
 
-test('admin dashboard surfaces the static partner card without inventing performance numbers', async () => {
+test('admin dashboard and placement API do not surface the retired static partner card', async () => {
   const [component, api] = await Promise.all([
     readProject('app/admin/AdsAdminSection.tsx'),
     readProject('app/api/admin/ads/placements/route.ts'),
   ])
-  assert.match(component, /Performance not tracked for this static partner card/)
+  assert.doesNotMatch(component, /StaticPlacement|staticPlacements|Sales AI One|untracked/)
+  assert.doesNotMatch(api, /SALES_AI_ONE_STATIC_PARTNER|salesAiOneReferralHref|staticPlacements/)
   assert.match(component, /Create free admin ad/)
   assert.match(component, /Member campaigns remain prepaid/)
-  assert.match(api, /SALES_AI_ONE_STATIC_PARTNER/)
   assert.match(api, /\.eq\('billing_mode', 'admin_free'\)/)
 })

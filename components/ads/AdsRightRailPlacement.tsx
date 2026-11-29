@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import PaidAdSponsoredCard, { type PaidAdDelivery } from '@/components/ads/PaidAdSponsoredCard'
+import { isAdCtaAction } from '@/lib/ads/policy'
 
 const DESKTOP_QUERY = '(min-width: 801px)'
 
@@ -11,6 +12,7 @@ function isPaidAdDelivery(value: unknown): value is PaidAdDelivery {
   return typeof delivery.campaignId === 'string'
     && typeof delivery.campaignName === 'string'
     && typeof delivery.objective === 'string'
+    && isAdCtaAction(delivery.ctaAction)
     && typeof delivery.headline === 'string'
     && typeof delivery.description === 'string'
     && typeof delivery.deliveryToken === 'string'
@@ -44,8 +46,8 @@ export default function AdsRightRailPlacement({ refreshKey }: { refreshKey: numb
 
     const loadPlacement = async () => {
       try {
-        // This is a separate public placement request from the inline feed
-        // cadence, so it receives its own random token and separate metrics.
+        // The shared delivery endpoint serializes rail and inline selections,
+        // so both placements participate in the same fair campaign rotation.
         const response = await fetch('/api/ads/deliveries', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

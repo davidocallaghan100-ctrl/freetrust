@@ -2,7 +2,7 @@ import { validateAdCampaignDraft, type AdCampaignDraft } from './policy.ts'
 import { isFreeTrustAdminEmail } from '../admin/emails.ts'
 
 const CREATE_FIELDS = new Set([
-  'campaignName', 'objective', 'headline', 'description', 'mediaStoragePath', 'mediaType',
+  'campaignName', 'objective', 'ctaAction', 'headline', 'description', 'mediaStoragePath', 'mediaType',
   'destinationUrl', 'listingId', 'targeting', 'startAt', 'endAt',
 ])
 
@@ -65,6 +65,7 @@ export function adminFreePlacementInsertValues(
     billing_mode: 'admin_free',
     campaign_name: draft.campaignName,
     objective: draft.objective,
+    cta_action: draft.ctaAction,
     headline: draft.headline,
     description: draft.description,
     media_url: draft.mediaUrl,

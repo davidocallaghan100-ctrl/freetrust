@@ -5,6 +5,7 @@ import { NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { canManageCampaignOwner, isMissingOptionalAdSession } from '@/lib/ads/access'
+import { canManageAdminFreePersonalCampaign } from '@/lib/ads/admin-placements'
 import { resolveAdDestination, validateAdDeliveryTokenBody } from '@/lib/ads/api-contracts'
 import { privateJson, readJsonObject } from '@/lib/ads/http'
 
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
 
     const { data: campaign, error: campaignError } = await admin
       .from('ad_campaigns')
-      .select('id, created_by, status, approved_at, owner_type, owner_id, destination_url, listing_id')
+      .select('id, created_by, billing_mode, status, approved_at, owner_type, owner_id, destination_url, listing_id, start_at, end_at')
       .eq('id', delivery.campaign_id)
       .maybeSingle()
     if (campaignError) {
@@ -78,6 +79,39 @@ export async function POST(request: NextRequest) {
     const destination = resolveAdDestination(campaign, listing)
     if (!destination.ok) return privateJson({ error: destination.error }, 409)
 
+    const isCampaignOwnerOrManager = userId
+      ? campaign.created_by === userId
+        || await canManageCampaignOwner(admin, userId, campaign.owner_type, campaign.owner_id)
+      : false
+    if (isCampaignOwnerOrManager) {
+      const canPreviewAdminFreeCampaign = user !== null
+        && campaign.billing_mode === 'admin_free'
+        && canManageAdminFreePersonalCampaign(user.email, user.id, campaign)
+      if (!canPreviewAdminFreeCampaign) {
+        return privateJson({ error: 'Campaign owners and managers cannot bill clicks on their own campaign' }, 403)
+      }
+      const previewStart = Date.parse(campaign.start_at)
+      const previewEnd = campaign.end_at === null ? null : Date.parse(campaign.end_at)
+      if (campaign.status !== 'active' || !campaign.approved_at
+        || !Number.isFinite(previewStart) || previewStart > Date.now()
+        || (previewEnd !== null && (!Number.isFinite(previewEnd) || previewEnd <= Date.now()))) {
+        return privateJson({ error: 'This admin placement is not currently available' }, 409)
+      }
+      const { data: impression, error: impressionError } = await admin
+        .from('ad_impressions')
+        .select('id')
+        .eq('delivery_token', deliveryToken)
+        .maybeSingle()
+      if (impressionError) {
+        console.error('[POST /api/ads/clicks] admin preview impression lookup failed:', impressionError.message)
+        return privateJson({ error: 'Click processing is temporarily unavailable' }, 503)
+      }
+      if (!impression) return privateJson({ error: 'An accepted impression is required before opening this preview' }, 409)
+      // David can test the destination for his own admin-free campaign without
+      // creating a synthetic click or changing any campaign metrics.
+      return privateJson({ accepted: true, preview: true, chargedCents: 0, destinationUrl: destination.value })
+    }
+
     // A retry after the first click may arrive after that click exhausted the
     // balance and paused the campaign. Return the already-charged destination
     // without attempting another charge or requiring the campaign to remain active.
@@ -102,16 +136,6 @@ export async function POST(request: NextRequest) {
     if (campaign.status !== 'active' || !campaign.approved_at) {
       return privateJson({ error: 'This campaign is no longer available' }, 409)
     }
-    if (
-      userId
-      && (
-        campaign.created_by === userId
-        || await canManageCampaignOwner(admin, userId, campaign.owner_type, campaign.owner_id)
-      )
-    ) {
-      return privateJson({ error: 'Campaign owners and managers cannot bill clicks on their own campaign' }, 403)
-    }
-
     const { data: clickResult, error: clickError } = await admin.rpc('record_ad_click', {
       p_delivery_token: deliveryToken,
     })

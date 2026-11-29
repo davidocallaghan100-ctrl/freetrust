@@ -577,7 +577,7 @@ test('ad tracking schema contains no viewer identifiers or pseudonymous frequenc
   assert.match(adsMigration, /delivery_token uuid not null unique/)
 })
 
-test('20261128 Supabase migration prefixes are unique, including the assigned ad version', async () => {
+test('Ads migration prefixes are unique, including the newly assigned rotation version', async () => {
   const files = await readdir(migrationsDir)
   const cluster = files.filter(file => /^20261128\d*_/.test(file))
   const versions = cluster.map(file => [file.match(/^(\d+)_/)?.[1], file])
@@ -590,6 +590,8 @@ test('20261128 Supabase migration prefixes are unique, including the assigned ad
   const duplicates = [...byVersion.entries()].filter(([, names]) => names.length > 1)
   assert.deepEqual(duplicates, [])
   assert.ok(cluster.includes('20261128090400_advertising_campaigns.sql'))
+  assert.equal(files.filter(file => file.startsWith('20261129010000_')).length, 1)
+  assert.ok(files.includes('20261129010000_ad_campaign_delivery_rotation.sql'))
 })
 
 test('advertiser, funding, admin, report, and feed APIs are mounted on separate guarded routes', async () => {
@@ -648,12 +650,12 @@ test('advertiser, funding, admin, report, and feed APIs are mounted on separate 
   }
   assert.match(adminCampaignItem, /buildAdminCampaignUpdate/)
   assert.match(adminReportItem, /reviewed_by: auth\.user\.id/)
-  assert.match(adminSettings, /\[4, 5\]/)
+  assert.match(adminSettings, /\[4, 5, 10\]/)
   assert.match(adminSettings, /updated_by: auth\.user\.id/)
   assert.match(reportsRoute, /submitAdCampaignReport\(request, params\.id\)/)
 
   assert.doesNotMatch(deliveriesRoute, /auth\.getUser\(\)/)
-  assert.match(deliveriesRoute, /create_ad_delivery/)
+  assert.match(deliveriesRoute, /create_fair_ad_delivery/)
   assert.match(deliveriesRoute, /monetization_ad_settings/)
   assert.doesNotMatch(legacyDeliveryRoute, /auth\.getUser\(\)/)
   assert.match(legacyDeliveryRoute, /record_ad_impression/)

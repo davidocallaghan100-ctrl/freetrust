@@ -6,7 +6,6 @@ import { requireFreeTrustAdmin } from '@/lib/admin/access'
 import { adminFreePlacementInsertValues, validateAdminFreePlacementCreateBody } from '@/lib/ads/admin-placements'
 import { aggregateAdCampaignDailyMetrics, type AdCampaignDailyMetricRow } from '@/lib/ads/dashboard'
 import { privateJson, readJsonObject } from '@/lib/ads/http'
-import { SALES_AI_ONE_STATIC_PARTNER, salesAiOneReferralHref } from '@/lib/ads/static-placements'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { verifyAdListingOwnership } from '@/lib/ads/ownership'
 import {
@@ -16,7 +15,7 @@ import {
 } from '@/lib/ads/media-server'
 
 const PLACEMENT_FIELDS = [
-  'id, created_by, owner_type, owner_id, billing_mode, campaign_name, objective, headline, description',
+  'id, created_by, owner_type, owner_id, billing_mode, campaign_name, objective, cta_action, headline, description',
   'media_url, ad_media_storage_path, media_type, destination_url, listing_id, targeting, start_at, end_at',
   'daily_budget_cents, lifetime_budget_cents, cost_per_click_cents, funded_balance_cents',
   'total_funded_cents, spent_cents, status, pause_reason, approved_by, approved_at, rejection_reason, created_at, updated_at',
@@ -61,10 +60,6 @@ export async function GET() {
     }
 
     return privateJson({
-      staticPlacements: [{
-        ...SALES_AI_ONE_STATIC_PARTNER,
-        href: salesAiOneReferralHref('feed-inline'),
-      }],
       campaigns: await Promise.all(campaigns.map(async campaign => ({
         ...campaign,
         ad_media_preview_url: typeof campaign.ad_media_storage_path === 'string'

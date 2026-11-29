@@ -1,11 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { adCtaLabel, type AdCtaAction } from '@/lib/ads/policy'
 
 export type PaidAdDelivery = {
   campaignId: string
   campaignName: string
   objective: string
+  ctaAction: AdCtaAction
   headline: string
   description: string
   mediaUrl: string | null
@@ -69,6 +71,11 @@ export default function PaidAdSponsoredCard({ delivery }: { delivery: PaidAdDeli
 
   const handleClick = async () => {
     if (opening) return
+    // Open a blank tab synchronously inside the user gesture. The destination
+    // is assigned only after the server accepts the click; clearing opener
+    // immediately prevents the destination from controlling FreeTrust.
+    const destinationWindow = window.open('about:blank', '_blank')
+    if (destinationWindow) destinationWindow.opener = null
     setOpening(true)
     setClickError('')
 
@@ -91,9 +98,14 @@ export default function PaidAdSponsoredCard({ delivery }: { delivery: PaidAdDeli
       }
 
       // The destination comes from the server after token validation and
-      // billable-click checks; never navigate to a client-supplied URL.
-      window.location.assign(result.destinationUrl)
+      // click checks; never navigate to a client-supplied URL.
+      if (destinationWindow && !destinationWindow.closed) {
+        destinationWindow.location.replace(result.destinationUrl)
+      } else {
+        window.location.assign(result.destinationUrl)
+      }
     } catch {
+      destinationWindow?.close()
       setClickError('This sponsored link could not be opened right now. Please try again.')
       setOpening(false)
     }
@@ -106,15 +118,15 @@ export default function PaidAdSponsoredCard({ delivery }: { delivery: PaidAdDeli
       aria-label={`Sponsored campaign: ${delivery.campaignName}`}
       style={{
         overflow: 'hidden',
-        margin: '0 0 0.85rem',
-        borderRadius: 14,
+        margin: '0 0 0.7rem',
+        borderRadius: 12,
         border: '1px solid var(--ft-border-strong)',
         background: 'var(--ft-surface)',
         color: 'var(--ft-text)',
-        boxShadow: '0 12px 30px rgba(2,6,23,.12)',
+        boxShadow: '0 8px 22px rgba(2,6,23,.10)',
       }}
     >
-      <div style={{ padding: '1rem 1rem 0.75rem' }}>
+      <div style={{ padding: '0.75rem 0.85rem 0.55rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, color: 'var(--ft-accent)', fontSize: 10, fontWeight: 900, letterSpacing: '.12em', textTransform: 'uppercase' }}>
             <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 999, background: '#34d399' }} />
@@ -124,16 +136,16 @@ export default function PaidAdSponsoredCard({ delivery }: { delivery: PaidAdDeli
             {delivery.campaignName}
           </span>
         </div>
-        <h2 style={{ margin: '0.65rem 0 0.4rem', color: 'var(--ft-text)', fontSize: 'clamp(1.1rem, 4vw, 1.35rem)', lineHeight: 1.2, letterSpacing: '-.025em' }}>
+        <h2 style={{ margin: '0.45rem 0 0.3rem', color: 'var(--ft-text)', fontSize: 'clamp(1rem, 3.5vw, 1.2rem)', lineHeight: 1.2, letterSpacing: '-.025em' }}>
           {delivery.headline}
         </h2>
-        <p style={{ margin: 0, color: 'var(--ft-text-secondary)', fontSize: '0.9rem', lineHeight: 1.55, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+        <p style={{ margin: 0, color: 'var(--ft-text-secondary)', fontSize: '0.82rem', lineHeight: 1.45, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
           {delivery.description}
         </p>
       </div>
 
       {delivery.mediaUrl && delivery.mediaType ? (
-        <div style={{ width: '100%', aspectRatio: '16 / 8', maxHeight: 360, background: 'var(--ft-bg)', overflow: 'hidden' }}>
+        <div style={{ width: '100%', aspectRatio: '16 / 8', maxHeight: 250, background: 'var(--ft-bg)', overflow: 'hidden' }}>
           {delivery.mediaType === 'video' ? (
             <video
               src={delivery.mediaUrl}
@@ -158,11 +170,12 @@ export default function PaidAdSponsoredCard({ delivery }: { delivery: PaidAdDeli
         </div>
       ) : null}
 
-      <div style={{ padding: '0.75rem 1rem 1rem' }}>
+      <div style={{ padding: '0.6rem 0.85rem 0.75rem' }}>
         <button
           type="button"
           onClick={handleClick}
           disabled={opening}
+          aria-label={`${adCtaLabel(delivery.ctaAction)}: ${delivery.headline}`}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -175,20 +188,20 @@ export default function PaidAdSponsoredCard({ delivery }: { delivery: PaidAdDeli
             background: 'var(--ft-accent)',
             color: 'var(--ft-bg)',
             font: 'inherit',
-            fontSize: 14,
+            fontSize: 13,
             fontWeight: 850,
             cursor: opening ? 'wait' : 'pointer',
             opacity: opening ? 0.72 : 1,
           }}
         >
-          {opening ? 'Opening…' : 'Learn more'}
+          {opening ? 'Opening…' : adCtaLabel(delivery.ctaAction)}
         </button>
         {clickError ? (
           <p role="alert" style={{ margin: '0.65rem 0 0', color: 'var(--ft-danger)', fontSize: 12, lineHeight: 1.45 }}>
             {clickError}
           </p>
         ) : null}
-        <details style={{ marginTop: 9, color: 'var(--ft-text-tertiary)', fontSize: 11 }}>
+        <details style={{ marginTop: 5, color: 'var(--ft-text-tertiary)', fontSize: 11 }}>
           <summary style={{ cursor: 'pointer', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Why am I seeing this?</summary>
           <p style={{ margin: '4px 0 0', lineHeight: 1.45 }}>
             This campaign was approved for sponsored placement on FreeTrust. Performance is measured using aggregate impressions and eligible clicks.

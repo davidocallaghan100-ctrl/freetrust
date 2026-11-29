@@ -21,21 +21,14 @@
 .panelHeading h3,.formHeading h3{margin:.18rem 0 0;color:#f8fafc;font-size:.95rem;letter-spacing:-.02em}
 .countBadge{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border-radius:99px;padding:0 .55rem;border:1px solid rgba(125,211,252,.2);background:rgba(56,189,248,.08);color:#bae6fd;font-size:.78rem;font-weight:900}
 .placementList{display:grid;gap:.65rem}
-.staticPlacement,.campaignCard,.reviewCard{min-width:0;border:1px solid rgba(148,163,184,.13);border-radius:15px;background:rgba(2,6,23,.26);padding:.85rem}
-.staticTop,.campaignTop{display:flex;align-items:center;gap:.65rem;justify-content:space-between}
-.staticTop{justify-content:flex-start;flex-wrap:wrap}
-.partnerIcon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#2563eb,#172554);border:1px solid rgba(147,197,253,.3);font-size:1.1rem}
-.staticTitle,.campaignTop>div{display:grid;gap:.15rem;min-width:0}
-.staticTitle strong,.campaignTop strong{color:#f8fafc;font-size:.83rem}
-.staticTitle>span,.campaignTop>div>span{color:#94a3b8;font-size:.7rem;overflow-wrap:anywhere}
-.freeBadge,.memberBadge{display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(52,211,153,.24);border-radius:999px;background:rgba(52,211,153,.07);color:#86efac;padding:.28rem .52rem;font-size:.65rem;font-weight:900;white-space:nowrap}
-.memberBadge{border-color:rgba(251,191,36,.2);background:rgba(251,191,36,.07);color:#fde68a}
-.staticPlacement h4{margin:.7rem 0 .25rem;color:#fff;font-size:1rem;letter-spacing:-.02em}
-.staticPlacement>p,.campaignDescription{margin:.3rem 0;color:#cbd5e1;font-size:.77rem;line-height:1.55;overflow-wrap:anywhere}
+.campaignCard,.reviewCard{min-width:0;border:1px solid rgba(148,163,184,.13);border-radius:15px;background:rgba(2,6,23,.26);padding:.85rem}
+.campaignTop{display:flex;align-items:center;gap:.65rem;justify-content:space-between}
+.campaignTop>div{display:grid;gap:.15rem;min-width:0}
+.campaignTop strong{color:#f8fafc;font-size:.83rem}
+.campaignTop>div>span{color:#94a3b8;font-size:.7rem;overflow-wrap:anywhere}
+.memberBadge{display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(251,191,36,.2);border-radius:999px;background:rgba(251,191,36,.07);color:#fde68a;padding:.28rem .52rem;font-size:.65rem;font-weight:900;white-space:nowrap}
+.campaignDescription{margin:.3rem 0;color:#cbd5e1;font-size:.77rem;line-height:1.55;overflow-wrap:anywhere}
 .placementMeta{display:flex;align-items:center;justify-content:space-between;gap:.55rem;flex-wrap:wrap;margin-top:.65rem;color:#94a3b8;font-size:.67rem}
-.untracked{padding:.48rem .6rem;border-left:2px solid rgba(251,191,36,.55);background:rgba(251,191,36,.055);color:#fde68a!important;font-size:.69rem!important}
-.textLink{display:inline-flex;align-items:center;min-height:40px;color:#7dd3fc;font-size:.75rem;font-weight:800;text-decoration:none}
-.textLink:hover{text-decoration:underline}
 .campaignTop{align-items:flex-start}
 .mediaPreview{width:min(100%,420px);aspect-ratio:16/8;max-height:220px;overflow:hidden;margin:.65rem 0;border:1px solid rgba(148,163,184,.18);border-radius:12px;background:#081321}
 .mediaPreview img,.mediaPreview video{display:block;width:100%;height:100%;object-fit:contain}
@@ -64,4 +57,4 @@
 .field em,.fieldWide em{font-style:normal;color:#94a3b8;font-weight:500}
 .formFooter{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;margin-top:.8rem;color:#94a3b8;font-size:.68rem}
 @media(max-width:900px){.placementsGrid{grid-template-columns:1fr}.sectionHeader{align-items:flex-start;flex-direction:column}.headerActions{width:100%}.headerActions button{flex:1}}
-@media(max-width:560px){.sectionHeader{gap:.7rem}.headerActions{display:grid;grid-template-columns:1fr}.panel,.formPanel{padding:.8rem;border-radius:17px}.formGrid{grid-template-columns:1fr}.fieldWide{grid-column:auto}.campaignTop{flex-direction:column}.freeBadge{margin-left:auto}.staticTop{align-items:flex-start}.formFooter{align-items:stretch}.formFooter button{width:100%}}
+@media(max-width:560px){.sectionHeader{gap:.7rem}.headerActions{display:grid;grid-template-columns:1fr}.panel,.formPanel{padding:.8rem;border-radius:17px}.formGrid{grid-template-columns:1fr}.fieldWide{grid-column:auto}.campaignTop{flex-direction:column}.formFooter{align-items:stretch}.formFooter button{width:100%}}

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import {
   aggregateAdCampaignDailyMetrics,
+  getAdCampaignStatusDisplay,
   summarizeAdCampaigns,
 } from '../lib/ads/dashboard.ts'
 
@@ -63,4 +64,22 @@ test('campaign summary uses returned campaign data and handles empty metric tota
     impressions: 0,
     clicks: 0,
   })
+})
+
+test('an approved future-start campaign is presented as scheduled in Dublin time', () => {
+  const display = getAdCampaignStatusDisplay({
+    status: 'paused',
+    pause_reason: 'scheduled',
+    start_at: '2026-11-28T23:32:00.000Z',
+  })
+  assert.equal(display.label, 'Scheduled')
+  assert.match(display.hint, /28 Nov 2026, 23:32 \(Dublin time\)/)
+
+  assert.deepEqual(getAdCampaignStatusDisplay({
+    status: 'paused',
+    pause_reason: 'admin_moderation',
+    start_at: '2026-11-28T23:32:00.000Z',
+  }), { label: 'Paused', hint: 'Paused by FreeTrust review.' })
+  assert.match(dashboardClient, /statusDisplay\.label/)
+  assert.match(dashboardClient, /statusDisplay\.hint/)
 })

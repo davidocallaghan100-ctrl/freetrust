@@ -2,8 +2,9 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import styles from './AdsManager.module.css'
-import { summarizeAdCampaigns } from '@/lib/ads/dashboard'
+import { getAdCampaignStatusDisplay, summarizeAdCampaigns } from '@/lib/ads/dashboard'
 import CampaignMediaUploader, { type CampaignMediaUploaderHandle } from '@/components/ads/CampaignMediaUploader'
+import { AD_CTA_ACTIONS, type AdCtaAction } from '@/lib/ads/policy'
 
 type CampaignPerformance = {
   impressions: number
@@ -18,6 +19,7 @@ type Campaign = {
   billing_mode: 'prepaid' | 'admin_free'
   campaign_name: string
   objective: string
+  cta_action: AdCtaAction
   headline: string
   description: string
   media_url: string | null
@@ -46,6 +48,7 @@ type Campaign = {
 type CampaignForm = {
   campaignName: string
   objective: string
+  ctaAction: AdCtaAction
   headline: string
   description: string
   destination: string
@@ -92,6 +95,7 @@ function defaultForm(): CampaignForm {
   return {
     campaignName: '',
     objective: 'brand_awareness',
+    ctaAction: 'learn_more',
     headline: '',
     description: '',
     destination: '',
@@ -110,6 +114,7 @@ function formFromCampaign(campaign: Campaign): CampaignForm {
   return {
     campaignName: campaign.campaign_name,
     objective: campaign.objective,
+    ctaAction: campaign.cta_action ?? 'learn_more',
     headline: campaign.headline,
     description: campaign.description,
     destination: campaign.listing_id ?? campaign.destination_url ?? '',
@@ -141,36 +146,6 @@ function count(value: number | null | undefined): string {
   return typeof value === 'number' && Number.isFinite(value)
     ? new Intl.NumberFormat('en-IE', { notation: value >= 10_000 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(value)
     : '—'
-}
-
-function statusLabel(status: string): string {
-  const labels: Record<string, string> = {
-    pending_approval: 'In review',
-    active: 'Active',
-    paused: 'Paused',
-    completed: 'Completed',
-    rejected: 'Rejected',
-    draft: 'Draft',
-  }
-  return labels[status] ?? status.replaceAll('_', ' ')
-}
-
-function statusHint(campaign: Campaign): string {
-  if (campaign.status === 'pending_approval') return 'Waiting for FreeTrust review.'
-  if (campaign.status === 'rejected') return campaign.rejection_reason || 'This campaign was not approved.'
-  if (campaign.status === 'paused') {
-    const reasons: Record<string, string> = {
-      owner_paused: 'Paused by you.',
-      admin_moderation: 'Paused by FreeTrust review.',
-      awaiting_funds: 'Waiting for prepaid funds.',
-      funds_exhausted: 'Prepaid balance has run out.',
-      daily_budget_exhausted: 'Daily budget reached; delivery may resume on a later day.',
-      scheduled: 'Campaign is waiting for its start date.',
-    }
-    return campaign.pause_reason ? reasons[campaign.pause_reason] ?? 'Campaign delivery is paused.' : 'Campaign delivery is paused.'
-  }
-  if (campaign.status === 'active' && !campaign.approved_at) return 'Waiting for FreeTrust review.'
-  return ''
 }
 
 function budgetPercent(campaign: Campaign): number {
@@ -295,6 +270,7 @@ export default function AdsManagerClient({
       ownerId: editingCampaign?.owner_id ?? ownerId,
       campaignName: form.campaignName.trim(),
       objective: form.objective,
+      ctaAction: form.ctaAction,
       headline: form.headline.trim(),
       description: form.description.trim(),
       ...(editingCampaign && form.clearExistingMedia ? { mediaUrl: null } : {}),
@@ -491,6 +467,12 @@ export default function AdsManagerClient({
                     {OBJECTIVES.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </select>
                 </label>
+                <label className={styles.field}>
+                  <span>Button label</span>
+                  <select value={form.ctaAction} onChange={event => updateForm('ctaAction', event.target.value)} required>
+                    {AD_CTA_ACTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  </select>
+                </label>
                 <label className={`${styles.field} ${styles.fieldWide}`}>
                   <span>Headline</span>
                   <input value={form.headline} onChange={event => updateForm('headline', event.target.value)} required maxLength={120} />
@@ -625,6 +607,7 @@ export default function AdsManagerClient({
                       && Boolean(campaign.approved_at)
                       && !['draft', 'pending_approval', 'completed', 'rejected'].includes(campaign.status)
                     const progress = budgetPercent(campaign)
+                    const statusDisplay = getAdCampaignStatusDisplay(campaign)
                     return (
                       <tr key={campaign.id}>
                         <td data-label="Campaign">
@@ -645,8 +628,8 @@ export default function AdsManagerClient({
                           </div>
                         </td>
                         <td data-label="Status">
-                          <span className={`${styles.status} ${styles[`status_${campaign.status}`] ?? ''}`}><span />{statusLabel(campaign.status)}</span>
-                          {statusHint(campaign) ? <small className={styles.statusHint}>{statusHint(campaign)}</small> : null}
+                          <span className={`${styles.status} ${styles[`status_${campaign.status}`] ?? ''}`}><span />{statusDisplay.label}</span>
+                          {statusDisplay.hint ? <small className={styles.statusHint}>{statusDisplay.hint}</small> : null}
                         </td>
                         <td data-label="Budget">
                           {campaign.billing_mode === 'admin_free'

@@ -11,6 +11,27 @@ export const AD_OBJECTIVES = [
 export type AdObjective = typeof AD_OBJECTIVES[number]
 export type AdOwnerType = 'personal' | 'business' | 'organisation'
 
+export const AD_CTA_ACTIONS = [
+  { value: 'learn_more', label: 'Learn more' },
+  { value: 'sign_up', label: 'Sign up' },
+  { value: 'contact_us', label: 'Contact us' },
+  { value: 'book_now', label: 'Book now' },
+  { value: 'shop_now', label: 'Shop now' },
+  { value: 'get_quote', label: 'Get a quote' },
+  { value: 'apply_now', label: 'Apply now' },
+  { value: 'get_directions', label: 'Get directions' },
+] as const
+
+export type AdCtaAction = typeof AD_CTA_ACTIONS[number]['value']
+
+export function isAdCtaAction(value: unknown): value is AdCtaAction {
+  return AD_CTA_ACTIONS.some(action => action.value === value)
+}
+
+export function adCtaLabel(value: unknown): string {
+  return AD_CTA_ACTIONS.find(action => action.value === value)?.label ?? 'Learn more'
+}
+
 export type AdTargeting = {
   category?: string
 }
@@ -20,6 +41,7 @@ export type AdCampaignDraft = {
   ownerId: string
   campaignName: string
   objective: AdObjective
+  ctaAction: AdCtaAction
   headline: string
   description: string
   mediaUrl: string | null
@@ -119,6 +141,11 @@ export function validateAdCampaignDraft(
     return { ok: false, error: 'Choose a valid campaign objective' }
   }
 
+  const rawCtaAction = body.ctaAction ?? body.cta_action ?? 'learn_more'
+  if (!isAdCtaAction(rawCtaAction)) {
+    return { ok: false, error: 'Choose a valid call to action' }
+  }
+
   const rawMediaUrl = body.mediaUrl ?? body.media_url ?? null
   const rawMediaStoragePath = body.mediaStoragePath ?? body.adMediaStoragePath ?? body.ad_media_storage_path ?? null
   const rawMediaType = body.mediaType ?? body.media_type ?? null
@@ -206,6 +233,7 @@ export function validateAdCampaignDraft(
       ownerId,
       campaignName,
       objective: body.objective as AdObjective,
+      ctaAction: rawCtaAction as AdCtaAction,
       headline,
       description,
       mediaUrl,

@@ -6,10 +6,10 @@ import Avatar from '@/components/Avatar'
 import PostCard, { FeedPost } from '@/components/PostCard'
 import StoriesBar from '@/components/stories/StoriesBar'
 import { createClient } from '@/lib/supabase/client'
-import SalesAiOneSponsoredCard from '@/components/ads/SalesAiOneSponsoredCard'
 import PaidAdSponsoredCard, { type PaidAdDelivery } from '@/components/ads/PaidAdSponsoredCard'
 import AdsRightRailPlacement from '@/components/ads/AdsRightRailPlacement'
 import { isFreeTrustAdminEmail } from '@/lib/admin/emails'
+import { isAdCtaAction } from '@/lib/ads/policy'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -124,10 +124,10 @@ type PaidAdRequestContext = {
 }
 
 function paidAdSlotForOrganicPostCount(organicPostCount: number, cadence: number | null): number | null {
-  if (!cadence || ![4, 5].includes(cadence)) return null
-  // Keep the existing Sales AI One partner placement after organic post 4.
-  // Paid placements begin only after the configured number of further organic
-  // posts, then continue at that same server-controlled cadence.
+  if (!cadence || ![4, 5, 10].includes(cadence)) return null
+  // Keep the paid schedule anchored to the original post-four slot so existing
+  // placements do not shift. The first paid placement follows the configured
+  // additional organic-post interval, then continues at that same cadence.
   const firstPaidPostCount = 4 + cadence
   if (organicPostCount < firstPaidPostCount) return null
   const organicPostsSinceFirstPaidSlot = organicPostCount - firstPaidPostCount
@@ -141,6 +141,7 @@ function isPaidAdDelivery(value: unknown): value is PaidAdDelivery {
   return typeof delivery.campaignId === 'string'
     && typeof delivery.campaignName === 'string'
     && typeof delivery.objective === 'string'
+    && isAdCtaAction(delivery.ctaAction)
     && typeof delivery.headline === 'string'
     && typeof delivery.description === 'string'
     && typeof delivery.deliveryToken === 'string'
@@ -248,7 +249,7 @@ export default function FeedPage() {
       }
 
       const cadence = payload.organicPostsBetweenAds
-      if (cadence !== 4 && cadence !== 5) {
+      if (cadence !== 4 && cadence !== 5 && cadence !== 10) {
         markUnavailable()
         return
       }
@@ -690,9 +691,6 @@ export default function FeedPage() {
                       onDelete={(id) => setPosts(prev => prev.filter(p => p.id !== id))}
                       onBlockAuthor={(blockedAuthorId) => setPosts(prev => prev.filter(p => (p.user_id ?? p.author_id) !== blockedAuthorId))}
                     />
-                    {index === 3 && scope === 'discover' && activeFilter === 'all' ? (
-                      <div className="feed-content-ad"><SalesAiOneSponsoredCard placement="feed-inline" /></div>
-                    ) : null}
                     {paidAd ? (
                       <div className="feed-content-ad"><PaidAdSponsoredCard delivery={paidAd} /></div>
                     ) : null}

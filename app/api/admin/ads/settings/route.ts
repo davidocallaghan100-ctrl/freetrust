@@ -16,7 +16,7 @@ export async function GET() {
       .select('organic_posts_between_ads, updated_by, updated_at')
       .eq('singleton_id', 1)
       .maybeSingle()
-    if (error || !data || ![4, 5].includes(Number(data.organic_posts_between_ads))) {
+    if (error || !data || ![4, 5, 10].includes(Number(data.organic_posts_between_ads))) {
       console.error('[GET /api/admin/ads/settings] setting lookup failed:', error?.message ?? 'invalid/missing cadence')
       return privateJson({ error: 'Ad settings are temporarily unavailable' }, 503)
     }
@@ -37,9 +37,9 @@ export async function PATCH(request: NextRequest) {
     Object.keys(parsed.value).length !== 1
     || typeof cadence !== 'number'
     || !Number.isInteger(cadence)
-    || ![4, 5].includes(cadence)
+    || ![4, 5, 10].includes(cadence)
   ) {
-    return privateJson({ error: 'organicPostsBetweenAds must be either 4 or 5' }, 400)
+    return privateJson({ error: 'organicPostsBetweenAds must be 4, 5, or 10' }, 400)
   }
 
   try {
