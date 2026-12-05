@@ -1,6 +1,8 @@
 export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { writeSettlementAudit } from '@/lib/settlement/held-payout'
 
 // GET /api/disputes — list disputes (admin or own)
 export async function GET(request: NextRequest) {
@@ -58,13 +60,21 @@ export async function POST(request: NextRequest) {
     // Fetch order to validate window and get against_user
     const { data: order } = await supabase
       .from('orders')
-      .select('buyer_id, seller_id, status, dispute_window_ends, created_at')
+      .select('buyer_id, seller_id, type, status, fulfilment_type, dispute_window_ends, created_at')
       .eq('id', order_id)
       .single()
 
     if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
     if (order.buyer_id !== user.id && order.seller_id !== user.id) {
       return NextResponse.json({ error: 'Not your order' }, { status: 403 })
+    }
+    // Basket disputes must identify one affected order item. This endpoint
+    // only accepts parent-order disputes and would otherwise freeze every line.
+    if (order.type === 'product_basket') {
+      return NextResponse.json({ error: 'Basket disputes must be raised against the affected item from the order page' }, { status: 409 })
+    }
+    if (order.fulfilment_type && !['paid_held', 'delivered'].includes(order.status)) {
+      return NextResponse.json({ error: 'This delayed-payout order is no longer in a state where a new dispute can be opened' }, { status: 409 })
     }
 
     // Check dispute window (if set)
@@ -99,8 +109,23 @@ export async function POST(request: NextRequest) {
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-    // Update order status
-    await supabase.from('orders').update({ status: 'disputed' }).eq('id', order_id)
+    // Freeze held-flow orders and record the transition; preserve legacy rows.
+    const { data: updatedOrder, error: orderUpdateError } = await supabase.from('orders')
+      .update({ status: 'disputed', updated_at: new Date().toISOString() })
+      .eq('id', order_id)
+      .eq('status', order.status)
+      .select('id')
+      .maybeSingle()
+    if (orderUpdateError || !updatedOrder) {
+      await supabase.from('disputes').delete().eq('id', dispute.id)
+      return NextResponse.json({ error: orderUpdateError?.message ?? 'Order state changed; refresh and retry' }, { status: 409 })
+    }
+    if (order.fulfilment_type) {
+      await writeSettlementAudit(createAdminClient(), {
+        who: user.id, what: 'order_dispute_opened', orderId: order_id,
+        beforeState: order.status, afterState: 'disputed', metadata: { dispute_id: dispute.id, reason },
+      })
+    }
 
     return NextResponse.json({ dispute }, { status: 201 })
   } catch (err) {

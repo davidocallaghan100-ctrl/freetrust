@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { calculateProductBasketTotals, eurFromCents } from '@/lib/checkoutConfig'
 import { createPayPalOrder, getPayPalApprovalUrl, isPayPalAvailable } from '@/lib/paypal'
+import { cancelHeldOrderBeforePayment, getHeldPayoutExtensionEligibility, heldPayoutExtensionBlockMessage, verifyManualPayoutSchedule, writeSettlementAudit } from '@/lib/settlement/held-payout'
 
 const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-04-10' })
@@ -37,6 +38,20 @@ type SellerRow = {
   stripe_onboarded: boolean | null
   stripe_onboarding_complete: boolean | null
   paypal_email: string | null
+}
+
+function allocateFeeCents(totalFeeCents: number, subtotals: number[]): number[] {
+  const total = subtotals.reduce((sum, amount) => sum + amount, 0)
+  if (!total || !subtotals.length) return subtotals.map(() => 0)
+  const shares = subtotals.map(amount => {
+    const exact = totalFeeCents * amount / total
+    return { floor: Math.floor(exact), remainder: exact - Math.floor(exact) }
+  })
+  let remainder = totalFeeCents - shares.reduce((sum, share) => sum + share.floor, 0)
+  const order = shares.map((share, index) => ({ index, remainder: share.remainder }))
+    .sort((left, right) => right.remainder - left.remainder || left.index - right.index)
+  for (let index = 0; index < remainder; index++) shares[order[index % order.length].index].floor += 1
+  return shares.map(share => share.floor)
 }
 
 function priceToCents(listing: ListingRow): number | null {
@@ -110,6 +125,7 @@ export async function POST(req: NextRequest) {
       unit_amount_cents: number
       subtotal_cents: number
       platform_fee_cents: number
+      buyer_fee_cents: number
       seller_payout_cents: number
       seller_payout_eur: number
     }>
@@ -143,14 +159,40 @@ export async function POST(req: NextRequest) {
         unit_amount_cents: unit,
         subtotal_cents: subtotal,
         platform_fee_cents: fee,
-        seller_payout_cents: subtotal,
-        seller_payout_eur: eurFromCents(subtotal),
+        buyer_fee_cents: 0,
+        seller_payout_cents: subtotal - fee,
+        seller_payout_eur: eurFromCents(subtotal - fee),
       })
     }
 
     const subtotalCents = orderItems.reduce((sum, item) => sum + item.subtotal_cents, 0)
     const { platformFeeCents, totalCents } = calculateProductBasketTotals(subtotalCents)
+    const buyerFees = allocateFeeCents(platformFeeCents, orderItems.map(item => item.subtotal_cents))
+    orderItems.forEach((item, index) => { item.buyer_fee_cents = buyerFees[index] })
     if (totalCents < 50) return NextResponse.json({ error: 'Basket total must be at least €0.50' }, { status: 400 })
+
+    const heldEligibility = getHeldPayoutExtensionEligibility(sellerIds, totalCents)
+    if (gateway === 'paypal' && (heldEligibility.enabled || heldEligibility.blockLegacyFallback)) {
+      return NextResponse.json({ error: 'This basket cannot use PayPal while held-payout eligibility or safety gates apply.' }, { status: 503 })
+    }
+    if (!heldEligibility.enabled && heldEligibility.blockLegacyFallback) {
+      return NextResponse.json({ error: heldPayoutExtensionBlockMessage(heldEligibility.reason) }, { status: 503 })
+    }
+    const heldFlow = gateway === 'stripe' && heldEligibility.enabled
+    if (heldFlow) {
+      for (const sellerId of sellerIds) {
+        const seller = sellers.get(sellerId)
+        if (!seller?.stripe_account_id) return NextResponse.json({ error: 'A basket seller is not ready to receive payouts.' }, { status: 409 })
+        try {
+          if (!await verifyManualPayoutSchedule(stripe!, seller.stripe_account_id)) {
+            return NextResponse.json({ error: 'A basket seller’s payout schedule is not ready. Checkout is temporarily unavailable.' }, { status: 409 })
+          }
+        } catch (error) {
+          console.error('[Basket Checkout] seller payout schedule check failed:', error)
+          return NextResponse.json({ error: 'Could not verify a seller’s payout setup. Please try again later.' }, { status: 503 })
+        }
+      }
+    }
 
     const { data: order, error: orderError } = await admin
       .from('orders')
@@ -164,7 +206,8 @@ export async function POST(req: NextRequest) {
         currency: 'EUR',
         payment_gateway: gateway,
         payment_amount_cents: totalCents,
-        status: 'pending_escrow',
+        status: heldFlow ? 'awaiting_payment' : 'pending_escrow',
+        ...(heldFlow ? { fulfilment_type: 'shipped', review_extended: false } : {}),
         notes: 'FreeTrust Phase 1C multi-item product basket',
         total_eur: eurFromCents(totalCents),
         freetrust_fee_eur: eurFromCents(platformFeeCents),
@@ -178,6 +221,12 @@ export async function POST(req: NextRequest) {
       console.error('[Basket Checkout] order insert failed', orderError)
       return NextResponse.json({ error: 'Could not create order' }, { status: 500 })
     }
+    if (heldFlow) {
+      await writeSettlementAudit(admin, {
+        who: user.id, what: 'held_order_created', orderId: order.id,
+        beforeState: null, afterState: 'awaiting_payment', metadata: { item_type: 'product_basket', line_count: orderItems.length },
+      })
+    }
 
     const { error: itemError } = await admin.from('order_items').insert(orderItems.map(item => ({
       order_id: order.id,
@@ -187,6 +236,7 @@ export async function POST(req: NextRequest) {
 
     if (itemError) {
       console.error('[Basket Checkout] order item insert failed', itemError)
+      if (heldFlow) await cancelHeldOrderBeforePayment(admin, order.id, 'Basket order-item creation failed')
       return NextResponse.json({ error: 'Could not create order items' }, { status: 500 })
     }
 
@@ -220,21 +270,29 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const paymentIntent = await stripe!.paymentIntents.create({
-      amount: totalCents,
-      currency: 'eur',
-      description: `FreeTrust product basket ${order.id}`,
-      metadata: {
-        type: 'product_basket',
-        order_id: order.id,
-        user_id: user.id,
-        subtotal_cents: String(subtotalCents),
-        platform_fee_cents: String(platformFeeCents),
-        total_cents: String(totalCents),
-        item_count: String(orderItems.length),
-      },
-      automatic_payment_methods: { enabled: true },
-    })
+    let paymentIntent: Stripe.PaymentIntent
+    try {
+      paymentIntent = await stripe!.paymentIntents.create({
+        amount: totalCents,
+        currency: 'eur',
+        description: `FreeTrust product basket ${order.id}`,
+        metadata: {
+          type: 'product_basket',
+          order_id: order.id,
+          user_id: user.id,
+          ...(heldFlow ? { flow: 'held_payout' } : {}),
+          subtotal_cents: String(subtotalCents),
+          platform_fee_cents: String(platformFeeCents),
+          total_cents: String(totalCents),
+          item_count: String(orderItems.length),
+        },
+        automatic_payment_methods: { enabled: true },
+        ...(heldFlow ? { transfer_group: order.id } : {}),
+      })
+    } catch (error) {
+      if (heldFlow) await cancelHeldOrderBeforePayment(admin, order.id, 'Stripe PaymentIntent creation failed')
+      throw error
+    }
 
     await admin
       .from('orders')

@@ -2,8 +2,6 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { sendEmail } from '@/lib/email/send'
-import { insertNotification } from '@/lib/notifications/insert'
 import { serializeBasketItem, serializeBasketOrderForViewer } from '@/lib/orders/basket'
 import { serializeOrderSummary } from '@/lib/orders/serialization'
 
@@ -133,98 +131,11 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST /api/orders — create a new order and fire email + in-app notifications
-export async function POST(req: NextRequest) {
-  try {
-    const supabase = await createClient()
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const body = await req.json() as {
-      listing_id?: string
-      seller_id?: string
-      title?: string
-      item_title?: string // legacy alias — accepted but mapped to title
-      amount?: number
-      currency?: string
-      type?: string
-      notes?: string
-      delivery_address?: string
-    }
-
-    const orderTitle = body.title ?? body.item_title
-
-    if (!body.seller_id || !orderTitle || body.amount == null) {
-      return NextResponse.json({ error: 'Missing required fields: seller_id, title, amount' }, { status: 400 })
-    }
-
-    const admin = createAdminClient()
-
-    // Insert the order
-    const { data: order, error: insertErr } = await admin
-      .from('orders')
-      .insert({
-        buyer_id: user.id,
-        seller_id: body.seller_id,
-        listing_id: body.listing_id ?? null,
-        title: orderTitle,
-        amount: body.amount,
-        currency: body.currency ?? 'EUR',
-        type: body.type ?? 'product',
-        notes: body.notes ?? null,
-        delivery_address: body.delivery_address ?? null,
-        status: 'pending',
-      })
-      .select()
-      .single()
-
-    if (insertErr || !order) {
-      console.error('[Orders POST] insert error:', insertErr)
-      return NextResponse.json({ error: insertErr?.message ?? 'Failed to create order' }, { status: 500 })
-    }
-
-    // This endpoint creates a pending order, not a confirmed payment. Use
-    // pending-specific copy and wait for best-effort side effects to finish so
-    // serverless request teardown cannot silently discard the notifications.
-    const sideEffects = await Promise.allSettled([
-      // Buyer notification + email
-      insertNotification({
-        userId: user.id,
-        type: 'order',
-        title: `Order request created: ${orderTitle}`,
-        body: `Your order request for "${orderTitle}" (€${body.amount.toFixed(2)}) is pending payment. Check My Orders for its current status.`,
-        link: `/orders/${order.id}`,
-      }),
-      sendEmail({
-        type: 'order_placed',
-        userId: user.id,
-        payload: { orderTitle, amount: body.amount, orderId: order.id, recipientRole: 'pending_buyer', currency: body.currency ?? 'EUR' },
-      }),
-      // Seller notification + email
-      insertNotification({
-        userId: body.seller_id,
-        type: 'order',
-        title: `New order request: ${orderTitle}`,
-        body: `A member started an order for "${orderTitle}" (€${body.amount.toFixed(2)}). Payment is pending; check My Orders before starting work.`,
-        link: `/orders/${order.id}`,
-      }),
-      sendEmail({
-        type: 'order_placed',
-        userId: body.seller_id,
-        payload: { orderTitle, amount: body.amount, orderId: order.id, recipientRole: 'pending_seller', currency: body.currency ?? 'EUR' },
-      }),
-    ])
-    sideEffects.forEach((result, index) => {
-      if (result.status === 'rejected') {
-        console.error('[Orders POST] notification/email side effect failed:', { index, error: result.reason })
-      }
-    })
-
-    return NextResponse.json({ order }, { status: 201 })
-  } catch (err) {
-    console.error('[Orders POST] Unexpected error:', err)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
-  }
+// Direct order creation is disabled: every paid marketplace order must use a
+// checkout route that validates the listing, seller, and payment state.
+export async function POST() {
+  return NextResponse.json(
+    { error: 'Direct order creation is no longer supported. Start checkout from the product or service listing.' },
+    { status: 410 },
+  )
 }

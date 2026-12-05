@@ -64,7 +64,7 @@ function SuccessContent() {
           Order Confirmed! 🎉
         </h1>
         <p style={{ color: 'var(--ft-text-secondary)', fontSize: '1rem', marginBottom: '2rem', lineHeight: 1.6 }}>
-          Your payment is securely held in escrow. The seller will be notified and your order is now in progress.
+          Checkout is complete. The order page will show the latest payment and delivery status as it is confirmed.
         </p>
 
         {/* Trust reward badge */}
@@ -97,8 +97,8 @@ function SuccessContent() {
           {[
             { step: '1', text: 'Seller is notified and begins working on your order' },
             { step: '2', text: 'Seller marks the order as delivered when complete' },
-            { step: '3', text: 'You review the delivery and release payment from escrow' },
-            { step: '4', text: 'Seller receives payment and you earn ₮10 trust on completion' },
+            { step: '3', text: 'You review the delivery and confirm it or report a problem' },
+            { step: '4', text: 'The seller payout is processed after review, and you earn Trust on completion' },
           ].map(item => (
             <div key={item.step} style={{ display: 'flex', gap: '0.75rem', marginBottom: '0.5rem', alignItems: 'flex-start' }}>
               <div style={{

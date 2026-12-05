@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient } from '@/lib/supabase/server'
+import { isHeldPayoutFlowEnabled } from '@/lib/settlement/held-payout'
 
 const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-04-10' })
@@ -206,6 +207,8 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    const heldPayoutSetup = isHeldPayoutFlowEnabled(user.id)
+
     const profile = await fetchProfileStripeFields(supabase, user.id)
     if (profile.error) {
       console.error('[GET /api/stripe/connect] profile query failed:', profile.error)
@@ -229,6 +232,7 @@ export async function GET() {
             card_payments: { requested: true },
             transfers: { requested: true },
           },
+          ...(heldPayoutSetup ? { settings: { payouts: { schedule: { interval: 'manual' } } } } : {}),
           business_profile: {
             mcc: '7372',
             url: BASE_URL,

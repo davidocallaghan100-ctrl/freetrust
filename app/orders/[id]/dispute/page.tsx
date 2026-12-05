@@ -128,12 +128,6 @@ export default function DisputePage() {
   const [replying,    setReplying]    = useState(false)
   const [replyError,  setReplyError]  = useState('')
 
-  // resolve form (shown to both parties for mutual resolution)
-  const [showResolve, setShowResolve] = useState(false)
-  const [resolveFor,  setResolveFor]  = useState<'buyer' | 'seller' | 'split'>('buyer')
-  const [resolving,   setResolving]   = useState(false)
-  const [resolveErr,  setResolveErr]  = useState('')
-
   const load = useCallback(async () => {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -193,25 +187,6 @@ export default function DisputePage() {
     } catch (e: unknown) {
       setReplyError(e instanceof Error ? e.message : 'Something went wrong')
     } finally { setReplying(false) }
-  }
-
-  // ── Resolve dispute ───────────────────────────────────────────────────────
-  const submitResolve = async () => {
-    if (!dispute) return
-    setResolving(true); setResolveErr('')
-    try {
-      const res = await fetch(`/api/disputes/${dispute.id}/resolve`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ in_favour_of: resolveFor }),
-      })
-      const json = await res.json()
-      if (!res.ok) throw new Error(json.error ?? 'Failed to resolve')
-      setDispute(json.dispute)
-      setShowResolve(false)
-    } catch (e: unknown) {
-      setResolveErr(e instanceof Error ? e.message : 'Something went wrong')
-    } finally { setResolving(false) }
   }
 
   // ── Loading ───────────────────────────────────────────────────────────────
@@ -424,34 +399,11 @@ export default function DisputePage() {
               </div>
             )}
 
-            {/* Mutual resolution — both parties can propose to close */}
+            {/* Only an admin can record a binding decision; members can propose
+                an outcome in the response thread above. */}
             {!isClosed && (isBuyer || isSeller) && (
-              <div>
-                {!showResolve ? (
-                  <button onClick={() => setShowResolve(true)} style={{ width:'100%', background:'rgba(16,185,129,0.08)', border:'1px solid rgba(16,185,129,0.2)', borderRadius:10, padding:'0.75rem', fontWeight:600, fontSize:'0.85rem', color:'#34d399', cursor:'pointer' }}>
-                    ✅ Propose a resolution
-                  </button>
-                ) : (
-                  <div style={{ background:'rgba(16,185,129,0.06)', border:'1px solid rgba(16,185,129,0.15)', borderRadius:12, padding:'1rem 1.25rem' }}>
-                    <div style={{ fontSize:13, fontWeight:700, color:'#34d399', marginBottom:12 }}>⚖️ Propose resolution outcome</div>
-                    <div style={{ display:'flex', gap:8, marginBottom:12, flexWrap:'wrap' }}>
-                      {(['buyer', 'seller', 'split'] as const).map(opt => (
-                        <button key={opt} onClick={() => setResolveFor(opt)} style={{ padding:'0.5rem 1rem', borderRadius:20, fontSize:13, fontWeight:600, cursor:'pointer', border: resolveFor === opt ? '1px solid rgba(16,185,129,0.5)' : '1px solid rgba(255,255,255,0.08)', background: resolveFor === opt ? 'rgba(16,185,129,0.15)' : 'transparent', color: resolveFor === opt ? '#34d399' : 'var(--ft-text-tertiary)' }}>
-                          {opt === 'buyer' ? '🛒 Buyer wins' : opt === 'seller' ? '🏪 Seller wins' : '⚖️ Split'}
-                        </button>
-                      ))}
-                    </div>
-                    {resolveErr && <div style={{ fontSize:12, color:'#fca5a5', marginBottom:8 }}>{resolveErr}</div>}
-                    <div style={{ display:'flex', gap:8 }}>
-                      <button onClick={submitResolve} disabled={resolving} style={{ background:'linear-gradient(135deg,#10b981,#059669)', border:'none', borderRadius:8, padding:'0.65rem 1.25rem', fontWeight:700, fontSize:'0.85rem', color:'#fff', cursor: resolving ? 'not-allowed' : 'pointer' }}>
-                        {resolving ? 'Resolving…' : 'Confirm Resolution'}
-                      </button>
-                      <button onClick={() => setShowResolve(false)} style={{ background:'transparent', border:'1px solid rgba(255,255,255,0.08)', borderRadius:8, padding:'0.65rem 1rem', fontWeight:600, fontSize:'0.85rem', color:'var(--ft-text-tertiary)', cursor:'pointer' }}>
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                )}
+              <div style={{ background:'rgba(16,185,129,0.06)', border:'1px solid rgba(16,185,129,0.15)', borderRadius:12, padding:'1rem 1.25rem', color:'var(--ft-text-secondary)', fontSize:13, lineHeight:1.55 }}>
+                FreeTrust reviews the evidence and records the dispute decision. You can suggest an outcome in your response above; any refund or seller payout is finalized only after the provider confirms it.
               </div>
             )}
 

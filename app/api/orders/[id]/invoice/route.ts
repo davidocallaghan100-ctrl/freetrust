@@ -223,7 +223,7 @@ export async function GET(
     y -= 20
 
     // Footer
-    page.drawText('Payment processed securely via FreeTrust Escrow', {
+    page.drawText('Payment processed securely via FreeTrust', {
       x: 50, y, size: 9, font: regularFont, color: GRAY,
     })
     y -= 14

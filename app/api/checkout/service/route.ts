@@ -4,6 +4,7 @@ import Stripe from 'stripe'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createPayPalOrder, getPayPalApprovalUrl, isPayPalAvailable } from '@/lib/paypal'
+import { cancelHeldOrderBeforePayment, getHeldPayoutEligibility, verifyManualPayoutSchedule, writeSettlementAudit } from '@/lib/settlement/held-payout'
 
 const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-04-10' })
@@ -101,7 +102,34 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'That TrustCoin discount is larger than the service amount allows.' }, { status: 400 })
     }
 
+    const heldEligibility = getHeldPayoutEligibility(sellerId, amountPence)
+    if (heldEligibility.blockLegacyFallback) {
+      return NextResponse.json({ error: 'This seller’s held-payout pilot order exceeds the configured maximum or has an invalid amount.' }, { status: 409 })
+    }
+    if (gateway === 'paypal' && heldEligibility.enabled && heldEligibility.mode === 'live') {
+      return NextResponse.json({ error: 'This seller is in the live held-payout pilot; use Stripe checkout for this order.' }, { status: 409 })
+    }
+    const heldFlow = gateway === 'stripe' && heldEligibility.enabled
+
     const admin = createAdminClient()
+    if (heldFlow) {
+      const { data: sellerProfile, error: sellerProfileError } = await admin
+        .from('profiles')
+        .select('stripe_account_id')
+        .eq('id', sellerId)
+        .maybeSingle()
+      if (sellerProfileError || !sellerProfile?.stripe_account_id || !stripe) {
+        return NextResponse.json({ error: 'Seller is not ready to receive payouts for this order.' }, { status: 409 })
+      }
+      try {
+        if (!await verifyManualPayoutSchedule(stripe, sellerProfile.stripe_account_id)) {
+          return NextResponse.json({ error: 'This seller’s payout schedule is not ready for delayed payout. Checkout is temporarily unavailable.' }, { status: 409 })
+        }
+      } catch (error) {
+        console.error('[Checkout Service] seller payout schedule check failed:', error)
+        return NextResponse.json({ error: 'Could not verify the seller payout setup. Please try again later.' }, { status: 503 })
+      }
+    }
     const discountPence = requestedTrustTokens
     const chargedAmountPence = amountPence - discountPence
     const feePence = Math.round(chargedAmountPence * SERVICE_FEE_RATE)
@@ -131,13 +159,20 @@ export async function POST(req: NextRequest) {
         gross_amount: amountPence,
         payment_gateway: gateway,
         payment_amount_cents: chargedAmountPence,
-        status: 'pending_escrow',
+        status: heldFlow ? 'awaiting_payment' : 'pending_escrow',
+        ...(heldFlow ? { fulfilment_type: 'service', review_extended: false } : {}),
       })
       .select()
       .single()
 
     if (orderError || !order) {
       return NextResponse.json({ error: 'Failed to create order' }, { status: 500 })
+    }
+    if (heldFlow) {
+      await writeSettlementAudit(admin, {
+        who: user.id, what: 'held_order_created', orderId: order.id,
+        beforeState: null, afterState: 'awaiting_payment', metadata: { item_type: 'service', listing_id: service.id },
+      })
     }
 
     // Reserve the TrustCoin before creating Stripe Checkout so the final
@@ -151,10 +186,14 @@ export async function POST(req: NextRequest) {
       })
 
       if (reserveError) {
-        await admin
-          .from('orders')
-          .update({ status: 'cancelled', cancelled_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-          .eq('id', order.id)
+        if (heldFlow) {
+          await cancelHeldOrderBeforePayment(admin, order.id, 'TrustCoin reservation failed')
+        } else {
+          await admin
+            .from('orders')
+            .update({ status: 'cancelled', cancelled_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+            .eq('id', order.id)
+        }
 
         if ((reserveError.message ?? '').includes('insufficient_funds')) {
           return NextResponse.json({ error: 'You do not have enough TrustCoin for that discount.', code: 'insufficient_funds' }, { status: 402 })
@@ -224,10 +263,14 @@ export async function POST(req: NextRequest) {
           p_reason: 'Stripe is not configured',
         })
       }
-      await admin
-        .from('orders')
-        .update({ status: 'cancelled', cancelled_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-        .eq('id', order.id)
+      if (heldFlow) {
+        await cancelHeldOrderBeforePayment(admin, order.id, 'Stripe Checkout session creation failed')
+      } else {
+        await admin
+          .from('orders')
+          .update({ status: 'cancelled', cancelled_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+          .eq('id', order.id)
+      }
       return NextResponse.json({ error: 'Payments not configured' }, { status: 503 })
     }
 
@@ -249,9 +292,9 @@ export async function POST(req: NextRequest) {
           quantity: 1,
         }],
         payment_intent_data: {
-          // Escrow: hold funds until release_payment captures + transfers.
-          capture_method: 'manual',
-          application_fee_amount: feePence,
+          capture_method: heldFlow ? 'automatic' : 'manual',
+          ...(!heldFlow ? { application_fee_amount: feePence } : {}),
+          ...(heldFlow ? { transfer_group: order.id } : {}),
           metadata: {
             order_id: order.id,
             order_type: 'service',
@@ -261,12 +304,14 @@ export async function POST(req: NextRequest) {
             fee_pence: String(feePence),
             payout_pence: String(payoutPence),
             trust_discount_tokens: String(requestedTrustTokens),
+            ...(heldFlow ? { flow: 'held_payout' } : {}),
           },
         },
         metadata: {
           order_id: order.id,
           order_type: 'service',
           trust_discount_tokens: String(requestedTrustTokens),
+          ...(heldFlow ? { flow: 'held_payout' } : {}),
         },
         success_url: `${baseUrl}/orders/${order.id}/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${baseUrl}/services/${service.id}`,

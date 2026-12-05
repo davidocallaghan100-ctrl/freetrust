@@ -20,6 +20,11 @@ const SUMMARY_FIELDS = [
   'currency',
   'payment_gateway',
   'delivery_type',
+  'fulfilment_type',
+  'delivered_at',
+  'review_deadline_at',
+  'review_extended',
+  'released_at',
   'notes',
   'created_at',
   'updated_at',
@@ -35,6 +40,8 @@ const DETAIL_FIELDS = [
   'dispute_reason',
   'escrow_released_at',
   'status_history',
+  'custom_order_accepted_at',
+  'custom_order_terms_snapshot',
 ] as const
 
 function pickFields(order: OrderRecord, fields: readonly string[]) {

@@ -12,6 +12,7 @@ import { capturePayPalAuthorization, sendPayPalPayout, voidPayPalAuthorization }
 import { serializeBasketItem, serializeBasketOrderForViewer } from '@/lib/orders/basket'
 import { orderAmountCents, sellerFeeCents as calculateSellerFeeCents, sellerPayoutCents as calculateSellerPayoutCents } from '@/lib/orders/amounts'
 import { serializeOrderDetail } from '@/lib/orders/serialization'
+import { computeReviewDeadline, isHeldPayoutFlowEnabled, releaseHeldOrder, writeSettlementAudit } from '@/lib/settlement/held-payout'
 
 // Stripe client — optional at module load so the route can still
 // return clean errors (not crash) on environments without a key.
@@ -95,6 +96,10 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
       return NextResponse.json({
         order: {
           ...visibleOrder,
+          delivered_at: order.delivered_at ?? null,
+          review_deadline_at: order.review_deadline_at ?? null,
+          review_extended: order.review_extended ?? false,
+          released_at: order.released_at ?? null,
           items: visibleItems,
           amount_pence: sellerBasketView ? itemSubtotal + buyerFee : Number(order.payment_amount_cents ?? order.amount ?? 0),
           item_subtotal_pence: itemSubtotal,
@@ -132,6 +137,10 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
     return NextResponse.json({
       order: {
         ...serializeOrderDetail(order),
+        delivered_at: order.delivered_at ?? null,
+        review_deadline_at: order.review_deadline_at ?? null,
+        review_extended: order.review_extended ?? false,
+        released_at: order.released_at ?? null,
         item_type: itemType,
         item_title: order.title ?? 'Marketplace order',
         amount_pence: amountCents,
@@ -199,6 +208,9 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
     }
     const { action, delivery_notes, dispute_reason } = body
 
+    const heldOrder = Boolean(order.fulfilment_type)
+      || ['awaiting_payment', 'paid_held', 'release_pending', 'released', 'refund_pending', 'chargeback_open', 'payout_failed', 'payment_failed'].includes(order.status)
+
     // Product-basket payment and seller payout are handled per item during
     // checkout, regardless of processor. Never run parent escrow actions on
     // an already-settled basket or mark its multi-seller parent disputed.
@@ -216,21 +228,43 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
     if (user.id === order.seller_id && action === 'mark_delivered') {
       // Allow delivering from 'paid' OR 'in_progress' so both the
       // legacy (pre-escrow) and new flows work.
-      if (order.status !== 'paid' && order.status !== 'in_progress') {
+      if (heldOrder ? order.status !== 'paid_held' : order.status !== 'paid' && order.status !== 'in_progress') {
         return NextResponse.json({ error: 'Can only mark paid/in-progress orders as delivered' }, { status: 400 })
       }
 
-      const { error: updateError } = await admin
+      const deliveredAt = new Date()
+      const fulfilmentType = order.fulfilment_type ?? (order.type === 'service' ? 'service' : 'shipped')
+      const reviewDeadline = heldOrder ? computeReviewDeadline(deliveredAt, fulfilmentType) : null
+      const updatePayload: Record<string, unknown> = {
+        status: 'delivered',
+        delivery_notes: delivery_notes || null,
+        updated_at: deliveredAt.toISOString(),
+      }
+      if (heldOrder) Object.assign(updatePayload, {
+        delivered_at: deliveredAt.toISOString(),
+        review_deadline_at: reviewDeadline?.toISOString(),
+        fulfilment_type: fulfilmentType,
+      })
+      const { data: deliveredOrder, error: updateError } = await admin
         .from('orders')
-        .update({
-          status:         'delivered',
-          delivery_notes: delivery_notes || null,
-          updated_at:     new Date().toISOString(),
-        })
+        .update(updatePayload)
         .eq('id', id)
+        .eq('status', order.status)
+        .select('id')
+        .maybeSingle()
 
       if (updateError) {
         return NextResponse.json({ error: 'Failed to update order' }, { status: 500 })
+      }
+      if (!deliveredOrder) {
+        return NextResponse.json({ error: 'Order state changed before delivery was recorded; refresh and retry' }, { status: 409 })
+      }
+      if (heldOrder) {
+        await writeSettlementAudit(admin, {
+          who: user.id, what: 'seller_marked_order_delivered', orderId: id,
+          beforeState: order.status, afterState: 'delivered',
+          metadata: { fulfilment_type: fulfilmentType, delivered_at: deliveredAt.toISOString() },
+        })
       }
 
       // Append to status_history timeline (non-blocking)
@@ -244,9 +278,9 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
       // On-time = delivered before or on the expected delivery date.
       // If no deadline was set (order pre-dates delivery_days feature),
       // we give the base reward rather than the on-time bonus.
-      const deliveredAt    = new Date()
+      const deliveryRecordedAt = new Date()
       const expectedAt     = order.expected_delivery_at ? new Date(order.expected_delivery_at as string) : null
-      const isOnTime       = expectedAt !== null && deliveredAt <= expectedAt
+      const isOnTime       = expectedAt !== null && deliveryRecordedAt <= expectedAt
       const deliveryEvent  = isOnTime ? 'delivered_on_time' : 'delivered_late'
 
       void awardDeliveryTrust(user.id, deliveryEvent, id)
@@ -270,7 +304,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
         userId: order.buyer_id,
         type:   'order',
         title:  'Order delivered!',
-        body:   `"${order.title}" has been marked as delivered. Please review and release payment.`,
+        body:   heldOrder ? `"${order.title}" has been marked delivered. Review it by ${reviewDeadline?.toISOString() ?? 'the review deadline'}; confirming delivery initiates the seller’s bank payout.` : `"${order.title}" has been marked as delivered. Please review and release payment.`,
         link:   `/orders/${id}`,
       }).catch(e => console.error('[orders/mark_delivered] notification failed:', e))
 
@@ -279,6 +313,17 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
 
     // ── Buyer: release_payment (TRUE ESCROW RELEASE) ───────────────────
     if (user.id === order.buyer_id && action === 'release_payment') {
+      if (heldOrder) {
+        if (order.status !== 'delivered') return NextResponse.json({ error: 'Accept delivery only after the seller marks the order delivered' }, { status: 409 })
+        if (!stripe || !isHeldPayoutFlowEnabled(order.seller_id, Number(order.amount))) return NextResponse.json({ error: 'Delayed payout actions are available only for the configured held-payout pilot.' }, { status: 503 })
+        try {
+          const result = await releaseHeldOrder({ stripe, db: admin, orderId: id, actor: 'buyer', reason: 'Buyer accepted delivery' })
+          return NextResponse.json({ success: true, status: result.status, payout_ids: result.payoutIds })
+        } catch (error) {
+          console.error(`[orders/${id}] held payout release failed:`, error)
+          return NextResponse.json({ error: error instanceof Error ? error.message : 'Could not initiate the seller payout' }, { status: 502 })
+        }
+      }
       // Must be in 'delivered' (seller submitted the work) OR 'paid'
       // (buyer wants to release early — some product flows do this).
       if (order.status !== 'delivered' && order.status !== 'paid') {
@@ -760,6 +805,22 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
       })
     }
 
+    if (user.id === order.buyer_id && action === 'extend_review') {
+      if (!heldOrder || order.status !== 'delivered' || !order.review_deadline_at) {
+        return NextResponse.json({ error: 'Review extension is available only while a delayed-payout order is delivered and under review' }, { status: 409 })
+      }
+      if (order.review_extended) return NextResponse.json({ error: 'The one-time review extension has already been used' }, { status: 409 })
+      const extendedDeadline = new Date(new Date(order.review_deadline_at).getTime() + 3 * 24 * 60 * 60 * 1000)
+      const { data: updated, error: extendError } = await admin.from('orders').update({
+        review_deadline_at: extendedDeadline.toISOString(), review_extended: true, updated_at: new Date().toISOString(),
+      }).eq('id', id).eq('buyer_id', user.id).eq('status', 'delivered').eq('review_extended', false)
+        .select('id, review_deadline_at, review_extended').maybeSingle()
+      if (extendError) return NextResponse.json({ error: 'Could not extend the review deadline' }, { status: 500 })
+      if (!updated) return NextResponse.json({ error: 'Review state changed; refresh and retry' }, { status: 409 })
+      await admin.rpc('append_order_status_history', { p_order_id: id, p_status: 'delivered', p_actor_id: user.id })
+      return NextResponse.json({ success: true, ...updated })
+    }
+
     // ── Buyer: cancel_order (cancel the uncaptured PaymentIntent) ─────
     if (user.id === order.buyer_id && action === 'cancel_order') {
       // Only allowed while funds are still on hold — once captured,
@@ -914,7 +975,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
 
     // ── Buyer: raise_dispute ───────────────────────────────────────────
     if (user.id === order.buyer_id && action === 'raise_dispute') {
-      if (order.status !== 'delivered' && order.status !== 'in_progress' && order.status !== 'paid') {
+      if (!(heldOrder && ['paid_held', 'delivered'].includes(order.status)) && order.status !== 'delivered' && order.status !== 'in_progress' && order.status !== 'paid') {
         return NextResponse.json({ error: 'Can only dispute active orders' }, { status: 400 })
       }
       if (typeof dispute_reason !== 'string' || !dispute_reason.trim()) {
@@ -952,7 +1013,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
         return NextResponse.json({ error: 'Could not create the dispute record' }, { status: 500 })
       }
 
-      const { error: updateError } = await admin
+      const { data: updatedOrder, error: updateError } = await admin
         .from('orders')
         .update({
           status:         'disputed',
@@ -960,10 +1021,19 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
           updated_at:     new Date().toISOString(),
         })
         .eq('id', id)
+        .eq('status', order.status)
+        .select('id')
+        .maybeSingle()
 
-      if (updateError) {
+      if (updateError || !updatedOrder) {
         await admin.from('disputes').delete().eq('id', dispute.id)
-        return NextResponse.json({ error: 'Failed to raise dispute' }, { status: 500 })
+        return NextResponse.json({ error: updateError?.message ?? 'Order state changed; refresh and retry' }, { status: updateError ? 500 : 409 })
+      }
+      if (heldOrder) {
+        await writeSettlementAudit(admin, {
+          who: user.id, what: 'buyer_raised_order_dispute', orderId: id,
+          beforeState: order.status, afterState: 'disputed', metadata: { dispute_id: dispute.id, reason },
+        })
       }
 
       // Append to status_history timeline (non-blocking)

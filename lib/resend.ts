@@ -387,6 +387,106 @@ export async function sendOrderDisputedEmail(to: string, name: string, orderTitl
   return getResend().emails.send({ from: FROM, to, subject: `Dispute raised: ${orderTitle}`, html })
 }
 
+export function resolveSettlementAlertRecipient(value: string | undefined): string {
+  const recipient = value?.trim()
+  if (!recipient || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(recipient)) {
+    throw new Error('FREETRUST_SETTLEMENT_ALERT_EMAIL must contain a valid settlement alert recipient')
+  }
+  return recipient
+}
+
+function settlementAlertRecipient(): string {
+  return resolveSettlementAlertRecipient(process.env.FREETRUST_SETTLEMENT_ALERT_EMAIL)
+}
+
+export async function sendStripeDisputeAdminAlert(input: {
+  disputeId: string
+  orderId: string
+  orderTitle: string
+  status: string
+  amountCents: number
+  currency: string
+  reason: string | null
+}) {
+  const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[character] ?? character)
+  const safeTitle = escapeHtml(input.orderTitle)
+  const safeDisputeId = escapeHtml(input.disputeId)
+  const safeStatus = escapeHtml(input.status)
+  const safeReason = escapeHtml(input.reason ?? 'Not provided')
+  const safeCurrency = /^[A-Z]{3}$/i.test(input.currency) ? input.currency.toUpperCase() : 'EUR'
+  let amount = `${safeCurrency} ${(input.amountCents / 100).toFixed(2)}`
+  try {
+    amount = new Intl.NumberFormat('en-IE', { style: 'currency', currency: safeCurrency }).format(input.amountCents / 100)
+  } catch { /* retain the safe three-letter currency fallback */ }
+  const html = wrap('Stripe dispute needs review', `
+    ${h1('Stripe charge dispute requires review')}
+    ${p('A held-payout marketplace charge has a Stripe dispute update. Funds remain locked until an administrator reconciles the outcome.')}
+    <div style="background:rgba(248,113,113,0.07);border:1px solid rgba(248,113,113,0.2);border-radius:10px;padding:16px;margin:0 0 16px;">
+      <div style="font-size:16px;font-weight:700;color:#f1f5f9;margin-bottom:8px;">${safeTitle}</div>
+      <div style="font-size:13px;color:#94a3b8;line-height:1.8;">
+        <strong style="color:#f87171;">Status:</strong> ${safeStatus}<br />
+        <strong style="color:#f87171;">Amount:</strong> ${escapeHtml(amount)}<br />
+        <strong style="color:#f87171;">Reason:</strong> ${safeReason}<br />
+        <strong style="color:#f87171;">Dispute:</strong> ${safeDisputeId}
+      </div>
+    </div>
+    <div style="text-align:center;">${btn('Review settlement', `${BASE_URL}/admin/settlements`)}</div>
+  `)
+  return getResend().emails.send({
+    from: FROM,
+    to: settlementAlertRecipient(),
+    subject: `FreeTrust Stripe dispute ${safeStatus}: ${safeDisputeId}`,
+    html,
+  })
+}
+
+export async function sendUnallocatedHeldRefundAdminAlert(input: {
+  refundId: string
+  chargeId: string
+  orderId: string
+  orderTitle: string
+  amountCents: number
+  currency: string
+  createdAt: string
+}) {
+  const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[character] ?? character)
+  const safeCurrency = /^[A-Z]{3}$/i.test(input.currency) ? input.currency.toUpperCase() : 'EUR'
+  const safeTitle = escapeHtml(input.orderTitle)
+  const safeRefundId = escapeHtml(input.refundId)
+  const safeChargeId = escapeHtml(input.chargeId)
+  let amount = `${safeCurrency} ${(input.amountCents / 100).toFixed(2)}`
+  try {
+    amount = new Intl.NumberFormat('en-IE', { style: 'currency', currency: safeCurrency })
+      .format(input.amountCents / 100)
+  } catch { /* retain the safe three-letter currency fallback */ }
+  const html = wrap('External Stripe refund needs review', `
+    ${h1('External Stripe refund quarantined')}
+    ${p('A successful Stripe refund has no matching FreeTrust refund request. The order is quarantined and payout/release actions are blocked until an administrator allocates the refund.')}
+    <div style="background:rgba(248,113,113,0.07);border:1px solid rgba(248,113,113,0.2);border-radius:10px;padding:16px;margin:0 0 16px;">
+      <div style="font-size:16px;font-weight:700;color:#f1f5f9;margin-bottom:8px;">${safeTitle}</div>
+      <div style="font-size:13px;color:#94a3b8;line-height:1.8;">
+        <strong style="color:#f87171;">Refund amount:</strong> ${escapeHtml(amount)}<br />
+        <strong style="color:#f87171;">Stripe refund:</strong> ${safeRefundId}<br />
+        <strong style="color:#f87171;">Charge:</strong> ${safeChargeId}<br />
+        <strong style="color:#f87171;">Observed:</strong> ${escapeHtml(input.createdAt)}
+      </div>
+    </div>
+    <div style="text-align:center;">${btn('Review settlement', `${BASE_URL}/admin/settlements`)}</div>
+  `)
+  const result = await getResend().emails.send({
+    from: FROM,
+    to: settlementAlertRecipient(),
+    subject: `FreeTrust external Stripe refund quarantined: ${safeRefundId}`,
+    html,
+  })
+  if (result.error) throw result.error
+  return result
+}
+
 // ─── Jobs ──────────────────────────────────────────────────────────────────────
 
 export async function sendJobApplicationEmail(to: string, name: string, applicantName: string, jobTitle: string, jobId: string) {

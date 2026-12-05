@@ -5,7 +5,7 @@ import type { CSSProperties } from 'react'
 import Link from 'next/link'
 
 type Role = 'buyer' | 'seller'
-type OrderStatus = 'pending' | 'pending_escrow' | 'paid' | 'in_progress' | 'delivered' | 'completed' | 'disputed' | 'refunded' | 'cancelled'
+type OrderStatus = 'pending' | 'pending_escrow' | 'awaiting_payment' | 'payment_failed' | 'paid' | 'paid_held' | 'in_progress' | 'delivered' | 'release_pending' | 'released' | 'refund_pending' | 'chargeback_open' | 'payout_failed' | 'completed' | 'disputed' | 'refunded' | 'cancelled'
 type FulfillmentStatus = 'pending' | 'paid' | 'processing' | 'shipped' | 'delivered' | 'completed' | 'disputed' | null
 
 interface Profile {
@@ -49,6 +49,7 @@ interface BasketOrder {
   amount_pence: number | null
   currency: string
   payment_gateway: string | null
+  fulfilment_type?: 'service' | 'shipped' | null
   created_at: string
   buyer_profile: Profile | null
   items: BasketItem[]
@@ -62,6 +63,7 @@ interface Order {
   type: string
   title: string
   status: OrderStatus
+  fulfilment_type?: 'service' | 'shipped' | null
   amount: number
   amount_pence: number | null
   currency: string
@@ -77,9 +79,17 @@ type Filter = 'all' | 'active' | 'completed' | 'attention'
 const STATUS: Record<string, { label: string; color: string; bg: string }> = {
   pending: { label: 'Pending', color: '#f59e0b', bg: 'rgba(245,158,11,.12)' },
   pending_escrow: { label: 'Payment pending', color: '#f59e0b', bg: 'rgba(245,158,11,.12)' },
+  awaiting_payment: { label: 'Awaiting payment', color: '#f59e0b', bg: 'rgba(245,158,11,.12)' },
+  payment_failed: { label: 'Payment needs attention', color: '#f87171', bg: 'rgba(248,113,113,.12)' },
   paid: { label: 'Paid', color: '#38bdf8', bg: 'rgba(56,189,248,.12)' },
+  paid_held: { label: 'Seller balance funded', color: '#38bdf8', bg: 'rgba(56,189,248,.12)' },
   in_progress: { label: 'In progress', color: '#a78bfa', bg: 'rgba(167,139,250,.12)' },
   delivered: { label: 'Delivered', color: '#818cf8', bg: 'rgba(129,140,248,.12)' },
+  release_pending: { label: 'Bank payout processing', color: '#a78bfa', bg: 'rgba(167,139,250,.12)' },
+  released: { label: 'Paid to seller', color: '#34d399', bg: 'rgba(52,211,153,.12)' },
+  refund_pending: { label: 'Refund processing', color: '#a78bfa', bg: 'rgba(167,139,250,.12)' },
+  chargeback_open: { label: 'Payment dispute open', color: '#f87171', bg: 'rgba(248,113,113,.12)' },
+  payout_failed: { label: 'Payout needs review', color: '#f87171', bg: 'rgba(248,113,113,.12)' },
   completed: { label: 'Completed', color: '#34d399', bg: 'rgba(52,211,153,.12)' },
   disputed: { label: 'Disputed', color: '#f87171', bg: 'rgba(248,113,113,.12)' },
   refunded: { label: 'Refunded', color: '#94a3b8', bg: 'rgba(148,163,184,.12)' },
@@ -134,13 +144,16 @@ function OrdinaryOrderCard({ order, role, onError, onUpdated }: {
   const isBuyer = role === 'buyer'
   const person = isBuyer ? order.seller_profile : order.buyer_profile
   const title = order.listing?.title || order.title || (isBuyer ? 'Purchase' : 'Sale')
-  const escrow = order.type !== 'product_basket' && ['pending_escrow', 'paid', 'in_progress', 'delivered'].includes(order.status)
+  const heldFlow = Boolean(order.fulfilment_type)
+  const escrow = !heldFlow && order.type !== 'product_basket' && ['pending_escrow', 'paid', 'in_progress', 'delivered'].includes(order.status)
   const canRelease = isBuyer && order.status === 'delivered'
   const canReview = isBuyer && order.status === 'completed' && !!order.listing_id
   const href = reviewHref(order.type, order.listing_id)
 
   const release = async () => {
-    if (!confirm('Confirm the completed delivery and release the payment from escrow?')) return
+    if (!confirm(heldFlow
+      ? 'Confirm the completed delivery and initiate the seller’s bank payout?'
+      : 'Confirm the completed delivery and release the payment to the seller?')) return
     setWorking(true)
     try {
       const response = await fetch(`/api/orders/${order.id}`, {
@@ -181,9 +194,25 @@ function OrdinaryOrderCard({ order, role, onError, onUpdated }: {
             <span>{order.status === 'pending_escrow' ? 'Payment is being confirmed.' : 'Payment is held in secure escrow until you confirm delivery.'}</span>
           </div>
         )}
+        {heldFlow && ['awaiting_payment', 'payment_failed', 'paid_held', 'delivered', 'release_pending', 'released', 'refund_pending', 'chargeback_open', 'payout_failed'].includes(order.status) && (
+          <div style={noticeStyle}>
+            <span aria-hidden="true">{['payment_failed', 'chargeback_open', 'payout_failed'].includes(order.status) ? '⚠️' : '🏦'}</span>
+            <span>{({
+              awaiting_payment: 'Waiting for Stripe to confirm payment.',
+              payment_failed: 'Payment was not confirmed. Contact support if you believe you were charged.',
+              paid_held: 'The seller balance is funded. The seller is working on your order; the bank payout waits for delivery review.',
+              delivered: 'Review the delivery. Confirm it to initiate the seller’s bank payout, or report a problem.',
+              release_pending: 'The seller’s bank payout is processing.',
+              released: 'The seller’s bank payout is confirmed.',
+              refund_pending: 'The refund is being processed; the final status will update after provider confirmation.',
+              chargeback_open: 'A payment dispute is open. Settlement actions are paused while it is reviewed.',
+              payout_failed: 'The payout needs reconciliation before another attempt.',
+            } as Record<string, string>)[order.status]}</span>
+          </div>
+        )}
         {order.notes && <p style={{ ...mutedText, margin: '12px 0 0', overflowWrap: 'anywhere' }}>{order.notes}</p>}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
-          {canRelease && <button type="button" onClick={release} disabled={working} style={primaryButton}>{working ? 'Releasing…' : 'Confirm delivery & release'}</button>}
+          {canRelease && <button type="button" onClick={release} disabled={working} style={primaryButton}>{working ? 'Processing…' : heldFlow ? 'Confirm delivery & initiate payout' : 'Confirm delivery & release'}</button>}
           {canReview && href && <Link href={href} style={secondaryButton}>★ Review this order</Link>}
           <Link href={`/orders/${order.id}`} style={{ ...secondaryButton, marginLeft: canRelease || canReview ? 0 : 'auto' }}>Order details</Link>
         </div>
@@ -214,7 +243,8 @@ function BasketItemCard({ item, order, role, onError, onUpdated }: {
   const isBuyer = role === 'buyer'
   const other = isBuyer ? item.seller_profile : item.buyer_profile
   const payoutRecorded = hasRecordedPayout(item)
-  const current = item.delivery_status ?? (order.status === 'paid' ? 'paid' : 'pending')
+  const heldFlow = Boolean(order.fulfilment_type)
+  const current = item.delivery_status ?? (['paid', 'paid_held', 'release_pending'].includes(order.status) ? 'paid' : 'pending')
   const isPhysical = item.listing?.product_type === 'physical'
   const completed = item.delivery_status === 'completed'
   const reviewLink = isBuyer && completed ? reviewHref('product', item.listing_id) : null
@@ -270,7 +300,7 @@ function BasketItemCard({ item, order, role, onError, onUpdated }: {
   }
 
   const sellerAction = (next: 'processing' | 'shipped' | 'delivered', label: string) => (
-    <button type="button" disabled={working || !payoutRecorded || order.status !== 'paid'} onClick={() => update('update_fulfillment', next)} style={primaryButton}>
+    <button type="button" disabled={working || !payoutRecorded || !(heldFlow ? ['paid_held', 'release_pending'].includes(order.status) : order.status === 'paid')} onClick={() => update('update_fulfillment', next)} style={primaryButton}>
       {working ? 'Saving…' : label}
     </button>
   )
@@ -291,10 +321,10 @@ function BasketItemCard({ item, order, role, onError, onUpdated }: {
         <strong style={{ marginLeft: 'auto' }}>{money(isBuyer ? item.subtotal_cents : item.seller_payout_cents, order.currency)}</strong>
       </div>
 
-      {order.status !== 'paid' && (
+      {!(heldFlow ? ['paid_held', 'release_pending'].includes(order.status) : order.status === 'paid') && (
         <div style={noticeStyle}><span>⏳</span><span>Payment has not finished. Fulfillment actions are locked.</span></div>
       )}
-      {order.status === 'paid' && !payoutRecorded && (
+      {['paid', 'paid_held', 'release_pending'].includes(order.status) && !payoutRecorded && (
         <div style={{ ...noticeStyle, borderColor: 'rgba(248,113,113,.25)', background: 'rgba(248,113,113,.07)' }}>
           <span>⚠️</span>
           <span>
@@ -315,7 +345,7 @@ function BasketItemCard({ item, order, role, onError, onUpdated }: {
       {item.tracking_number && <div style={{ ...mutedText, marginTop: 10 }}>Tracking{item.tracking_carrier ? ` · ${item.tracking_carrier}` : ''}: {item.tracking_url ? <a href={item.tracking_url} target="_blank" rel="noreferrer" style={{ color: 'var(--ft-accent)' }}>{item.tracking_number || 'View tracking'}</a> : item.tracking_number}</div>}
       {item.delivery_notes && <div style={{ ...mutedText, marginTop: 8 }}>{item.delivery_notes}</div>}
 
-      {!isBuyer && !completed && order.status === 'paid' && payoutRecorded && (
+      {!isBuyer && !completed && (heldFlow ? ['paid_held', 'release_pending'].includes(order.status) : order.status === 'paid') && payoutRecorded && (
         <div style={{ marginTop: 12 }}>
           {isPhysical && current !== 'delivered' && current !== 'shipped' && (
             <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', marginBottom: 9 }}>
@@ -339,7 +369,7 @@ function BasketItemCard({ item, order, role, onError, onUpdated }: {
         </div>
       )}
       {isBuyer && completed && (
-        <div style={{ marginTop: 12, color: '#34d399', fontSize: 13, fontWeight: 700 }}>✓ Receipt confirmed · seller payout was already sent</div>
+        <div style={{ marginTop: 12, color: '#34d399', fontSize: 13, fontWeight: 700 }}>{heldFlow ? '✓ Receipt confirmed · seller bank payout is processing' : '✓ Receipt confirmed · seller payout was already sent'}</div>
       )}
       {reviewLink && <Link href={reviewLink} style={{ ...secondaryButton, display: 'inline-flex', marginTop: 11 }}>★ Review this product</Link>}
     </div>
@@ -355,6 +385,7 @@ function BasketOrderCard({ order, role, onError, onUpdated }: {
   const itemsTotal = order.items.reduce((sum, item) => sum + (role === 'buyer' ? item.subtotal_cents : item.seller_payout_cents), 0)
   const headlineTotal = role === 'buyer' ? order.amount : itemsTotal
   const fullyCompleted = order.items.length > 0 && order.items.every(item => item.delivery_status === 'completed')
+  const heldFlow = Boolean(order.fulfilment_type)
   return (
     <article style={cardStyle}>
       <div style={{ ...topLine, background: 'linear-gradient(90deg,#39d9ac,#38bdf8)' }} />
@@ -364,12 +395,12 @@ function BasketOrderCard({ order, role, onError, onUpdated }: {
             <div style={{ color: 'var(--ft-text-tertiary)', fontSize: 11, fontWeight: 750, letterSpacing: '.08em', textTransform: 'uppercase' }}>Product basket · {order.items.length} {order.items.length === 1 ? 'item' : 'items'}</div>
             <div style={{ fontSize: 19, fontWeight: 800, marginTop: 4 }}>{money(headlineTotal, order.currency)}</div>
           </div>
-          <Badge value={fullyCompleted ? 'completed' : order.status} />
+           <Badge value={fullyCompleted && !heldFlow ? 'completed' : order.status} />
         </div>
         <div style={{ ...mutedText, margin: '6px 0 13px' }}>
           {role === 'buyer'
-            ? <>Items {money(itemsTotal, order.currency)} · buyer fee {money(Math.max(0, order.amount - itemsTotal), order.currency)} · placed {dateLabel(order.created_at)} · no escrow</>
-            : <>{order.status === 'paid' ? 'Payouts are tracked per item; PayPal fulfillment unlocks after provider-confirmed success. No escrow.' : 'Payouts are submitted per seller item after payment; fulfillment waits for provider confirmation. No escrow.'} · placed {dateLabel(order.created_at)}</>}
+            ? <>{order.fulfilment_type ? 'Seller balances are funded after checkout; confirm each item to initiate its bank payout.' : `Items ${money(itemsTotal, order.currency)} · buyer fee ${money(Math.max(0, order.amount - itemsTotal), order.currency)} · no escrow.`} · placed {dateLabel(order.created_at)}</>
+            : <>{order.fulfilment_type ? 'Seller balances are funded after checkout; bank payouts follow buyer confirmation or the review deadline.' : order.status === 'paid' ? 'Payouts are tracked per item; PayPal fulfillment unlocks after provider-confirmed success. No escrow.' : 'Payouts are submitted per seller item after payment; fulfillment waits for provider confirmation. No escrow.'} · placed {dateLabel(order.created_at)}</>}
         </div>
         <div style={{ display: 'grid', gap: 9 }}>
           {order.items.map(item => <BasketItemCard key={item.id} item={item} order={order} role={role} onError={onError} onUpdated={onUpdated} />)}
@@ -431,22 +462,30 @@ export default function OrdersPage() {
   const baskets = tab === 'buyer' ? buyingBaskets : sellingBaskets
   const filteredOrders = useMemo(() => orders.filter(order => {
     if (filter === 'all') return true
-    if (filter === 'active') return ['pending', 'pending_escrow', 'paid', 'in_progress', 'delivered'].includes(order.status)
-    if (filter === 'completed') return order.status === 'completed'
-    return ['disputed', 'refunded'].includes(order.status)
+    if (filter === 'active') return ['pending', 'pending_escrow', 'awaiting_payment', 'payment_failed', 'paid', 'paid_held', 'in_progress', 'delivered', 'release_pending', 'payout_failed'].includes(order.status)
+    if (filter === 'completed') return ['completed', 'released', 'refunded', 'cancelled'].includes(order.status)
+    return ['disputed', 'chargeback_open', 'refund_pending', 'payout_failed', 'payment_failed'].includes(order.status)
   }), [filter, orders])
   const filteredBaskets = useMemo(() => baskets.filter(order => {
     if (filter === 'all') return true
-    if (filter === 'active') return !order.items.every(item => ['completed', 'disputed'].includes(item.delivery_status ?? ''))
-    if (filter === 'completed') return order.items.some(item => item.delivery_status === 'completed')
-    return order.status === 'disputed' || order.items.some(item => item.delivery_status === 'disputed')
+    if (filter === 'active') return order.fulfilment_type
+      ? ['awaiting_payment', 'payment_failed', 'paid_held', 'delivered', 'release_pending', 'payout_failed'].includes(order.status)
+      : !order.items.every(item => ['completed', 'disputed'].includes(item.delivery_status ?? ''))
+    if (filter === 'completed') return order.fulfilment_type
+      ? order.status === 'released'
+      : order.items.some(item => item.delivery_status === 'completed')
+    return ['disputed', 'chargeback_open', 'refund_pending', 'payout_failed', 'payment_failed'].includes(order.status)
+      || order.items.some(item => item.delivery_status === 'disputed')
   }), [baskets, filter])
 
-  const activeCount = orders.filter(order => ['pending', 'pending_escrow', 'paid', 'in_progress', 'delivered'].includes(order.status)).length
-    + baskets.reduce((count, order) => count + order.items.filter(item => !['completed', 'disputed'].includes(item.delivery_status ?? '')).length, 0)
-  const completedCount = orders.filter(order => order.status === 'completed').length
-    + baskets.reduce((count, order) => count + order.items.filter(item => item.delivery_status === 'completed').length, 0)
-  const heldInEscrow = orders.filter(order => ['pending_escrow', 'paid', 'in_progress', 'delivered'].includes(order.status)).reduce((sum, order) => sum + (order.amount_pence ?? 0), 0)
+  const activeCount = orders.filter(order => ['pending', 'pending_escrow', 'awaiting_payment', 'payment_failed', 'paid', 'paid_held', 'in_progress', 'delivered', 'release_pending', 'payout_failed'].includes(order.status)).length
+    + baskets.reduce((count, order) => count + (order.fulfilment_type
+      ? (['awaiting_payment', 'payment_failed', 'paid_held', 'delivered', 'release_pending', 'payout_failed'].includes(order.status) ? order.items.length : 0)
+      : order.items.filter(item => !['completed', 'disputed'].includes(item.delivery_status ?? '')).length), 0)
+  const completedCount = orders.filter(order => ['completed', 'released', 'refunded'].includes(order.status)).length
+    + baskets.reduce((count, order) => count + (order.fulfilment_type
+      ? (order.status === 'released' ? order.items.length : 0)
+      : order.items.filter(item => item.delivery_status === 'completed').length), 0)
   const totalCount = orders.length + baskets.reduce((sum, order) => sum + order.items.length, 0)
 
   const showError = (message: string) => {
@@ -461,7 +500,7 @@ export default function OrdersPage() {
         <header style={{ marginBottom: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--ft-accent)', fontSize: 11, fontWeight: 800, letterSpacing: '.12em', textTransform: 'uppercase' }}><span aria-hidden="true">◈</span> Marketplace activity</div>
           <h1 style={{ fontSize: 'clamp(27px,6vw,34px)', letterSpacing: '-.04em', margin: '7px 0 5px', fontWeight: 850 }}>My orders</h1>
-          <p style={{ margin: 0, color: 'var(--ft-text-tertiary)', fontSize: 14, lineHeight: 1.5 }}>Purchases, sales, delivery updates and secure escrow — together.</p>
+          <p style={{ margin: 0, color: 'var(--ft-text-tertiary)', fontSize: 14, lineHeight: 1.5 }}>Purchases, sales, delivery updates and payout status — together.</p>
         </header>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9, marginBottom: 18 }}>
@@ -479,7 +518,7 @@ export default function OrdersPage() {
           {[
             { label: 'Active items', value: activeCount, accent: 'var(--ft-accent)' },
             { label: 'Completed', value: completedCount, accent: '#34d399' },
-            { label: 'In escrow', value: money(heldInEscrow, orders[0]?.currency ?? 'EUR'), accent: '#a78bfa' },
+            { label: 'Payout in progress', value: orders.filter(order => ['delivered', 'release_pending', 'payout_failed'].includes(order.status)).length, accent: '#a78bfa' },
           ].map(stat => <div key={stat.label} style={{ minWidth: 0, padding: '11px 6px', textAlign: 'center', borderRadius: 11, background: 'var(--ft-surface)', border: '1px solid var(--ft-border-strong)' }}>
             <div style={{ color: 'var(--ft-text-tertiary)', textTransform: 'uppercase', letterSpacing: '.07em', fontSize: 9, fontWeight: 800 }}>{stat.label}</div>
             <div style={{ color: stat.accent, marginTop: 4, fontSize: typeof stat.value === 'string' ? 13 : 20, fontWeight: 850, overflowWrap: 'anywhere' }}>{stat.value}</div>

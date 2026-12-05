@@ -7,6 +7,12 @@ import { sendBasketSellerOrderEmails } from "@/lib/orders/basketSellerEmails";
 import { insertNotification } from "@/lib/notifications/insert";
 import { logActivity } from "@/lib/activity/logActivity";
 import { FREETRUST_AD_FUNDING_TYPE, handleAdFundingCheckoutSession } from "@/lib/ads/stripe-funding";
+import { cancelHeldOrderBeforePayment, createHeldTransfer, isHeldPayoutEventAllowed, isHeldPayoutExtensionEventAllowed, isHeldPayoutFlowEnabled, recordHeldPaymentAwaitingPayoutSetup, verifyManualPayoutSchedule, writeSettlementAudit } from '@/lib/settlement/held-payout'
+import { claimStripeEvent, completeStripeEvent } from '@/lib/settlement/stripe-events'
+import { getHeldSettlementPilotIdentitiesForCharge, handleHeldStripeDisputeEvent } from '@/lib/settlement/stripe-disputes'
+import { confirmHeldRefundsFromChargeEvent, confirmHeldRefundsFromRefundEvent } from '@/lib/settlement/external-refunds'
+import { handleStripeAccountUpdated } from '@/lib/stripe/account-updated'
+import { customOrderAmountCents, customOrderTermsMatch, type CustomOrderTermsSnapshot } from '@/lib/orders/custom-order-acceptance'
 
 const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2024-04-10" })
@@ -36,6 +42,94 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    const heldPaymentEvent = ['payment_intent.succeeded', 'payment_intent.payment_failed'].includes(event.type)
+      && (event.data.object as Stripe.PaymentIntent).metadata?.flow === 'held_payout'
+    const heldCheckoutEvent = ['checkout.session.completed', 'checkout.session.expired'].includes(event.type)
+      && (event.data.object as Stripe.Checkout.Session).metadata?.flow === 'held_payout'
+    const heldTransferEvent = event.type === 'transfer.created'
+      && (event.data.object as Stripe.Transfer).metadata?.flow === 'held_payout'
+    const disputeEvent = ['charge.dispute.created', 'charge.dispute.updated', 'charge.dispute.closed'].includes(event.type)
+    const refundEvent = event.type === 'charge.refunded' || event.type === 'refund.updated'
+    let heldChargeEvent = false
+    let heldEventIdentities: Array<{ sellerId: string | null; amountCents?: number }> = []
+    let heldExtensionOrder: HeldPayoutExtensionOrderContext | null = null
+
+    if (heldPaymentEvent || heldCheckoutEvent || heldTransferEvent) {
+      const object = event.data.object as Stripe.PaymentIntent | Stripe.Checkout.Session | Stripe.Transfer
+      const orderId = 'metadata' in object ? object.metadata?.order_id : undefined
+      const metadataSellerId = 'metadata' in object && 'seller_id' in (object.metadata ?? {})
+        ? (object.metadata as Record<string, string>).seller_id
+        : undefined
+      const metadataBuyerId = 'metadata' in object && 'buyer_id' in (object.metadata ?? {})
+        ? (object.metadata as Record<string, string>).buyer_id
+        : undefined
+      const db = createAdminClient()
+      heldExtensionOrder = await resolveHeldPayoutExtensionOrderContext(db, orderId)
+      if (heldExtensionOrder) {
+        const metadataType = object.metadata?.type
+        if (metadataType && metadataType !== heldExtensionOrder.orderType) {
+          return NextResponse.json({ error: 'Held-payout webhook type does not match the persisted order' }, { status: 503 })
+        }
+        if (metadataSellerId && !heldExtensionOrder.sellerIds.includes(metadataSellerId)) {
+          return NextResponse.json({ error: 'Held-payout webhook seller does not match the persisted order' }, { status: 503 })
+        }
+        if (metadataBuyerId && heldExtensionOrder.buyerId !== metadataBuyerId) {
+          return NextResponse.json({ error: 'Held-payout webhook buyer does not match the persisted order' }, { status: 503 })
+        }
+        const eventCurrency = 'currency' in object ? object.currency : null
+        if (eventCurrency && eventCurrency.toLowerCase() !== heldExtensionOrder.currency) {
+          return NextResponse.json({ error: 'Held-payout webhook currency does not match the persisted order' }, { status: 503 })
+        }
+        if (heldPaymentEvent && (event.data.object as Stripe.PaymentIntent).amount !== heldExtensionOrder.totalAmountCents) {
+          return NextResponse.json({ error: 'Held-payout webhook amount does not match the persisted order' }, { status: 503 })
+        }
+      } else {
+        heldEventIdentities = await resolveHeldOrderPilotIdentity(db, orderId, metadataSellerId)
+        if (heldPaymentEvent) {
+          const paymentIntent = event.data.object as Stripe.PaymentIntent
+          const sellerId = heldEventIdentities[0]?.sellerId ?? null
+          heldEventIdentities = [...heldEventIdentities, { sellerId, amountCents: paymentIntent.amount }]
+        }
+        if (heldTransferEvent) {
+          const transfer = event.data.object as Stripe.Transfer
+          heldEventIdentities = [...heldEventIdentities, {
+            sellerId: heldEventIdentities[0]?.sellerId ?? null,
+            amountCents: transfer.amount,
+          }]
+        }
+      }
+    }
+
+    if (disputeEvent || refundEvent) {
+      const chargeId = disputeEvent
+        ? (() => {
+          const dispute = event.data.object as Stripe.Dispute
+          return typeof dispute.charge === 'string' ? dispute.charge : dispute.charge?.id ?? null
+        })()
+        : event.type === 'refund.updated'
+          ? (() => {
+            const refund = event.data.object as Stripe.Refund
+            return typeof refund.charge === 'string' ? refund.charge : refund.charge?.id ?? null
+          })()
+          : (event.data.object as Stripe.Charge).id
+      if (chargeId) {
+        heldEventIdentities = await getHeldSettlementPilotIdentitiesForCharge(createAdminClient(), chargeId)
+        heldChargeEvent = heldEventIdentities.length > 0
+      }
+    }
+
+    let claimedSettlementEvent = false
+    if (heldPaymentEvent || heldCheckoutEvent || heldTransferEvent || heldChargeEvent) {
+      const allowed = heldExtensionOrder
+        ? isHeldPayoutExtensionEventAllowed(event.livemode, heldExtensionOrder.sellerIds, heldExtensionOrder.totalAmountCents)
+        : isHeldPayoutEventAllowed(event.livemode, heldEventIdentities)
+      if (!allowed) {
+        return NextResponse.json({ error: 'Held-payout webhook event is not authorized for this Stripe mode or seller' }, { status: 503 })
+      }
+      const claim = await claimStripeEvent(event)
+      if (!claim) return NextResponse.json({ received: true, duplicate: true })
+      claimedSettlementEvent = true
+    }
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
@@ -45,43 +139,167 @@ export async function POST(req: NextRequest) {
 
       case "checkout.session.expired": {
         const session = event.data.object as Stripe.Checkout.Session;
-        await handleCheckoutExpired(session);
+        await handleCheckoutExpired(session, event.livemode);
         break;
       }
 
       case "payment_intent.succeeded": {
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
-        await handlePaymentIntentSucceeded(paymentIntent);
+        await handlePaymentIntentSucceeded(paymentIntent, event.livemode);
         break;
       }
 
       case "payment_intent.payment_failed": {
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
-        await handlePaymentIntentFailed(paymentIntent);
+        await handlePaymentIntentFailed(paymentIntent, event.livemode);
         break;
+      }
+
+      case 'charge.dispute.created':
+      case 'charge.dispute.updated':
+      case 'charge.dispute.closed': {
+        if (heldChargeEvent) await handleHeldStripeDisputeEvent(createAdminClient(), stripe, event)
+        break
+      }
+
+      case 'charge.refunded': {
+        if (heldChargeEvent) {
+          await confirmHeldRefundsFromChargeEvent(createAdminClient(), stripe, event, event.data.object as Stripe.Charge)
+        }
+        break
+      }
+
+      case 'refund.updated': {
+        if (heldChargeEvent) await confirmHeldRefundsFromRefundEvent(createAdminClient(), stripe, event)
+        break
       }
 
       case "transfer.created": {
         const transfer = event.data.object as Stripe.Transfer;
-        await handleTransferCreated(transfer);
+        await handleTransferCreated(transfer, event.livemode);
         break;
       }
 
       case "account.updated": {
         const account = event.data.object as Stripe.Account;
-        await handleAccountUpdated(account);
+        await handleStripeAccountUpdated(createAdminClient(), account);
         break;
+      }
+
+      case 'payout.paid':
+      case 'payout.failed': {
+        // Connected-account payout events are handled on the dedicated Connect endpoint.
+        break
       }
 
       default:
         console.log(`[Stripe Webhook] Unhandled event type: ${event.type}`);
     }
+    if (claimedSettlementEvent) await completeStripeEvent(event.id, 'processed')
   } catch (err) {
     console.error(`[Stripe Webhook] Handler error for ${event.type}:`, err);
     return NextResponse.json({ error: "Webhook handler failed" }, { status: 500 });
   }
 
   return NextResponse.json({ received: true });
+}
+
+async function resolveHeldOrderPilotIdentity(
+  db: ReturnType<typeof createAdminClient>,
+  orderId?: string,
+  metadataSellerId?: string,
+) {
+  if (!orderId) return []
+  const { data: order, error } = await db.from('orders')
+    .select('seller_id, amount')
+    .eq('id', orderId)
+    .maybeSingle()
+  if (error) throw error
+  if (!order || (metadataSellerId && metadataSellerId !== order.seller_id)) return []
+  return [{ sellerId: order.seller_id as string | null, amountCents: Number(order.amount) }]
+}
+
+type HeldPayoutExtensionOrderContext = {
+  orderType: 'product_basket' | 'custom'
+  sellerIds: Array<string | null>
+  buyerId: string
+  currency: string
+  totalAmountCents: number
+}
+
+async function resolveHeldPayoutExtensionOrderContext(
+  db: ReturnType<typeof createAdminClient>,
+  orderId?: string,
+): Promise<HeldPayoutExtensionOrderContext | null> {
+  if (!orderId) return null
+  const { data: order, error } = await db.from('orders')
+    .select('type, buyer_id, seller_id, amount, payment_amount_cents, currency, title, notes, custom_order_accepted_at, custom_order_terms_snapshot')
+    .eq('id', orderId)
+    .maybeSingle()
+  if (error) throw error
+  if (!order || !['product_basket', 'custom'].includes(String(order.type))) return null
+
+  if (order.type === 'product_basket') {
+    const { data: lines, error: linesError } = await db.from('order_items')
+      .select('seller_id, subtotal_cents, buyer_fee_cents')
+      .eq('order_id', orderId)
+    if (linesError) throw linesError
+    if (!lines?.length) throw new Error('Held-payout basket has no persisted order lines')
+    const totalAmountCents = Number(order.payment_amount_cents ?? order.amount)
+    const persistedTotal = lines.reduce((sum, line) => {
+      const subtotal = Number(line.subtotal_cents)
+      const buyerFee = Number(line.buyer_fee_cents ?? 0)
+      if (!Number.isSafeInteger(subtotal) || subtotal <= 0 || !Number.isSafeInteger(buyerFee) || buyerFee < 0) {
+        throw new Error('Held-payout basket contains an invalid persisted line amount')
+      }
+      return sum + subtotal + buyerFee
+    }, 0)
+    if (!Number.isSafeInteger(totalAmountCents) || totalAmountCents <= 0
+      || !Number.isSafeInteger(persistedTotal) || persistedTotal !== totalAmountCents
+      || Number(order.amount) !== totalAmountCents) {
+      throw new Error('Held-payout basket total does not match its persisted line snapshots')
+    }
+    return {
+      orderType: 'product_basket',
+      sellerIds: lines.map(line => line.seller_id as string | null),
+      buyerId: String(order.buyer_id),
+      currency: String(order.currency ?? '').toLowerCase(),
+      totalAmountCents,
+    }
+  }
+
+  const totalAmountCents = customOrderAmountCents(order.amount as number | string, order.currency as string | null)
+  const paymentAmountCents = Number(order.payment_amount_cents)
+  if (totalAmountCents === null
+    || !Number.isSafeInteger(totalAmountCents)
+    || totalAmountCents <= 0
+    || !Number.isSafeInteger(paymentAmountCents)
+    || paymentAmountCents !== totalAmountCents
+    || !order.custom_order_accepted_at
+    || !order.custom_order_terms_snapshot
+    || !customOrderTermsMatch(
+      order.custom_order_terms_snapshot as CustomOrderTermsSnapshot,
+      {
+        id: orderId,
+        buyer_id: String(order.buyer_id),
+        seller_id: order.seller_id as string | null,
+        title: String(order.title ?? ''),
+        notes: order.notes as string | null,
+        amount: order.amount as number | string,
+        currency: order.currency as string | null,
+      },
+      totalAmountCents,
+      order.custom_order_accepted_at as string,
+    )) {
+    throw new Error('Held-payout custom order has an invalid persisted total')
+  }
+  return {
+    orderType: 'custom',
+    sellerIds: [order.seller_id as string | null],
+    buyerId: String(order.buyer_id),
+    currency: String(order.currency ?? '').toLowerCase(),
+    totalAmountCents,
+  }
 }
 
 async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
@@ -100,6 +318,10 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     if (!handled) throw new Error('Ad funding Checkout was not consumed');
     return;
   }
+
+  // Held marketplace payments are finalized only by the PaymentIntent event,
+  // keeping the Checkout Session and Charge events from double-processing it.
+  if (session.metadata?.flow === 'held_payout') return
 
   // ── Founder Investment payment confirmed ──────────────────────────────────
   if (type === 'founder_investment') {
@@ -357,7 +579,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   }
 }
 
-async function handleCheckoutExpired(session: Stripe.Checkout.Session) {
+async function handleCheckoutExpired(session: Stripe.Checkout.Session, eventLivemode: boolean) {
   if (session.metadata?.type === FREETRUST_AD_FUNDING_TYPE) {
     const handled = await handleAdFundingCheckoutSession(createAdminClient(), session);
     if (!handled) throw new Error('Expired ad funding Checkout was not consumed');
@@ -368,6 +590,19 @@ async function handleCheckoutExpired(session: Stripe.Checkout.Session) {
   if (!orderId) return
 
   const supabase = createAdminClient()
+  if (session.metadata?.flow === 'held_payout') {
+    const extensionOrder = await resolveHeldPayoutExtensionOrderContext(supabase, orderId)
+    if (extensionOrder) {
+      if (!isHeldPayoutExtensionEventAllowed(eventLivemode, extensionOrder.sellerIds, extensionOrder.totalAmountCents)) {
+        throw new Error('Held-payout extension Checkout expiry is not authorized for this Stripe mode, seller allowlist, or aggregate cap')
+      }
+    } else {
+      const identities = await resolveHeldOrderPilotIdentity(supabase, orderId)
+      if (!isHeldPayoutEventAllowed(eventLivemode, identities)) {
+        throw new Error('Held-payout Checkout expiry is not authorized for this Stripe mode or seller')
+      }
+    }
+  }
   const { error: reverseError } = await supabase.rpc('reverse_service_discount', {
     p_order_id: orderId,
     p_reason: 'Stripe Checkout session expired before payment',
@@ -377,13 +612,15 @@ async function handleCheckoutExpired(session: Stripe.Checkout.Session) {
     throw reverseError
   }
 
-  const { error: orderError } = await supabase
-    .from('orders')
-    .update({ status: 'cancelled', cancelled_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-    .eq('id', orderId)
-    .eq('status', 'pending_escrow')
-
-  if (orderError) throw orderError
+  if (session.metadata?.flow === 'held_payout') {
+    await cancelHeldOrderBeforePayment(supabase, orderId, 'Stripe Checkout session expired', { stripe_session_id: session.id })
+  } else {
+    const { error: orderError } = await supabase.from('orders')
+      .update({ status: 'cancelled', cancelled_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq('id', orderId)
+      .eq('status', 'pending_escrow')
+    if (orderError) throw orderError
+  }
   console.log(`[Stripe Webhook] Expired service checkout reversed: order=${orderId}`)
 }
 
@@ -458,7 +695,7 @@ async function handleFitPlanTopup(session: Stripe.Checkout.Session) {
   console.log(`[Webhook] FitPlan top-up complete: user=${userId} trust=₮${trustAmount}`)
 }
 
-async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent) {
+async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent, eventLivemode: boolean) {
   const meta = paymentIntent.metadata ?? {}
   const piId = paymentIntent.id
   const amountCents = paymentIntent.amount
@@ -466,6 +703,11 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
   const userId = meta.user_id
 
   console.log("[PaymentIntent] succeeded:", { id: piId, amount: amountCents, type, userId })
+
+  if (meta.flow === 'held_payout') {
+    await handleHeldPaymentSucceeded(paymentIntent, eventLivemode)
+    return
+  }
 
   if (!type || !userId) {
     console.log("[PaymentIntent] no type/userId in metadata — skipping (not a FreeTrust pay flow)")
@@ -993,7 +1235,229 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
   console.log(`[PaymentIntent] unhandled type="${type}" — no action taken`)
 }
 
-async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
+async function handleHeldPaymentSucceeded(paymentIntent: Stripe.PaymentIntent, eventLivemode: boolean) {
+  if (!stripe) throw new Error('Payments are not configured')
+  const orderId = paymentIntent.metadata?.order_id
+  if (!orderId) throw new Error('Held-payout PaymentIntent is missing order_id')
+  const db = createAdminClient()
+  const { data: order, error: orderError } = await db.from('orders')
+    .select('id, buyer_id, seller_id, title, amount, payment_amount_cents, type, status, stripe_payment_intent_id, stripe_payment_intent, listing_id, custom_order_accepted_at, custom_order_terms_snapshot')
+    .eq('id', orderId).maybeSingle()
+  if (orderError || !order) throw new Error(orderError?.message ?? 'Held-payout order was not found')
+  const isExtensionOrder = order.type === 'product_basket' || order.type === 'custom'
+  const extensionContext = isExtensionOrder ? await resolveHeldPayoutExtensionOrderContext(db, orderId) : null
+  if (isExtensionOrder) {
+    if (!extensionContext || paymentIntent.metadata?.type !== extensionContext.orderType) {
+      throw new Error('Held-payout PaymentIntent type does not match the persisted extension order')
+    }
+    if (!isHeldPayoutExtensionEventAllowed(eventLivemode, extensionContext.sellerIds, extensionContext.totalAmountCents)) {
+      throw new Error('Held-payout extension PaymentIntent is not authorized for this Stripe mode, seller allowlist, or aggregate cap')
+    }
+    if (order.type === 'custom' && (!order.custom_order_accepted_at || !order.custom_order_terms_snapshot)) {
+      throw new Error('Custom-order payment is not backed by an accepted immutable terms snapshot')
+    }
+    if (paymentIntent.currency.toLowerCase() !== extensionContext.currency
+      || paymentIntent.metadata?.buyer_id !== extensionContext.buyerId
+      || (extensionContext.orderType === 'custom' && paymentIntent.metadata?.seller_id !== extensionContext.sellerIds[0])) {
+      throw new Error('Held-payout PaymentIntent buyer, seller, or currency does not match the persisted order')
+    }
+  } else {
+    const identities = [
+      { sellerId: order.seller_id as string | null, amountCents: Number(order.amount) },
+      { sellerId: order.seller_id as string | null, amountCents: paymentIntent.amount },
+    ]
+    if (!isHeldPayoutEventAllowed(eventLivemode, identities)) {
+      throw new Error('Held-payout PaymentIntent is not authorized for this Stripe mode, seller, or order cap')
+    }
+  }
+  const savedIntent = order.stripe_payment_intent_id ?? order.stripe_payment_intent
+  if (savedIntent && savedIntent !== paymentIntent.id) throw new Error('PaymentIntent does not match the order')
+  const alreadyPaidStatuses = ['paid_held', 'delivered', 'release_pending', 'released', 'disputed', 'refund_pending', 'refunded', 'chargeback_open', 'payout_failed']
+  const alreadyPaid = alreadyPaidStatuses.includes(order.status)
+  if (!['awaiting_payment', 'payment_failed'].includes(order.status) && (!isExtensionOrder || !alreadyPaid)) {
+    throw new Error(`Held-payout order cannot be paid from status ${order.status}`)
+  }
+
+  const expectedAmount = extensionContext?.totalAmountCents
+    ?? Number(order.payment_amount_cents ?? order.amount ?? 0)
+  if (!Number.isSafeInteger(paymentIntent.amount) || paymentIntent.amount !== expectedAmount) {
+    throw new Error(`Held-payout amount mismatch for order ${orderId}`)
+  }
+  const chargeId = typeof paymentIntent.latest_charge === 'string' ? paymentIntent.latest_charge : paymentIntent.latest_charge?.id
+  if (!chargeId) throw new Error('Held-payout PaymentIntent has no source charge')
+
+  if (order.type === 'product_basket') {
+    const { data: orderItems, error: itemError } = await db.from('order_items')
+      .select('id, seller_id, title, subtotal_cents, platform_fee_cents, buyer_fee_cents, seller_payout_cents, stripe_transfer_id, transfer_status')
+      .eq('order_id', orderId)
+      .order('created_at', { ascending: true })
+    if (itemError) throw itemError
+    if (!orderItems?.length || !extensionContext) throw new Error('Held-payout basket has no order lines to settle')
+
+    const sellerIds = Array.from(new Set(orderItems.map(item => item.seller_id).filter((id): id is string => typeof id === 'string')))
+    const expectedSellerIds = new Set(extensionContext.sellerIds)
+    if (sellerIds.length !== expectedSellerIds.size || sellerIds.some(id => !expectedSellerIds.has(id))) {
+      throw new Error('Held-payout basket seller identity set is incomplete')
+    }
+    const { data: sellers, error: sellerError } = await db.from('profiles')
+      .select('id, stripe_account_id')
+      .in('id', sellerIds)
+    if (sellerError) throw sellerError
+    const sellerById = new Map((sellers ?? []).map(seller => [seller.id, seller.stripe_account_id as string | null]))
+    for (const sellerId of sellerIds) {
+      if (!sellerById.get(sellerId)) throw new Error(`Held-payout basket seller ${sellerId} has no connected Stripe account`)
+    }
+
+    let allManualPayoutSchedulesReady = true
+    for (const sellerId of sellerIds) {
+      const accountId = sellerById.get(sellerId)!
+      if (!await verifyManualPayoutSchedule(stripe, accountId)) allManualPayoutSchedulesReady = false
+    }
+    if (!allManualPayoutSchedulesReady) {
+      for (const item of orderItems) {
+        const sellerId = item.seller_id as string | null
+        const accountId = sellerId ? sellerById.get(sellerId) : null
+        const gross = Number(item.subtotal_cents)
+        const platformFee = Number(item.platform_fee_cents)
+        if (!sellerId || !accountId || !Number.isSafeInteger(gross) || gross <= 0
+          || !Number.isSafeInteger(platformFee) || platformFee < 0 || platformFee >= gross) {
+          throw new Error(`Held-payout basket line ${item.id} has invalid seller or fee data`)
+        }
+        await recordHeldPaymentAwaitingPayoutSetup({
+          db, orderId, orderLineId: item.id, sellerId, stripeAccountId: accountId, chargeId,
+          grossAmountCents: gross, buyerFeeCents: Number(item.buyer_fee_cents ?? 0),
+          platformFeeCents: platformFee, currency: paymentIntent.currency ?? 'eur',
+        })
+        const { error: itemUpdateError } = await db.from('order_items').update({
+          stripe_transfer_id: null,
+          transfer_status: 'failed',
+          transfer_error: 'Seller is not configured for manual payouts',
+          updated_at: new Date().toISOString(),
+        }).eq('id', item.id)
+        if (itemUpdateError) throw itemUpdateError
+      }
+      const { data: failedOrder, error: failedOrderError } = await db.from('orders').update({
+        status: 'payout_failed', stripe_payment_intent: paymentIntent.id,
+        stripe_payment_intent_id: paymentIntent.id, updated_at: new Date().toISOString(),
+      }).eq('id', orderId).in('status', ['awaiting_payment', 'payment_failed', 'payout_failed']).select('id').maybeSingle()
+      if (failedOrderError) throw failedOrderError
+      if (failedOrder) await writeSettlementAudit(db, {
+        who: 'system', what: 'basket_payment_waiting_for_payout_setup', orderId,
+        beforeState: order.status, afterState: 'payout_failed', metadata: { payment_intent_id: paymentIntent.id, line_count: orderItems.length },
+      })
+      return
+    }
+
+    for (const item of orderItems) {
+      const sellerId = item.seller_id as string | null
+      const accountId = sellerId ? sellerById.get(sellerId) : null
+      const gross = Number(item.subtotal_cents)
+      const platformFee = Number(item.platform_fee_cents)
+      const buyerFee = Number(item.buyer_fee_cents ?? 0)
+      const sellerPayout = Number(item.seller_payout_cents)
+      if (!sellerId || !accountId || !Number.isSafeInteger(gross) || gross <= 0
+        || !Number.isSafeInteger(platformFee) || platformFee < 0 || platformFee >= gross
+        || !Number.isSafeInteger(buyerFee) || buyerFee < 0
+        || sellerPayout !== gross - platformFee) {
+        throw new Error(`Held-payout basket line ${item.id} has invalid persisted amount data`)
+      }
+      const ledger = await createHeldTransfer({
+        stripe, db, orderId, orderLineId: item.id, sellerId, stripeAccountId: accountId,
+        chargeId, grossAmountCents: gross, buyerFeeCents: buyerFee,
+        platformFeeCents: platformFee, currency: paymentIntent.currency ?? 'eur',
+      })
+      if (!ledger.transfer_id) throw new Error(`Held-payout transfer for basket line ${item.id} was not recorded`)
+      const { error: itemUpdateError } = await db.from('order_items').update({
+        stripe_transfer_id: ledger.transfer_id,
+        transfer_status: 'created', transfer_error: null, updated_at: new Date().toISOString(),
+      }).eq('id', item.id)
+      if (itemUpdateError) throw itemUpdateError
+    }
+
+    const { data: transitioned, error: transitionError } = await db.from('orders').update({
+      status: 'paid_held', stripe_payment_intent: paymentIntent.id,
+      stripe_payment_intent_id: paymentIntent.id, updated_at: new Date().toISOString(),
+    }).eq('id', orderId).in('status', ['awaiting_payment', 'payment_failed', 'payout_failed']).select('id').maybeSingle()
+    if (transitionError) throw transitionError
+    if (!transitioned && !alreadyPaid) {
+      const { data: latestOrder, error: latestOrderError } = await db.from('orders').select('status').eq('id', orderId).maybeSingle()
+      if (latestOrderError) throw latestOrderError
+      if (!latestOrder || !alreadyPaidStatuses.includes(latestOrder.status)) {
+        throw new Error(`Paid basket ${orderId} could not transition from ${latestOrder?.status ?? 'missing'}`)
+      }
+    }
+    if (transitioned) {
+      await sendBasketSellerOrderEmails(orderId, paymentIntent.currency ?? 'eur', orderItems)
+      await db.from('basket_items').delete().eq('user_id', order.buyer_id).eq('product_type', 'community')
+      await db.from('notifications').insert({
+        user_id: order.buyer_id, type: 'order', title: 'Basket order confirmed!',
+        body: `Your held-payout basket order (${orderItems.length} item${orderItems.length === 1 ? '' : 's'}) is confirmed. Each seller payout follows item delivery review.`,
+        link: `/orders/${orderId}`,
+      })
+      await db.rpc('issue_trust', {
+        p_user_id: order.buyer_id, p_amount: 5, p_type: 'purchase_reward', p_ref: orderId,
+        p_desc: '₮5 trust reward for FreeTrust held-payout basket purchase',
+      })
+      await writeSettlementAudit(db, {
+        who: 'system', what: 'held_basket_payment_succeeded', orderId,
+        beforeState: order.status, afterState: 'paid_held', metadata: { payment_intent_id: paymentIntent.id, charge_id: chargeId, line_count: orderItems.length },
+      })
+    }
+    return
+  }
+
+  const sellerId = order.seller_id as string | null
+  if (!sellerId) throw new Error('Held-payout order has no seller')
+  const { data: seller, error: sellerError } = await db.from('profiles').select('stripe_account_id').eq('id', sellerId).maybeSingle()
+  if (sellerError || !seller?.stripe_account_id) throw new Error(sellerError?.message ?? 'Seller has no connected Stripe account')
+  if (!await verifyManualPayoutSchedule(stripe, seller.stripe_account_id)) {
+    await recordHeldPaymentAwaitingPayoutSetup({
+      db, orderId, sellerId, stripeAccountId: seller.stripe_account_id, chargeId,
+      grossAmountCents: Number(paymentIntent.amount), buyerFeeCents: 0,
+       platformFeeCents: Number(paymentIntent.metadata?.fee_pence ?? Math.round(Number(paymentIntent.amount) * (['service', 'custom'].includes(order.type) ? 0.08 : 0.05))),
+      currency: paymentIntent.currency ?? 'eur',
+    })
+    const { data: failedOrder, error: stateError } = await db.from('orders').update({
+      status: 'payout_failed', stripe_payment_intent: paymentIntent.id,
+      stripe_payment_intent_id: paymentIntent.id, updated_at: new Date().toISOString(),
+    }).eq('id', orderId).in('status', ['awaiting_payment', 'payment_failed', 'payout_failed']).select('id').maybeSingle()
+    if (stateError) throw stateError
+    if (!failedOrder) throw new Error('Captured payment could not enter payout-setup reconciliation')
+    await writeSettlementAudit(db, { who: 'system', what: 'payment_waiting_for_payout_setup', orderId, beforeState: order.status, afterState: 'payout_failed', metadata: { seller_id: sellerId, payment_intent_id: paymentIntent.id, charge_id: chargeId } })
+    return
+  }
+
+  const gross = Number(paymentIntent.amount)
+  const fee = Number(paymentIntent.metadata?.fee_pence ?? Math.round(gross * (['service', 'custom'].includes(order.type) ? 0.08 : 0.05)))
+  if (!Number.isSafeInteger(fee) || fee < 0 || fee >= gross) throw new Error('Held-payout fee metadata is invalid')
+  const ledger = await createHeldTransfer({
+    stripe, db, orderId, sellerId, stripeAccountId: seller.stripe_account_id, chargeId,
+    grossAmountCents: gross, platformFeeCents: fee, currency: paymentIntent.currency ?? 'eur',
+  })
+  if (order.type === 'service' && Number(paymentIntent.metadata?.trust_discount_tokens ?? 0) > 0) {
+    const { error: discountError } = await db.rpc('confirm_service_discount', { p_order_id: orderId })
+    if (discountError) throw discountError
+  }
+  const { data: transitioned, error: transitionError } = await db.from('orders').update({
+    status: 'paid_held', updated_at: new Date().toISOString(),
+  }).eq('id', orderId).in('status', ['awaiting_payment', 'payment_failed']).select('id').maybeSingle()
+  if (transitionError) throw transitionError
+  if (!transitioned) {
+    const { data: latestOrder, error: latestOrderError } = await db.from('orders').select('status').eq('id', orderId).maybeSingle()
+    if (latestOrderError) throw latestOrderError
+    if (!latestOrder || (!alreadyPaid && latestOrder.status !== 'paid_held')) {
+      throw new Error(`Paid held order ${orderId} could not transition from ${latestOrder?.status ?? 'missing'}`)
+    }
+  }
+  if (!transitioned) return
+  await db.from('notifications').insert({
+    user_id: order.buyer_id, type: 'order', title: 'Order confirmed!',
+    body: 'Your payment is confirmed and the seller balance is funded. The seller’s bank payout follows delivery review.', link: `/orders/${orderId}`,
+  })
+  await writeSettlementAudit(db, { who: 'system', what: 'held_payment_succeeded', orderId, beforeState: order.status, afterState: 'paid_held', metadata: { transfer_id: ledger.transfer_id, charge_id: chargeId } })
+}
+
+async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent, eventLivemode: boolean) {
   console.log("[Escrow] PaymentIntent failed:", {
     id: paymentIntent.id,
     orderId: paymentIntent.metadata?.order_id,
@@ -1003,18 +1467,85 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
   const orderId = paymentIntent.metadata?.order_id;
   if (!orderId) return;
 
+  // Keep the Production-baseline failure path byte-for-byte in behavior for
+  // non-held payments. The guarded lifecycle below is held-flow-only.
+  if (paymentIntent.metadata?.flow !== 'held_payout') {
+    try {
+      const supabase = createAdminClient();
+      await supabase
+        .from('orders')
+        .update({ status: 'refunded', updated_at: new Date().toISOString() })
+        .eq('id', orderId);
+
+      const { error: reverseError } = await supabase.rpc('reverse_service_discount', {
+        p_order_id: orderId,
+        p_reason: 'Stripe PaymentIntent failed before escrow capture',
+      })
+      if (reverseError) console.error('[Stripe Webhook] Failed to reverse failed-payment TrustCoin discount:', reverseError)
+
+      const { data: order } = await supabase
+        .from('orders')
+        .select('buyer_id, title')
+        .eq('id', orderId)
+        .single();
+
+      if (order?.buyer_id) {
+        await supabase.from('notifications').insert({
+          user_id: order.buyer_id,
+          type: 'order',
+          title: 'Payment failed',
+          body: `Payment for "${(order as any).title}" failed. Please try again.`,
+          link: `/orders/${orderId}`,
+        });
+      }
+    } catch (err) {
+      console.error('[Stripe Webhook] handlePaymentIntentFailed error:', err);
+    }
+    return
+  }
+
   try {
     const supabase = createAdminClient();
-    await supabase
-      .from('orders')
-      .update({ status: 'refunded', updated_at: new Date().toISOString() })
-      .eq('id', orderId);
+    const { data: currentOrder, error: lookupError } = await supabase.from('orders')
+      .select('status, seller_id, amount, payment_amount_cents, type').eq('id', orderId).maybeSingle()
+    if (lookupError) throw lookupError
+    if (!currentOrder || ['paid_held', 'delivered', 'release_pending', 'released', 'disputed', 'refund_pending', 'refunded', 'chargeback_open', 'payout_failed', 'completed', 'cancelled'].includes(currentOrder.status)) return
+    // `payment_failed` is a held-flow-only lifecycle value. Keep the legacy
+    // PaymentIntent path on its existing status until the feature is enabled
+    // and the status-widening migration has been applied.
+    const isExtensionOrder = currentOrder.type === 'product_basket' || currentOrder.type === 'custom'
+    const extensionContext = paymentIntent.metadata?.flow === 'held_payout' && isExtensionOrder
+      ? await resolveHeldPayoutExtensionOrderContext(supabase, orderId)
+      : null
+    const heldEventAllowed = paymentIntent.metadata?.flow === 'held_payout' && (isExtensionOrder
+      ? Boolean(extensionContext
+        && extensionContext.orderType === paymentIntent.metadata?.type
+        && extensionContext.totalAmountCents === paymentIntent.amount
+        && isHeldPayoutExtensionEventAllowed(eventLivemode, extensionContext.sellerIds, extensionContext.totalAmountCents))
+      : isHeldPayoutEventAllowed(eventLivemode, [
+        { sellerId: currentOrder.seller_id, amountCents: Number(currentOrder.amount) },
+        { sellerId: currentOrder.seller_id, amountCents: paymentIntent.amount },
+      ]))
+    if (heldEventAllowed) {
+      const { data: transitioned, error: updateError } = await supabase.from('orders')
+        .update({ status: 'payment_failed', updated_at: new Date().toISOString() })
+        .eq('id', orderId)
+        .in('status', ['awaiting_payment', 'payment_failed'])
+        .select('id')
+        .maybeSingle()
+      if (updateError) throw updateError
+      if (transitioned) {
+        await writeSettlementAudit(supabase, {
+          who: 'system', what: 'held_payment_failed', orderId,
+          beforeState: currentOrder.status, afterState: 'payment_failed',
+          metadata: { payment_intent_id: paymentIntent.id },
+        })
+      }
+    }
 
-    const { error: reverseError } = await supabase.rpc('reverse_service_discount', {
-      p_order_id: orderId,
-      p_reason: 'Stripe PaymentIntent failed before escrow capture',
-    })
-    if (reverseError) console.error('[Stripe Webhook] Failed to reverse failed-payment TrustCoin discount:', reverseError)
+    // A PaymentIntent can recover from a failed payment attempt. Keep a
+    // held-flow discount reserved until the intent is cancelled or expires,
+    // otherwise a later successful retry could consume the discount twice.
 
     const { data: order } = await supabase
       .from('orders')
@@ -1033,41 +1564,17 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
     }
   } catch (err) {
     console.error('[Stripe Webhook] handlePaymentIntentFailed error:', err);
+    throw err
   }
 }
 
-async function handleAccountUpdated(account: Stripe.Account) {
-  // Auto-mark seller as onboarded when Stripe confirms charges + payouts enabled
-  if (!account.charges_enabled || !account.payouts_enabled) return;
-
-  try {
-    const supabase = createAdminClient();
-    const { error } = await supabase
-      .from('profiles')
-      .update({ stripe_onboarded: true })
-      .eq('stripe_account_id', account.id)
-      .eq('stripe_onboarded', false); // only update if not already marked
-
-    if (error) {
-      console.error('[Webhook] handleAccountUpdated: failed to mark onboarded', error);
-    } else {
-      console.log(`[Webhook] Seller onboarded: stripe_account=${account.id}`);
-    }
-  } catch (err) {
-    console.error('[Webhook] handleAccountUpdated error:', err);
-  }
-}
-
-async function handleTransferCreated(transfer: Stripe.Transfer) {
+async function handleTransferCreated(transfer: Stripe.Transfer, eventLivemode: boolean) {
   console.log("[Escrow] Transfer to seller created:", {
     id: transfer.id,
     amount: transfer.amount,
     destination: transfer.destination,
   });
 
-  // Transfers are created by our release_payment endpoint (POST /api/orders/[id]/release).
-  // The transfer metadata includes the order_id so we can update the order to 'completed'
-  // and notify both buyer and seller.
   const orderId = (transfer.metadata as Record<string, string> | null)?.order_id
   if (!orderId) {
     console.log("[Escrow] Transfer has no order_id in metadata — nothing to update")
@@ -1080,7 +1587,7 @@ async function handleTransferCreated(transfer: Stripe.Transfer) {
     // Fetch order for notification context
     const { data: order } = await supabase
       .from('orders')
-      .select('buyer_id, seller_id, title, status')
+      .select('buyer_id, seller_id, title, status, amount, payment_amount_cents, type')
       .eq('id', orderId)
       .single()
 
@@ -1089,13 +1596,31 @@ async function handleTransferCreated(transfer: Stripe.Transfer) {
       return
     }
 
-    // Mark order as completed (funds released to seller)
-    await supabase
-      .from('orders')
+    if (transfer.metadata?.flow === 'held_payout') {
+      const isExtensionOrder = order.type === 'product_basket' || order.type === 'custom'
+      const extensionContext = isExtensionOrder ? await resolveHeldPayoutExtensionOrderContext(supabase, orderId) : null
+      const eventAllowed = isExtensionOrder
+        ? Boolean(extensionContext && isHeldPayoutExtensionEventAllowed(
+          eventLivemode, extensionContext.sellerIds, extensionContext.totalAmountCents,
+        ))
+        : isHeldPayoutEventAllowed(eventLivemode, [{
+          sellerId: order.seller_id,
+          amountCents: Number(order.amount),
+        }])
+      if (!eventAllowed) {
+        throw new Error('Held-payout transfer event is not authorized for this Stripe mode or seller')
+      }
+      // A Connect transfer funds a seller balance; it is not proof that a bank payout completed.
+      await supabase.from('settlement_ledger').update({ transfer_id: transfer.id, updated_at: new Date().toISOString() })
+        .eq('order_id', orderId).eq('transfer_id', transfer.id)
+      console.log(`[Stripe] Seller-balance transfer created: order=${orderId} amount=€${(transfer.amount / 100).toFixed(2)}`)
+      return
+    }
+
+    // Legacy release flow: preserve the established completion and notification behavior.
+    await supabase.from('orders')
       .update({ status: 'completed', updated_at: new Date().toISOString() })
       .eq('id', orderId)
-
-    // Notify seller that funds have been transferred
     if (order.seller_id) {
       await supabase.from('notifications').insert({
         user_id: order.seller_id,
@@ -1105,8 +1630,6 @@ async function handleTransferCreated(transfer: Stripe.Transfer) {
         link: `/orders/${orderId}`,
       })
     }
-
-    // Notify buyer that the order is complete
     if (order.buyer_id) {
       await supabase.from('notifications').insert({
         user_id: order.buyer_id,
@@ -1116,7 +1639,6 @@ async function handleTransferCreated(transfer: Stripe.Transfer) {
         link: `/orders/${orderId}`,
       })
     }
-
     console.log(`[Escrow] Transfer complete: order=${orderId} amount=€${(transfer.amount / 100).toFixed(2)}`)
   } catch (err) {
     console.error('[Escrow] handleTransferCreated error:', err)

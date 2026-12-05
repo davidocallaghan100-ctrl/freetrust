@@ -2,6 +2,8 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { cancelHeldOrderBeforePayment, getHeldPayoutEligibility, verifyManualPayoutSchedule, writeSettlementAudit } from '@/lib/settlement/held-payout'
 
 const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-04-10' })
@@ -79,6 +81,30 @@ export async function POST(req: NextRequest) {
     if (!amountPence) {
       return NextResponse.json({ error: 'Product price is not available for checkout' }, { status: 409 })
     }
+    const heldEligibility = getHeldPayoutEligibility(sellerId, amountPence)
+    if (heldEligibility.blockLegacyFallback) {
+      return NextResponse.json({ error: 'This seller’s held-payout pilot order exceeds the configured maximum or has an invalid amount.' }, { status: 409 })
+    }
+    const heldFlow = heldEligibility.enabled
+    const admin = heldFlow ? createAdminClient() : null
+    if (heldFlow && admin) {
+      const { data: sellerProfile, error: sellerProfileError } = await admin
+        .from('profiles')
+        .select('stripe_account_id')
+        .eq('id', sellerId)
+        .maybeSingle()
+      if (sellerProfileError || !sellerProfile?.stripe_account_id) {
+        return NextResponse.json({ error: 'Seller is not ready to receive payouts for this order.' }, { status: 409 })
+      }
+      try {
+        if (!await verifyManualPayoutSchedule(stripe, sellerProfile.stripe_account_id)) {
+          return NextResponse.json({ error: 'This seller’s payout schedule is not ready for delayed payout. Checkout is temporarily unavailable.' }, { status: 409 })
+        }
+      } catch (error) {
+        console.error('[Checkout Product] seller payout schedule check failed:', error)
+        return NextResponse.json({ error: 'Could not verify the seller payout setup. Please try again later.' }, { status: 503 })
+      }
+    }
 
     const feePence = Math.round(amountPence * PRODUCT_FEE_RATE)
     const payoutPence = amountPence - feePence
@@ -91,7 +117,8 @@ export async function POST(req: NextRequest) {
         listing_id: product.id,
         title: product.title,
         amount: amountPence,
-        status: 'pending_escrow',
+        status: heldFlow ? 'awaiting_payment' : 'pending_escrow',
+        ...(heldFlow ? { fulfilment_type: 'shipped', review_extended: false } : {}),
       })
       .select()
       .single()
@@ -99,9 +126,17 @@ export async function POST(req: NextRequest) {
     if (orderError || !order) {
       return NextResponse.json({ error: 'Failed to create order' }, { status: 500 })
     }
+    if (heldFlow && admin) {
+      await writeSettlementAudit(admin, {
+        who: user.id, what: 'held_order_created', orderId: order.id,
+        beforeState: null, afterState: 'awaiting_payment', metadata: { item_type: 'product', listing_id: product.id },
+      })
+    }
 
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'
-    const session = await stripe.checkout.sessions.create({
+    let session: Stripe.Checkout.Session
+    try {
+      session = await stripe.checkout.sessions.create({
       mode: 'payment',
       // Auto-enables Apple Pay, Google Pay, Link etc based on buyer device
       customer_email: user.email,
@@ -117,9 +152,9 @@ export async function POST(req: NextRequest) {
         quantity: 1,
       }],
       payment_intent_data: {
-        // Escrow: hold funds until release_payment captures + transfers.
-        capture_method: 'manual',
-        application_fee_amount: feePence,
+        capture_method: heldFlow ? 'automatic' : 'manual',
+        ...(!heldFlow ? { application_fee_amount: feePence } : {}),
+        ...(heldFlow ? { transfer_group: order.id } : {}),
         metadata: {
           order_id: order.id,
           order_type: 'product',
@@ -128,12 +163,19 @@ export async function POST(req: NextRequest) {
           seller_id: sellerId,
           fee_pence: String(feePence),
           payout_pence: String(payoutPence),
+          ...(heldFlow ? { flow: 'held_payout' } : {}),
         },
       },
-      metadata: { order_id: order.id, order_type: 'product' },
+      metadata: { order_id: order.id, order_type: 'product', ...(heldFlow ? { flow: 'held_payout' } : {}) },
       success_url: `${baseUrl}/orders/${order.id}/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${baseUrl}/products/${product.id}`,
-    })
+      })
+    } catch (error) {
+      if (heldFlow && admin) {
+        await cancelHeldOrderBeforePayment(admin, order.id, 'Stripe Checkout session creation failed', { listing_id: product.id })
+      }
+      throw error
+    }
 
     await supabase.from('orders').update({ stripe_session_id: session.id }).eq('id', order.id)
 

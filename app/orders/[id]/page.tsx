@@ -28,6 +28,14 @@ interface Order {
   status: string
   buyer_id: string
   seller_id: string | null
+  notes?: string | null
+  custom_order_accepted_at?: string | null
+  custom_order_terms_snapshot?: Record<string, unknown> | null
+  fulfilment_type?: 'service' | 'shipped' | null
+  delivered_at?: string | null
+  review_deadline_at?: string | null
+  review_extended?: boolean
+  released_at?: string | null
   currency?: string | null
   is_seller_basket_view?: boolean
   buyer_fee_pence?: number
@@ -65,13 +73,22 @@ interface BasketOrderItem {
 }
 
 const STATUS_STEPS = [
-  { key: 'pending_escrow', label: 'Payment Pending', icon: '⏳' },
-  { key: 'in_progress',    label: 'In Progress', icon: '🔧' },
+  { key: 'awaiting_payment', label: 'Payment', icon: '⏳' },
+  { key: 'paid_held', label: 'In progress', icon: '🔧' },
   { key: 'delivered',      label: 'Delivered', icon: '📦' },
-  { key: 'completed',      label: 'Completed', icon: '✅' },
+  { key: 'release_pending', label: 'Payout pending', icon: '🏦' },
+  { key: 'released', label: 'Paid out', icon: '✅' },
 ]
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
+  awaiting_payment: { label: 'Awaiting payment', color: '#fbbf24', bg: 'rgba(251,191,36,0.12)' },
+  paid_held:      { label: 'Seller balance funded', color: '#38bdf8', bg: 'rgba(56,189,248,0.12)' },
+  release_pending: { label: 'Bank payout processing', color: '#a78bfa', bg: 'rgba(167,139,250,0.12)' },
+  released:       { label: 'Paid to seller', color: '#34d399', bg: 'rgba(52,211,153,0.12)' },
+  payout_failed:  { label: 'Payout needs review', color: '#fb7185', bg: 'rgba(248,113,113,0.12)' },
+  payment_failed: { label: 'Payment needs attention', color: '#fb7185', bg: 'rgba(248,113,113,0.12)' },
+  refund_pending: { label: 'Refund processing', color: '#a78bfa', bg: 'rgba(167,139,250,0.12)' },
+  chargeback_open: { label: 'Payment dispute open', color: '#fb7185', bg: 'rgba(248,113,113,0.12)' },
   paid:           { label: 'Paid', color: '#38bdf8', bg: 'rgba(56,189,248,0.12)' },
   pending_escrow: { label: 'Pending', color: '#fbbf24', bg: 'rgba(251,191,36,0.12)' },
   in_progress:    { label: 'In Progress', color: 'var(--ft-accent)', bg: 'rgba(56,189,248,0.12)' },
@@ -267,6 +284,8 @@ export default function OrderDetailPage() {
   const [disputeReason, setDisputeReason] = useState('')
   const [showDispute, setShowDispute] = useState(false)
   const [activeDeliverySessionId, setActiveDeliverySessionId] = useState<string | null>(null)
+  const [customTermsAccepted, setCustomTermsAccepted] = useState(false)
+  const [customAccepting, setCustomAccepting] = useState(false)
 
   useEffect(() => {
     const supabase = createClient()
@@ -294,10 +313,13 @@ export default function OrderDetailPage() {
     }
   }
 
-async function doAction(action: string, extra?: Record<string, string>) {
+  async function doAction(action: string, extra?: Record<string, string>) {
     if (action === 'release_payment') {
       const total = order ? moneyFormat(order.amount_pence, order.currency ?? 'EUR') : 'this order payment'
-      const confirmed = window.confirm(`Confirm delivery for ${total} and release it from escrow to the seller? This captures the payment and initiates the seller payout; it cannot be undone.`)
+      const heldFlow = Boolean(order?.fulfilment_type)
+      const confirmed = window.confirm(heldFlow
+        ? `Accept delivery for ${total}? This initiates the seller's bank payout and cannot be undone.`
+        : `Confirm delivery for ${total} and release payment to the seller? This captures the payment and initiates the seller payout; it cannot be undone.`)
       if (!confirmed) return
     }
     setActionLoading(true)
@@ -322,7 +344,9 @@ async function doAction(action: string, extra?: Record<string, string>) {
           action === 'mark_delivered' ? 'Order marked as delivered!' :
           action === 'mark_item_delivered' ? 'Item marked as delivered.' :
           action === 'confirm_item_received' ? 'Receipt confirmed for this item.' :
+          action === 'release_payment' && data.status === 'release_pending' ? 'Delivery accepted. The seller’s bank payout is processing.' :
           action === 'release_payment' ? 'Payment released successfully.' :
+          action === 'extend_review' ? 'Review period extended by 3 days.' :
           action === 'raise_dispute' ? 'Dispute raised. Our team will review.' : 'Updated!',
           'success'
         )
@@ -337,6 +361,28 @@ async function doAction(action: string, extra?: Record<string, string>) {
       showToast('Something went wrong', 'error')
     } finally {
       setActionLoading(false)
+    }
+  }
+
+  async function acceptCustomOrderAndPay() {
+    if (!order || order.type !== 'custom' || !customTermsAccepted || customAccepting) return
+    setCustomAccepting(true)
+    try {
+      const res = await fetch(`/api/orders/${orderId}/accept`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accept_terms: true }),
+      })
+      const data = await res.json().catch(() => ({})) as { error?: string; checkout_url?: string }
+      if (!res.ok || !data.checkout_url) {
+        showToast(data.error || 'Could not start secure checkout', 'error')
+        return
+      }
+      window.location.assign(data.checkout_url)
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Could not start secure checkout', 'error')
+    } finally {
+      setCustomAccepting(false)
     }
   }
 
@@ -361,8 +407,12 @@ async function doAction(action: string, extra?: Record<string, string>) {
   const status = STATUS_CONFIG[order.status] || STATUS_CONFIG.pending_escrow
   const isBuyer = userId === order.buyer_id
   const isSeller = userId === order.seller_id
-  const currentStepIdx = STATUS_STEPS.findIndex(s => s.key === order.status)
-  const isDisputed = order.status === 'disputed'
+  const normalizedStepStatus = order.status === 'pending_escrow' ? 'awaiting_payment'
+    : ['paid', 'in_progress'].includes(order.status) ? 'paid_held'
+      : order.status === 'completed' ? 'released' : order.status
+  const currentStepIdx = STATUS_STEPS.findIndex(s => s.key === normalizedStepStatus)
+  const isHeldOrder = Boolean(order.fulfilment_type)
+  const isDisputed = order.status === 'disputed' || order.status === 'chargeback_open'
   const isRefunded = order.status === 'refunded'
 
   // Physical delivery tracking is shown for in_progress orders
@@ -471,11 +521,11 @@ async function doAction(action: string, extra?: Record<string, string>) {
                   {STATUS_STEPS.map((step, idx) => {
                     const done = idx < currentStepIdx
                     const current = idx === currentStepIdx
-                    // Find timestamp: pending_escrow uses created_at, rest from status_history
-                    const historyEntry = step.key === 'pending_escrow'
+                    // The first step uses created_at; later steps use status history.
+                    const historyEntry = step.key === 'awaiting_payment'
                       ? null
-                      : (order.status_history || []).find(h => h.status === step.key || h.status === 'paid')
-                    const stepTimestamp = step.key === 'pending_escrow'
+                      : (order.status_history || []).find(h => h.status === step.key || (step.key === 'paid_held' && ['paid', 'in_progress'].includes(h.status)))
+                    const stepTimestamp = step.key === 'awaiting_payment'
                       ? (done || current ? order.created_at : null)
                       : (done || current ? historyEntry?.timestamp || null : null)
                     return (
@@ -537,7 +587,7 @@ async function doAction(action: string, extra?: Record<string, string>) {
             {order.type === 'product_basket' && (order.items?.length ?? 0) > 0 && (
               <section style={{ background: 'var(--ft-surface)', borderRadius: 14, padding: '1.25rem', border: '1px solid rgba(148,163,184,0.1)' }}>
                 <h3 style={{ margin: '0 0 0.45rem', fontSize: '0.95rem', color: 'var(--ft-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Basket items</h3>
-                <p style={{ margin: '0 0 1rem', color: 'var(--ft-text-tertiary)', fontSize: 12 }}>Basket products are paid out separately to each seller; they are not held in service escrow.</p>
+                <p style={{ margin: '0 0 1rem', color: 'var(--ft-text-tertiary)', fontSize: 12 }}>Basket products are paid out separately to each seller.</p>
                 <div style={{ display: 'grid', gap: 11 }}>
                   {order.items!.map(item => {
                     const deliveryStatus = item.delivery_status ?? (order.status === 'paid' ? 'paid' : 'pending')
@@ -552,10 +602,10 @@ async function doAction(action: string, extra?: Record<string, string>) {
                       </div>
                       {item.tracking_number && <div style={{ marginTop: 8, color: 'var(--ft-text-tertiary)', fontSize: 12 }}>Tracking{item.tracking_carrier ? ` · ${item.tracking_carrier}` : ''}: {item.tracking_url ? <a href={item.tracking_url} target="_blank" rel="noreferrer" style={{ color: 'var(--ft-accent)' }}>{item.tracking_number}</a> : item.tracking_number}</div>}
                       {item.delivery_notes && <div style={{ marginTop: 8, color: 'var(--ft-text-secondary)', fontSize: 13 }}>{item.delivery_notes}</div>}
-                      {item.seller_id === userId && order.status === 'paid' && ['pending', 'paid', 'processing', 'shipped'].includes(deliveryStatus) && item.payout_ready && (
+                      {item.seller_id === userId && ['paid', 'paid_held', 'release_pending'].includes(order.status) && ['pending', 'paid', 'processing', 'shipped'].includes(deliveryStatus) && item.payout_ready && (
                         <button onClick={() => doAction('mark_item_delivered', { order_item_id: item.id })} disabled={actionLoading} style={{ marginTop: 10, border: 0, borderRadius: 7, padding: '8px 12px', background: '#a78bfa', color: '#1f1532', fontWeight: 700, cursor: 'pointer' }}>📦 Mark item delivered</button>
                       )}
-                      {item.seller_id === userId && order.status === 'paid' && ['pending', 'paid', 'processing', 'shipped'].includes(deliveryStatus) && !item.payout_ready && (
+                      {item.seller_id === userId && ['paid', 'paid_held', 'release_pending'].includes(order.status) && ['pending', 'paid', 'processing', 'shipped'].includes(deliveryStatus) && !item.payout_ready && (
                         <p role="status" style={{ margin: '10px 0 0', color: '#fbbf24', fontSize: 12 }}>Seller payout is being reconciled; delivery updates are paused.</p>
                       )}
                       {isBuyer && item.delivery_status === 'delivered' && (
@@ -579,7 +629,7 @@ async function doAction(action: string, extra?: Record<string, string>) {
             {/* Dispute / Refund banner */}
             {isDisputed && (
               <div style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.25)', borderRadius: 12, padding: '1.25rem' }}>
-                <div style={{ fontWeight: 700, color: 'var(--ft-danger)', marginBottom: '0.4rem' }}>⚠️ Dispute Raised</div>
+                <div style={{ fontWeight: 700, color: 'var(--ft-danger)', marginBottom: '0.4rem' }}>{order.status === 'chargeback_open' ? '⚠️ Payment Dispute Open' : '⚠️ Dispute Raised'}</div>
                 <div style={{ fontSize: '0.875rem', color: 'var(--ft-text)' }}>{order.dispute_reason}</div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--ft-text-secondary)', marginTop: '0.5rem' }}>Our team will review and resolve within 3 business days.</div>
               </div>
@@ -588,7 +638,7 @@ async function doAction(action: string, extra?: Record<string, string>) {
             {isRefunded && (
               <div style={{ background: 'rgba(148,163,184,0.08)', border: '1px solid rgba(148,163,184,0.2)', borderRadius: 12, padding: '1.25rem' }}>
                 <div style={{ fontWeight: 700, color: 'var(--ft-text-secondary)' }}>💸 Order Refunded</div>
-                <div style={{ fontSize: '0.875rem', color: 'var(--ft-text-secondary)', marginTop: '0.25rem' }}>Payment was not processed. Your funds have been returned.</div>
+                <div style={{ fontSize: '0.875rem', color: 'var(--ft-text-secondary)', marginTop: '0.25rem' }}>The payment refund was confirmed by the payment provider.</div>
               </div>
             )}
 
@@ -626,8 +676,35 @@ async function doAction(action: string, extra?: Record<string, string>) {
               <div style={{ background: 'var(--ft-surface)', borderRadius: 14, padding: '1.5rem', border: '1px solid rgba(148,163,184,0.1)' }}>
                 <h3 style={{ margin: '0 0 1rem', fontSize: '0.95rem', color: 'var(--ft-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Actions</h3>
 
+                {order.type === 'custom' && isBuyer && ['pending_escrow', 'awaiting_payment'].includes(order.status) && (
+                  <div style={{ marginBottom: '1.25rem', padding: '1rem', borderRadius: 10, border: '1px solid rgba(45,212,191,0.25)', background: 'rgba(45,212,191,0.06)' }}>
+                    <div style={{ fontWeight: 700, color: 'var(--ft-text)', marginBottom: 6 }}>Seller proposal</div>
+                    <div style={{ color: 'var(--ft-text-secondary)', fontSize: 14, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{order.notes || 'No additional delivery details were provided.'}</div>
+                    <div style={{ marginTop: 12, color: 'var(--ft-text-secondary)', fontSize: 13, lineHeight: 1.5 }}>
+                      Payment is collected securely by Stripe. The seller’s 8% service fee is applied, and seller payout follows delivery review. A dispute or refund reconciliation can pause payout.
+                    </div>
+                    <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginTop: 14, color: 'var(--ft-text)', fontSize: 14, lineHeight: 1.45, cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={customTermsAccepted}
+                        onChange={event => setCustomTermsAccepted(event.target.checked)}
+                        style={{ width: 18, height: 18, marginTop: 1, flexShrink: 0, accentColor: '#2dd4bf' }}
+                      />
+                      <span>I have reviewed the proposal and agree to these custom-order terms and the EUR charge shown.</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => void acceptCustomOrderAndPay()}
+                      disabled={!customTermsAccepted || customAccepting}
+                      style={{ marginTop: 14, minHeight: 44, width: '100%', border: 0, borderRadius: 8, padding: '0.75rem 1rem', background: customTermsAccepted ? '#2dd4bf' : 'rgba(45,212,191,0.25)', color: '#062a2a', fontWeight: 800, cursor: !customTermsAccepted || customAccepting ? 'not-allowed' : 'pointer' }}
+                    >
+                      {customAccepting ? 'Preparing secure checkout…' : order.status === 'awaiting_payment' ? 'Continue to secure payment' : 'Accept proposal and pay'}
+                    </button>
+                  </div>
+                )}
+
                 {/* SELLER: Mark as delivered + optional delivery tracking */}
-                {isSeller && (order.status === 'paid' || order.status === 'in_progress') && (
+                {isSeller && (order.status === 'paid' || order.status === 'in_progress' || order.status === 'paid_held') && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                     {/* ── Physical delivery tracking button ── */}
                     {showDeliveryTracking && !activeDeliverySessionId && (
@@ -671,7 +748,9 @@ async function doAction(action: string, extra?: Record<string, string>) {
                 {isBuyer && order.status === 'delivered' && (
                   <div>
                     <p style={{ color: 'var(--ft-text-secondary)', fontSize: '0.875rem', marginTop: 0 }}>
-                      The seller has delivered your order. Once you release payment, funds are transferred and the order is complete.
+                      {isHeldOrder
+                        ? `The seller has delivered your order. Review it by ${order.review_deadline_at ? formatDate(order.review_deadline_at) : 'the review deadline'}. Confirm delivery to initiate the seller’s bank payout, or report a problem.`
+                        : 'The seller has delivered your order. Once you confirm delivery, payment is released to the seller.'}
                     </p>
                     <div className="order-actions" style={{ display: 'flex', gap: '0.75rem' }}>
                       <button
@@ -683,7 +762,7 @@ async function doAction(action: string, extra?: Record<string, string>) {
                           cursor: actionLoading ? 'not-allowed' : 'pointer', opacity: actionLoading ? 0.7 : 1, fontSize: '0.9rem',
                         }}
                       >
-                        {actionLoading ? 'Processing...' : '✅ Release Payment'}
+                        {actionLoading ? 'Processing...' : isHeldOrder ? '✅ Confirm delivery' : '✅ Release Payment'}
                       </button>
                       <button
                         onClick={() => setShowDispute(true)}
@@ -694,9 +773,19 @@ async function doAction(action: string, extra?: Record<string, string>) {
                           cursor: 'pointer', fontSize: '0.9rem',
                         }}
                       >
-                        ⚠️ Dispute
+                        ⚠️ Report a problem
                       </button>
                     </div>
+                    {isHeldOrder && !order.review_extended && (
+                      <button
+                        type="button"
+                        onClick={() => doAction('extend_review')}
+                        disabled={actionLoading}
+                        style={{ marginTop: '0.75rem', padding: '0.6rem 1rem', background: 'transparent', color: 'var(--ft-text-secondary)', border: '1px solid rgba(148,163,184,0.2)', borderRadius: 8, cursor: 'pointer' }}
+                      >
+                        Extend review by 3 days
+                      </button>
+                    )}
 
                     {showDispute && (
                       <div style={{ marginTop: '1rem', padding: '1rem', background: 'rgba(248,113,113,0.05)', border: '1px solid rgba(248,113,113,0.2)', borderRadius: 10 }}>
@@ -733,11 +822,15 @@ async function doAction(action: string, extra?: Record<string, string>) {
                   </div>
                 )}
 
-                {order.type !== 'product_basket' && order.status === 'completed' && (
-                  <div style={{ color: '#34d399', fontWeight: 600 }}>✅ Order complete. Payment has been released to the seller.</div>
+                {order.type !== 'product_basket' && ['completed', 'released'].includes(order.status) && (
+                  <div style={{ color: '#34d399', fontWeight: 600 }}>✅ Order complete. The seller’s payout has been confirmed.</div>
                 )}
 
-                {order.status === 'pending_escrow' && (
+                {order.status === 'release_pending' && <div role="status" style={{ color: '#a78bfa', fontSize: '0.875rem' }}>The seller’s bank payout has been initiated and is awaiting Stripe confirmation.</div>}
+                {order.status === 'payout_failed' && <div role="status" style={{ color: 'var(--ft-danger)', fontSize: '0.875rem' }}>The payout needs reconciliation. No second payout will be submitted until Stripe confirms the previous attempt failed.</div>}
+                {order.status === 'payment_failed' && <div role="status" style={{ color: '#fbbf24', fontSize: '0.875rem' }}>Payment was not confirmed. Return to checkout or contact support if you were charged.</div>}
+
+                {['pending_escrow', 'awaiting_payment'].includes(order.status) && (
                   <div style={{ color: '#fbbf24', fontSize: '0.875rem' }}>⏳ Waiting for payment confirmation from Stripe.</div>
                 )}
               </div>
@@ -789,7 +882,7 @@ async function doAction(action: string, extra?: Record<string, string>) {
               <div style={{ fontSize: '0.8rem', color: 'var(--ft-text-secondary)', marginBottom: '0.6rem', fontWeight: 600 }}>Trust Rewards</div>
               <div style={{ display: 'flex', gap: '0.4rem', flexDirection: 'column' }}>
                 <div style={{ fontSize: '0.8rem', color: 'var(--ft-accent)' }}>🛒 +₮5 buyer on purchase</div>
-                <div style={{ fontSize: '0.8rem', color: '#34d399' }}>🏷 +₮10 seller on completion</div>
+                <div style={{ fontSize: '0.8rem', color: '#34d399' }}>🏷 +₮100 seller on payout completion</div>
                 {isPhysical && (
                   <>
                     <div style={{ height: 1, background: 'rgba(56,189,248,0.1)', margin: '4px 0' }} />
