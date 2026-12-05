@@ -1,0 +1,77 @@
+{
+  "name": "freetrust",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "NODE_OPTIONS='--max-old-space-size=4096' next build --webpack",
+    "start": "next start",
+    "lint": "eslint .",
+    "test:admin-overview": "node --experimental-strip-types --test scripts/admin-overview.test.mjs",
+    "test:search": "node --experimental-strip-types --test scripts/search-core.test.mjs scripts/search-ranking.test.mjs scripts/search-route-contract.test.mjs scripts/search-external-catalog.test.mjs",
+    "test:developer-api": "node --experimental-strip-types --test lib/developer-api/developer-api-core.test.mjs",
+    "test:cj": "node --experimental-strip-types --test scripts/cj-client.test.mjs",
+    "setup:rent-share": "node scripts/setup-rent-share.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "0.91.1",
+    "@heroicons/react": "^2.2.0",
+    "@stripe/stripe-js": "^9.1.0",
+    "@supabase/ssr": "^0.10.0",
+    "@supabase/supabase-js": "^2.101.1",
+    "@types/dompurify": "^3.0.5",
+    "@types/three": "^0.185.4",
+    "@vercel/analytics": "^2.0.1",
+    "date-fns": "^4.1.0",
+    "googleapis": "190.0.0",
+    "isomorphic-dompurify": "^3.8.0",
+    "leaflet": "^1.9.4",
+    "mapbox-gl": "^3.22.0",
+    "maplibre-gl": "5.24.1",
+    "next": "16.4.6",
+    "next-intl": "^4.13.0",
+    "next-pwa": "^5.6.0",
+    "pdf-lib": "^1.17.1",
+    "pg": "^8.20.0",
+    "react": "19.3.1",
+    "react-big-calendar": "^1.19.4",
+    "react-dom": "19.3.1",
+    "react-is": "^19.2.5",
+    "react-leaflet": "^4.2.1",
+    "react-map-gl": "^8.1.1",
+    "recharts": "^3.8.1",
+    "resend": "^6.10.0",
+    "sharp": "0.35.5",
+    "stripe": "^22.0.0",
+    "three": "^0.185.1",
+    "tus-js-client": "^4.3.1",
+    "web-push": "^3.6.7",
+    "zod": "4.6.6",
+    "zustand": "^5.0.12"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.21",
+    "@types/node": "^20",
+    "@types/pg": "^8.20.0",
+    "@types/react": "19.3.3",
+    "@types/react-big-calendar": "^1.16.3",
+    "@types/react-dom": "19.3.0",
+    "@types/web-push": "^3.6.4",
+    "@typescript-eslint/eslint-plugin": "8.56.0",
+    "@typescript-eslint/parser": "8.56.0",
+    "eslint": "10.16.0",
+    "eslint-config-next": "16.4.6",
+    "postcss": "^8",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^5"
+  },
+  "overrides": {
+    "ws": "8.23.0",
+    "next-pwa": {
+      "workbox-webpack-plugin": "7.4.1"
+    },
+    "workbox-build": {
+      "glob": "14.0.7"
+    }
+  }
+}

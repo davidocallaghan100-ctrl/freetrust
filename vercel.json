@@ -1,0 +1,57 @@
+{
+  "buildCommand": "npm run build",
+  "crons": [
+    {
+      "path": "/api/cron/weekly-digest",
+      "schedule": "0 8 * * 1"
+    },
+    {
+      "path": "/api/cron/event-reminders",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/campaigns",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/onboarding-sequence",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/outbound-sequence",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/sync-eventbrite",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/delivery-nudge",
+      "schedule": "*/30 * * * *"
+    },
+    {
+      "path": "/api/cron/monthly-statement",
+      "schedule": "0 7 1 * *"
+    },
+    {
+      "path": "/api/cron/scheduled-post-fanout",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/refresh-external-products",
+      "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/refresh-external-services",
+      "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/stories-cleanup",
+      "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/e2e-test-cleanup",
+      "schedule": "*/15 * * * *"
+    }
+  ]
+}
