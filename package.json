@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "test:admin-overview": "node --experimental-strip-types --test scripts/admin-overview.test.mjs",
     "test:search": "node --experimental-strip-types --test scripts/search-core.test.mjs scripts/search-ranking.test.mjs scripts/search-route-contract.test.mjs scripts/search-external-catalog.test.mjs",
-    "test:held-payout": "node --experimental-strip-types --test scripts/held-payout-policy.test.mjs scripts/held-payout-migrations.test.mjs scripts/stripe-account-updated.test.mjs",
+    "test:held-payout": "node --experimental-strip-types --test scripts/held-payout-policy.test.mjs scripts/held-payout-migrations.test.mjs scripts/stripe-account-updated.test.mjs scripts/held-payout-runtime.test.mjs scripts/held-payout-connect-webhook-runtime.test.mjs scripts/held-payout-stripe-webhook-runtime.test.mjs",
     "test:developer-api": "node --experimental-strip-types --test lib/developer-api/developer-api-core.test.mjs",
     "test:cj": "node --experimental-strip-types --test scripts/cj-client.test.mjs",
     "setup:rent-share": "node scripts/setup-rent-share.mjs"
