@@ -2128,7 +2128,7 @@ export default function CreatePage() {
             </div>
             <div style={s.row}>
               <div>
-                <label style={s.label}>Price (₮)</label>
+                <label style={s.label}>Price</label>
                 <input type="number" style={s.input} placeholder="0" value={f('price')} onChange={e => setField('price', e.target.value)} />
               </div>
               <div>
@@ -2521,7 +2521,9 @@ export default function CreatePage() {
               <img src={uploadedPhotoUrls[0]} alt="Service cover preview" style={{ width: '100%', maxHeight: '220px', objectFit: 'cover', borderRadius: '8px', marginBottom: '0.9rem' }} />
             )}
             <div style={{ fontWeight: 700, fontSize: '1.1rem', color: 'var(--ft-text)' }}>{f('title') || (selectedType === 'service' ? 'Service Title' : 'Product Title')}</div>
-            <div style={{ color: 'var(--ft-accent)', fontSize: '1rem', fontWeight: 700, marginTop: '0.25rem' }}>₮{f('price') || '0'}</div>
+            <div style={{ color: 'var(--ft-accent)', fontSize: '1rem', fontWeight: 700, marginTop: '0.25rem' }}>
+              {selectedType === 'service' ? (f('price') || '0') : `₮${f('price') || '0'}`}
+            </div>
             <div style={{ color: 'var(--ft-text-secondary)', fontSize: '0.88rem', marginTop: '0.75rem' }}>{f('description')}</div>
           </div>
         )
