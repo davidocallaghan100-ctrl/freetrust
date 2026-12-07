@@ -4,11 +4,12 @@ import test from 'node:test'
 import { resolveSettlementAlertRecipient } from '../lib/resend.ts'
 import { buildCustomOrderTermsSnapshot, customOrderAmountCents, customOrderTermsMatch } from '../lib/orders/custom-order-acceptance.ts'
 import { selectAppDisputeForSettlementLine } from '../lib/settlement/admin-dispute-scope.ts'
-import { assertFullHeldRefundAmountCents, buildDisputeRestoreIdempotencyKey, buildExternalRefundReversalIdempotencyKey, buildHeldTransferIdempotencyKey, calculateDisputeReversalCents, calculateExternalRefundRecovery, calculateFullLineRefundAmountCents, calculateRefundAllocation, computeMarketplaceFeeCents, computeReviewDeadline, createThenRecheckPayout, isHeldPayoutAppDisputeOutcomeAllowed, isHeldPayoutExtensionEventAllowed, isHeldPayoutPolicyEventAllowed, normalizeExternalRefundAllocations, parseHeldPayoutPilotMaxOrderCents, parseHeldPayoutPilotSellerIds, resolveHeldPayoutEligibility, resolveHeldPayoutExtensionEligibility, stripeDisputeAdminAction, stripeDisputeEventPriority, stripeTestModeReady } from '../lib/settlement/policy.ts'
+import { assertFullHeldRefundAmountCents, buildDisputeRestoreIdempotencyKey, buildExternalRefundReversalIdempotencyKey, buildHeldTransferIdempotencyKey, calculateDisputeReversalCents, calculateExternalRefundRecovery, calculateFullLineRefundAmountCents, calculateRefundAllocation, compareStripeDisputeEvents, computeMarketplaceFeeCents, computeReviewDeadline, createThenRecheckPayout, isHeldPayoutAppDisputeOutcomeAllowed, isHeldPayoutExtensionEventAllowed, isHeldPayoutExtensionProcessingContextAllowed, isHeldPayoutPolicyEventAllowed, isHeldPayoutProcessingEnvironmentSupported, isHeldPayoutProcessingIdentityAllowed, isStripeDisputeAdminActionableEvent, normalizeExternalRefundAllocations, parseHeldPayoutPilotMaxOrderCents, parseHeldPayoutPilotSellerIds, resolveHeldPayoutEligibility, resolveHeldPayoutExtensionEligibility, stripeDisputeAdminAction, stripeDisputeEventPriority, stripeTestModeReady } from '../lib/settlement/policy.ts'
 
 const readSource = relativePath => readFileSync(new URL(relativePath, import.meta.url), 'utf8')
 const externalRefundSource = readSource('../lib/settlement/external-refunds.ts')
 const heldPayoutSource = readSource('../lib/settlement/held-payout.ts')
+const stripeDisputeSource = readSource('../lib/settlement/stripe-disputes.ts')
 const externalRefundMigration = readSource('../supabase/migrations/20261201122000_external_refund_reconciliation.sql')
 const stripeWebhookSource = readSource('../app/api/webhooks/stripe/route.ts')
 const connectWebhookSource = readSource('../app/api/webhooks/stripe/connect/route.ts')
@@ -169,16 +170,45 @@ test('dispute reversal is limited to the unreversed Stripe transfer balance', ()
   assert.throws(() => calculateDisputeReversalCents(0, 0), /amounts are invalid/)
 })
 
-test('only final Stripe win/loss outcomes map to admin reconciliation actions', () => {
+test('final Stripe non-chargeback outcomes restore sellers; customer losses confirm chargeback', () => {
   assert.equal(stripeDisputeAdminAction('won'), 'restore_seller')
+  assert.equal(stripeDisputeAdminAction('warning_closed'), 'restore_seller')
+  assert.equal(stripeDisputeAdminAction('prevented'), 'restore_seller')
   assert.equal(stripeDisputeAdminAction('lost'), 'confirm_chargeback')
   assert.equal(stripeDisputeAdminAction('under_review'), null)
-  assert.equal(stripeDisputeAdminAction('warning_closed'), null)
+  assert.equal(stripeDisputeAdminAction('warning_needs_response'), null)
+})
+
+test('only documented terminal Stripe dispute events are actionable', () => {
+  assert.equal(isStripeDisputeAdminActionableEvent('charge.dispute.closed', 'won'), true)
+  assert.equal(isStripeDisputeAdminActionableEvent('charge.dispute.closed', 'warning_closed'), true)
+  assert.equal(isStripeDisputeAdminActionableEvent('charge.dispute.closed', 'lost'), true)
+  assert.equal(isStripeDisputeAdminActionableEvent('charge.dispute.updated', 'prevented'), true)
+  assert.equal(isStripeDisputeAdminActionableEvent('charge.dispute.closed', 'prevented'), false)
+  assert.equal(isStripeDisputeAdminActionableEvent('charge.dispute.updated', 'warning_closed'), false)
+  assert.equal(isStripeDisputeAdminActionableEvent('charge.dispute.updated', 'under_review'), false)
+  assert.match(adminSettlementRouteSource, /isStripeDisputeAdminActionableEvent\(event\.event_type, event\.status\)/)
+  assert.match(stripeDisputeSource, /isStripeDisputeAdminActionableEvent\(closeEvent\.event_type, closeEvent\.status\)/)
+  assert.match(adminSettlementPageSource, /stripeDispute\.event_type === 'charge\.dispute\.updated' && stripeDispute\.status === 'prevented'/)
 })
 
 test('Stripe close events outrank same-second out-of-order open updates', () => {
   assert.ok(stripeDisputeEventPriority('charge.dispute.closed', 'won') > stripeDisputeEventPriority('charge.dispute.updated', 'under_review'))
   assert.ok(stripeDisputeEventPriority('charge.dispute.updated', 'lost') > stripeDisputeEventPriority('charge.dispute.created', 'needs_response'))
+  assert.ok(stripeDisputeEventPriority('charge.dispute.updated', 'prevented') > stripeDisputeEventPriority('charge.dispute.created', 'needs_response'))
+})
+
+test('latest Stripe dispute event uses a stable event-id tie-break matching the database', () => {
+  const common = {
+    dispute_id: 'dp_tie', charge_id: 'ch_tie', event_type: 'charge.dispute.updated',
+    status: 'under_review', event_created_at: '2026-12-06T12:00:00.000Z',
+    created_at: '2026-12-06T12:00:01.000Z',
+  }
+  const ordered = [
+    { ...common, stripe_event_id: 'evt_A' },
+    { ...common, stripe_event_id: 'evt_B' },
+  ].sort(compareStripeDisputeEvents)
+  assert.equal(ordered[0]?.stripe_event_id, 'evt_B')
 })
 
 test('held payout test mode is disabled in production deployments', () => {
@@ -441,11 +471,11 @@ test('basket/custom live pilot requires both flags, every seller allowlisted, an
   }).blockLegacyFallback, true)
 })
 
-test('basket/custom held webhooks must match the eligible Stripe mode and aggregate order rules', () => {
+test('basket/custom held webhooks process persisted orders despite admission flags changing', () => {
   const sellerId = '11111111-1111-4111-8111-111111111111'
   const config = {
-    marketplaceEnabled: true,
-    livePilotEnabled: true,
+    marketplaceEnabled: false,
+    livePilotEnabled: false,
     stripeSecretKey: 'sk_live_example',
     vercelEnv: 'production',
     sellerIds: sellerId,
@@ -454,8 +484,12 @@ test('basket/custom held webhooks must match the eligible Stripe mode and aggreg
   const input = { config, sellerIds: [sellerId], totalAmountCents: 1_000 }
   assert.equal(isHeldPayoutExtensionEventAllowed({ ...input, livemode: true }), true)
   assert.equal(isHeldPayoutExtensionEventAllowed({ ...input, livemode: false }), false)
-  assert.equal(isHeldPayoutExtensionEventAllowed({ ...input, totalAmountCents: 1_001, livemode: true }), false)
-  assert.equal(isHeldPayoutExtensionEventAllowed({ ...input, config: { ...config, livePilotEnabled: false }, livemode: true }), false)
+  assert.equal(isHeldPayoutExtensionEventAllowed({ ...input, totalAmountCents: 1_001, livemode: true }), true)
+  assert.equal(isHeldPayoutExtensionEventAllowed({ ...input, sellerIds: ['bad-id'], livemode: true }), false)
+  assert.equal(isHeldPayoutExtensionProcessingContextAllowed(
+    { ...config, livePilotEnabled: false, marketplaceEnabled: false, sellerIds: '', maxOrderEur: 'invalid' },
+    [sellerId], 50_000,
+  ), true)
 })
 
 test('held refund API and every settlement helper reject partial or previously-refunded single-item amounts', () => {
@@ -501,21 +535,48 @@ test('all settlement entry points fail closed on unresolved or action-mismatched
   assert.match(adminSettlementPageSource, /!row\.appDisputeBlocksRefund/)
 })
 
-test('held-payout webhook policy accepts only matching Stripe mode and live-pilot sellers', () => {
+test('held-payout webhook policy processes valid persisted identities with admission flags off', () => {
   const sellerId = '11111111-1111-4111-8111-111111111111'
   const config = {
-    marketplaceEnabled: true,
-    livePilotEnabled: true,
+    marketplaceEnabled: false,
+    livePilotEnabled: false,
     stripeSecretKey: 'sk_live_example',
     vercelEnv: 'production',
-    sellerIds: sellerId,
+    sellerIds: '',
   }
   assert.equal(isHeldPayoutPolicyEventAllowed({ config, livemode: true, identities: [{ sellerId, amountCents: 2_000 }] }), true)
-  assert.equal(isHeldPayoutPolicyEventAllowed({ config, livemode: true, identities: [{ sellerId, amountCents: 2_001 }] }), false)
-  assert.equal(isHeldPayoutPolicyEventAllowed({ config, livemode: true, identities: [{ sellerId: '22222222-2222-4222-8222-222222222222', amountCents: 1_000 }] }), false)
+  assert.equal(isHeldPayoutPolicyEventAllowed({ config, livemode: true, identities: [{ sellerId, amountCents: 2_001 }] }), true)
+  assert.equal(isHeldPayoutPolicyEventAllowed({ config, livemode: true, identities: [{ sellerId: '22222222-2222-4222-8222-222222222222', amountCents: 1_000 }] }), true)
   assert.equal(isHeldPayoutPolicyEventAllowed({ config, livemode: false, identities: [{ sellerId, amountCents: 1_000 }] }), false)
   assert.equal(isHeldPayoutPolicyEventAllowed({ config: { ...config, stripeSecretKey: 'sk_test_example', livePilotEnabled: false, vercelEnv: 'preview' }, livemode: false, identities: [] }), true)
   assert.equal(isHeldPayoutPolicyEventAllowed({ config: { ...config, stripeSecretKey: 'sk_test_example', livePilotEnabled: false, vercelEnv: 'preview' }, livemode: true, identities: [{ sellerId, amountCents: 1_000 }] }), false)
+  assert.equal(isHeldPayoutPolicyEventAllowed({ config, livemode: true, identities: [] }), false)
+  assert.equal(resolveHeldPayoutEligibility({ config, sellerId, amountCents: 2_000 }).enabled, false)
+  assert.equal(isHeldPayoutProcessingEnvironmentSupported({ ...config, marketplaceEnabled: false, livePilotEnabled: false }), true)
+  assert.equal(isHeldPayoutProcessingIdentityAllowed({ ...config, sellerIds: '', maxOrderEur: 'invalid' }, { sellerId, amountCents: 25_000 }), true)
+  assert.equal(isHeldPayoutProcessingIdentityAllowed(config, { sellerId: null, amountCents: 1_000 }), false)
+})
+
+test('chargeback handling locks persisted state before provider reversal and records Connect reversal atomically', () => {
+  const disputeHandlerStart = stripeDisputeSource.indexOf('async function lockChargeForDispute(')
+  const disputeHandlerEnd = stripeDisputeSource.indexOf('async function ensureAndRecordDisputeTransferReversal(', disputeHandlerStart)
+  const disputeHandler = stripeDisputeSource.slice(disputeHandlerStart, disputeHandlerEnd)
+  const connectHandlerStart = connectWebhookSource.indexOf('async function handleTransferReversal(')
+  const connectHandlerEnd = connectWebhookSource.indexOf('async function listAllTransferReversals(', connectHandlerStart)
+  const connectHandler = connectWebhookSource.slice(connectHandlerStart, connectHandlerEnd)
+
+  assert.ok(disputeHandlerStart >= 0 && disputeHandlerEnd > disputeHandlerStart)
+  assert.ok(disputeHandler.indexOf("rpc('lock_held_charge_for_dispute'") < disputeHandler.indexOf('ensureAndRecordDisputeTransferReversal('))
+  assert.match(connectHandler, /rpc\('record_held_connect_chargeback_reversal'/)
+  assert.doesNotMatch(connectHandler, /\.update\(\{ state: 'chargeback'/)
+  assert.match(connectHandler, /reversal\.amount !== Number\(ledger\.amount_cents\)/)
+  assert.match(readSource('../supabase/migrations/20261206230000_held_payout_chargeback_lock.sql'), /p_reversal_amount IS DISTINCT FROM v_ledger\.amount_cents/)
+  const confirmStart = stripeDisputeSource.indexOf("if (input.action === 'confirm_chargeback')")
+  const confirmEnd = stripeDisputeSource.indexOf('\n    } else {', confirmStart)
+  const confirmSource = stripeDisputeSource.slice(confirmStart, confirmEnd)
+  assert.ok(confirmStart >= 0 && confirmEnd > confirmStart)
+  assert.match(confirmSource, /ensureAndRecordDisputeTransferReversal\(/)
+  assert.doesNotMatch(confirmSource, /transfers\.createReversal\(/)
 })
 
 test('Stripe webhook entry points resolve persisted pilot seller identities before live processing', () => {
@@ -531,7 +592,9 @@ test('Stripe webhook entry points resolve persisted pilot seller identities befo
   const reversalStart = connectWebhookSource.indexOf('async function handleTransferReversal(')
   const reversalHandler = connectWebhookSource.slice(reversalStart)
   assert.match(reversalHandler, /\.eq\('transfer_id', transferId\)\s*\.eq\('stripe_account_id', accountId\)/)
-  assert.match(reversalHandler, /\.eq\('id', ledger\.id\)\s*\.eq\('transfer_id', transferId\)\s*\.eq\('stripe_account_id', accountId\)/)
+  assert.match(reversalHandler, /rpc\('record_held_connect_chargeback_reversal'/)
+  assert.match(reversalHandler, /p_stripe_account_id: accountId/)
+  assert.match(reversalHandler, /p_transfer_id: transferId/)
 })
 
 test('basket/custom checkout and held webhooks share the test/live extension eligibility gate', () => {
@@ -668,7 +731,7 @@ test('basket payout release revalidates aggregate eligibility and provider ident
   assert.ok(payoutLookup < refundPreflight && refundPreflight < claim && claim < payoutCreate)
   assert.match(basketRelease, /existingPayout\.metadata\?\.order_line_id !== input\.orderLineId/)
   assert.match(basketRelease, /Number\(claimed\.amount_cents\) !== amount/)
-  assert.match(eligibility, /getHeldPayoutExtensionEligibility\(/)
+  assert.match(eligibility, /isHeldPayoutExtensionProcessingContextAllowed\(/)
   assert.match(eligibility, /basketTotalCents !== chargedAmountCents/)
   assert.match(eligibility, /Number\.isSafeInteger\(subtotalCents\)/)
 })

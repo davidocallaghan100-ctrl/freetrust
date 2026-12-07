@@ -30,8 +30,9 @@ process.env.VERCEL_ENV = 'test'
 
 const { allocateUnallocatedHeldRefund, confirmHeldRefundsFromRefundEvent, preflightHeldRefundsBeforeRelease } =
   await import('../lib/settlement/external-refunds.ts')
-const { reconcileHeldRefund, refundHeldLedgerRow } =
+const { reconcileHeldRefund, refundHeldLedgerRow, releaseHeldOrder } =
   await import('../lib/settlement/held-payout.ts')
+const { handleHeldStripeDisputeEvent } = await import('../lib/settlement/stripe-disputes.ts')
 
 before(() => {
   assert.equal(process.env.MARKETPLACE_HELD_PAYOUTS_ENABLED, 'true')
@@ -80,6 +81,13 @@ class FakeQuery {
   order() { return this }
   limit() { return this }
 
+  upsert(values, options = {}) {
+    this.operation = 'upsert'
+    this.values = values
+    this.upsertOptions = options
+    return this
+  }
+
   async maybeSingle() {
     const result = await this.execute()
     return { ...result, data: Array.isArray(result.data) ? result.data[0] ?? null : result.data }
@@ -111,6 +119,20 @@ class FakeQuery {
       const inserted = Array.isArray(this.values) ? this.values : [this.values]
       rows.push(...inserted)
       return { data: this.returning ? structuredClone(inserted) : null, error: null }
+    }
+
+    if (this.operation === 'upsert') {
+      const values = Array.isArray(this.values) ? this.values : [this.values]
+      const conflictColumns = String(this.upsertOptions?.onConflict ?? '').split(',').filter(Boolean)
+      for (const value of values) {
+        const existing = conflictColumns.length
+          ? rows.find(row => conflictColumns.every(column => row[column] === value[column]))
+          : null
+        if (existing && this.upsertOptions?.ignoreDuplicates) continue
+        if (existing) Object.assign(existing, value)
+        else rows.push(structuredClone(value))
+      }
+      return { data: null, error: null }
     }
 
     throw new Error(`Unsupported fake Supabase operation ${this.operation}`)
@@ -314,6 +336,281 @@ function createFakeStripe({ refunds = [], currentRefund = null, reversalPages = 
   }
   return stripe
 }
+
+test('persisted held-order release still runs when all new-order pilot gates are off', async () => {
+  const priorEnv = {
+    marketplace: process.env.MARKETPLACE_HELD_PAYOUTS_ENABLED,
+    livePilot: process.env.HELD_PAYOUTS_LIVE_PILOT,
+    sellerIds: process.env.HELD_PAYOUTS_PILOT_SELLER_IDS,
+    maxOrder: process.env.HELD_PAYOUTS_PILOT_MAX_ORDER_EUR,
+    stripeKey: process.env.STRIPE_SECRET_KEY,
+    vercelEnv: process.env.VERCEL_ENV,
+  }
+  process.env.MARKETPLACE_HELD_PAYOUTS_ENABLED = 'false'
+  process.env.HELD_PAYOUTS_LIVE_PILOT = 'false'
+  process.env.HELD_PAYOUTS_PILOT_SELLER_IDS = ''
+  process.env.HELD_PAYOUTS_PILOT_MAX_ORDER_EUR = '1'
+  process.env.STRIPE_SECRET_KEY = 'sk_live_local_fake_only'
+  process.env.VERCEL_ENV = 'production'
+
+  try {
+    const timeline = []
+    const db = createRefundDb()
+    db.timeline = timeline
+    db.tables.orders[0].status = 'delivered'
+    db.rpcHandlers.set('claim_held_order_release', args => {
+      const order = db.tables.orders.find(row => row.id === args.p_order_id)
+      if (!order || order.status !== args.p_expected_status) return { data: false, error: null }
+      order.status = 'release_pending'
+      return { data: true, error: null }
+    })
+    db.rpcHandlers.set('assert_held_order_release_allowed', () => ({ data: true, error: null }))
+
+    const stripe = createFakeStripe({ timeline })
+    stripe.charges.retrieve = async id => ({ ...testCharge, id, livemode: true })
+    const payoutCreates = []
+    stripe.accounts = {
+      retrieve: async () => ({
+        charges_enabled: true,
+        payouts_enabled: true,
+        settings: { payouts: { schedule: { interval: 'manual' } } },
+      }),
+    }
+    stripe.payouts = {
+      list: async () => ({ data: [], has_more: false }),
+      create: async params => {
+        payoutCreates.push(params)
+        return { id: 'po_flags_off_runtime', metadata: params.metadata }
+      },
+    }
+
+    const result = await releaseHeldOrder({
+      db, stripe, orderId: testLedger.order_id, actor: 'system', reason: 'persisted held order flags-off regression',
+    })
+
+    assert.equal(result.status, 'release_pending')
+    assert.deepEqual(result.payoutIds, ['po_flags_off_runtime'])
+    assert.equal(payoutCreates.length, 1)
+    assert.equal(db.tables.settlement_ledger[0].payout_id, 'po_flags_off_runtime')
+    assert.equal(db.tables.orders[0].status, 'release_pending')
+  } finally {
+    for (const [name, value] of Object.entries({
+      MARKETPLACE_HELD_PAYOUTS_ENABLED: priorEnv.marketplace,
+      HELD_PAYOUTS_LIVE_PILOT: priorEnv.livePilot,
+      HELD_PAYOUTS_PILOT_SELLER_IDS: priorEnv.sellerIds,
+      HELD_PAYOUTS_PILOT_MAX_ORDER_EUR: priorEnv.maxOrder,
+      STRIPE_SECRET_KEY: priorEnv.stripeKey,
+      VERCEL_ENV: priorEnv.vercelEnv,
+    })) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
+  }
+})
+
+test('failed Stripe dispute reversal keeps the atomic chargeback lock and blocks release', async () => {
+  const timeline = []
+  const db = new FakeSupabase({
+    settlement_ledger: [structuredClone(testLedger)],
+    orders: [{
+      id: testLedger.order_id, type: 'service', status: 'paid_held', refund_status: 'none',
+      title: 'Test held order',
+    }],
+    disputes: [],
+    settlement_dispute_events: [],
+    settlement_dispute_resolutions: [],
+    settlement_dispute_snapshots: [],
+    settlement_dispute_reversal_attempts: [],
+    settlement_audit_log: [],
+  }, timeline)
+
+  db.rpcHandlers.set('lock_held_charge_for_dispute', args => {
+    const ledger = db.tables.settlement_ledger[0]
+    const order = db.tables.orders[0]
+    db.tables.settlement_dispute_snapshots.push({
+      dispute_id: args.p_dispute_id,
+      charge_id: args.p_charge_id,
+      ledger_id: ledger.id,
+      order_id: order.id,
+      snapshot: { ledger: structuredClone(ledger), order: structuredClone(order) },
+    })
+    ledger.state = 'chargeback'
+    ledger.chargeback_reversal_status = args.p_allow_transfer_reversal ? 'pending' : 'not_required'
+    order.status = 'chargeback_open'
+    return { data: true, error: null }
+  })
+  db.rpcHandlers.set('claim_held_chargeback_reversal_attempt', args => {
+    const ledger = db.tables.settlement_ledger[0]
+    db.tables.settlement_dispute_reversal_attempts.push({
+      ledger_id: args.p_ledger_id, dispute_id: args.p_dispute_id, attempt_no: 1,
+      transfer_id: ledger.transfer_id, state: 'processing', error: null,
+    })
+    ledger.chargeback_reversal_status = 'processing'
+    return {
+      data: {
+        status: 'claimed', attempt_no: 1,
+        idempotency_key: `test-${args.p_ledger_id}-${args.p_dispute_id}`,
+        transfer_id: ledger.transfer_id,
+      },
+      error: null,
+    }
+  })
+  db.rpcHandlers.set('record_held_chargeback_reversal_attempt', args => {
+    const ledger = db.tables.settlement_ledger[0]
+    const attempt = db.tables.settlement_dispute_reversal_attempts[0]
+    attempt.state = args.p_state
+    attempt.error = args.p_error
+    ledger.chargeback_reversal_status = args.p_state === 'succeeded' ? 'succeeded' : 'retryable'
+    ledger.chargeback_reversal_last_error = args.p_error
+    if (args.p_reversal_id) ledger.transfer_reversal_id = args.p_reversal_id
+    return { data: true, error: null }
+  })
+
+  const stripe = createFakeStripe({ timeline })
+  stripe.transfers.createReversal = async () => {
+    timeline.push('stripe:dispute-reversal-failed')
+    throw new Error('simulated Stripe transfer reversal failure')
+  }
+  const dispute = {
+    id: 'dp_chargeback_runtime', object: 'dispute', status: 'needs_response',
+    charge: testCharge.id, livemode: false, amount: 10_000, currency: 'eur',
+    created: 1_797_000_000, reason: 'product_not_received',
+  }
+  const event = {
+    id: 'evt_chargeback_runtime', type: 'charge.dispute.created', livemode: false,
+    created: dispute.created, data: { object: dispute },
+  }
+
+  await assert.rejects(
+    () => handleHeldStripeDisputeEvent(db, stripe, event),
+    /simulated Stripe transfer reversal failure/,
+  )
+
+  assert.ok(timeline.indexOf('rpc:lock_held_charge_for_dispute') < timeline.indexOf('stripe:dispute-reversal-failed'))
+  assert.equal(db.tables.settlement_ledger[0].state, 'chargeback')
+  assert.equal(db.tables.settlement_ledger[0].chargeback_reversal_status, 'retryable')
+  assert.equal(db.tables.orders[0].status, 'chargeback_open')
+  assert.equal(db.tables.settlement_dispute_reversal_attempts[0].state, 'failed')
+  assert.match(db.tables.settlement_dispute_reversal_attempts[0].error, /simulated Stripe transfer reversal failure/)
+
+  // First prove the normal chargeback-open state is blocked, then bypass that
+  // UI-level status check to ensure the persisted settlement lock is itself
+  // non-releasable even if an order status is stale.
+  await assert.rejects(
+    () => releaseHeldOrder({ db, stripe, orderId: testLedger.order_id, actor: 'admin', reason: 'release must stay blocked' }),
+    /disputed order requires|open Stripe chargeback/i,
+  )
+  db.tables.orders[0].status = 'delivered'
+  await assert.rejects(
+    () => releaseHeldOrder({ db, stripe, orderId: testLedger.order_id, actor: 'admin', reason: 'stale status regression' }),
+    /No held settlement rows are available for release/,
+  )
+})
+
+test('ambiguous Stripe dispute reversal result stays unresolved and cannot become a restore-safe failure', async () => {
+  const db = new FakeSupabase({
+    settlement_ledger: [structuredClone(testLedger)],
+    orders: [{
+      id: testLedger.order_id, type: 'service', status: 'paid_held', refund_status: 'none',
+      title: 'Ambiguous reversal test order',
+    }],
+    settlement_dispute_events: [], settlement_dispute_resolutions: [],
+    settlement_dispute_snapshots: [], settlement_dispute_reversal_attempts: [], settlement_audit_log: [],
+  })
+  db.rpcHandlers.set('lock_held_charge_for_dispute', args => {
+    const ledger = db.tables.settlement_ledger[0]
+    const order = db.tables.orders[0]
+    db.tables.settlement_dispute_snapshots.push({
+      dispute_id: args.p_dispute_id, charge_id: args.p_charge_id,
+      ledger_id: ledger.id, order_id: order.id,
+      snapshot: { ledger: structuredClone(ledger), order: structuredClone(order) },
+    })
+    ledger.state = 'chargeback'
+    ledger.chargeback_reversal_status = 'pending'
+    order.status = 'chargeback_open'
+    return { data: true, error: null }
+  })
+  db.rpcHandlers.set('claim_held_chargeback_reversal_attempt', args => {
+    const ledger = db.tables.settlement_ledger[0]
+    db.tables.settlement_dispute_reversal_attempts.push({
+      ledger_id: args.p_ledger_id, dispute_id: args.p_dispute_id, attempt_no: 1,
+      transfer_id: ledger.transfer_id, idempotency_key: 'stable-dispute-reversal-key', state: 'processing',
+    })
+    return { data: {
+      status: 'claimed', attempt_no: 1, idempotency_key: 'stable-dispute-reversal-key',
+      transfer_id: ledger.transfer_id,
+    }, error: null }
+  })
+  db.rpcHandlers.set('record_held_chargeback_reversal_attempt', args => {
+    const ledger = db.tables.settlement_ledger[0]
+    const attempt = db.tables.settlement_dispute_reversal_attempts[0]
+    attempt.state = args.p_state
+    attempt.error = args.p_error
+    ledger.chargeback_reversal_status = args.p_state === 'uncertain' ? 'uncertain' : 'retryable'
+    ledger.chargeback_reversal_last_error = args.p_error
+    return { data: true, error: null }
+  })
+
+  const stripe = createFakeStripe()
+  stripe.transfers.createReversal = async () => {
+    const error = new Error('connection timed out after sending reversal request')
+    error.type = 'StripeConnectionError'
+    throw error
+  }
+  const dispute = {
+    id: 'dp_ambiguous_runtime', object: 'dispute', status: 'needs_response',
+    charge: testCharge.id, livemode: false, amount: 10_000, currency: 'eur',
+    created: 1_797_000_100, reason: 'product_not_received',
+  }
+  const event = {
+    id: 'evt_ambiguous_runtime', type: 'charge.dispute.created', livemode: false,
+    created: dispute.created, data: { object: dispute },
+  }
+
+  await assert.rejects(
+    () => handleHeldStripeDisputeEvent(db, stripe, event),
+    /connection timed out after sending reversal request/,
+  )
+  assert.equal(db.tables.settlement_ledger[0].state, 'chargeback')
+  assert.equal(db.tables.settlement_ledger[0].chargeback_reversal_status, 'uncertain')
+  assert.equal(db.tables.settlement_dispute_reversal_attempts[0].state, 'uncertain')
+})
+
+test('new terminal Stripe dispute event is not hidden by an older completed action at the same timestamp', async () => {
+  const eventCreatedAt = new Date(1_797_000_200 * 1000).toISOString()
+  const oldEventId = 'evt_prevented_same_second'
+  const newerEventId = 'evt_z_closed_lost_same_second'
+  const db = new FakeSupabase({
+    settlement_ledger: [structuredClone(testLedger)],
+    orders: [{ id: testLedger.order_id, status: 'paid_held', refund_status: 'none', title: 'Same-second dispute test' }],
+    settlement_dispute_events: [{
+      stripe_event_id: oldEventId, dispute_id: 'dp_same_second', charge_id: testCharge.id,
+      event_type: 'charge.dispute.updated', status: 'prevented', event_created_at: eventCreatedAt,
+      created_at: eventCreatedAt,
+    }],
+    settlement_dispute_resolutions: [{
+      closing_event_id: oldEventId, dispute_id: 'dp_same_second', state: 'completed',
+      closing_event_created_at: eventCreatedAt,
+    }],
+    settlement_dispute_snapshots: [],
+  })
+  db.rpcHandlers.set('lock_held_charge_for_dispute', () => ({ data: false, error: null }))
+  const stripe = createFakeStripe()
+  const dispute = {
+    id: 'dp_same_second', object: 'dispute', status: 'lost', charge: testCharge.id,
+    livemode: false, amount: 10_000, currency: 'eur', created: 1_797_000_200,
+    reason: 'product_not_received',
+  }
+  const event = {
+    id: newerEventId, type: 'charge.dispute.closed', livemode: false,
+    created: dispute.created, data: { object: dispute },
+  }
+
+  await handleHeldStripeDisputeEvent(db, stripe, event)
+
+  const lockCall = db.rpcCalls.find(call => call.name === 'lock_held_charge_for_dispute')
+  assert.equal(lockCall?.args.p_stripe_event_id, newerEventId)
+})
 
 const pendingRefund = {
   id: 're_external_pending', object: 'refund', status: 'pending', charge: testCharge.id,

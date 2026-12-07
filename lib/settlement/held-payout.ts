@@ -9,10 +9,12 @@ import {
   createThenRecheckPayout,
   isHeldPayoutAppDisputeOutcomeAllowed,
   isHeldPayoutExtensionEventAllowed as resolveHeldPayoutExtensionEventAllowed,
+  isHeldPayoutExtensionProcessingContextAllowed,
   isHeldPayoutPolicyEventAllowed,
+  isHeldPayoutProcessingEnvironmentSupported as resolveHeldPayoutProcessingEnvironmentSupported,
+  isHeldPayoutProcessingIdentityAllowed as resolveHeldPayoutProcessingIdentityAllowed,
   resolveHeldPayoutEligibility,
   resolveHeldPayoutExtensionEligibility,
-  stripeTestModeReady,
   type HeldPayoutExtensionEligibility,
   type HeldPayoutPilotIdentity,
 } from '@/lib/settlement/policy'
@@ -97,19 +99,27 @@ export function isHeldPayoutEventAllowed(livemode: boolean, identities: HeldPayo
   })
 }
 
-export function assertHeldPayoutOperationAllowed(identities: HeldPayoutPilotIdentity[]): void {
-  if (!isHeldPayoutFlowEnabled()) throw new Error('Held-payout settlement is disabled for the configured Stripe environment')
-  if (stripeTestModeReady()) return
-  if (!identities.length || identities.some(identity =>
-    identity.amountCents === undefined
-      || !isHeldPayoutFlowEnabled(identity.sellerId, identity.amountCents)
-      || resolveHeldPayoutEligibility({
-        config: heldPayoutPolicyConfig(),
-        sellerId: identity.sellerId,
-        amountCents: identity.amountCents,
-      }).mode !== 'live',
-  )) {
-    throw new Error('Held-payout action is limited to allowlisted live-pilot sellers and orders within the configured cap')
+export function isHeldPayoutProcessingEnvironmentAvailable(): boolean {
+  return resolveHeldPayoutProcessingEnvironmentSupported(heldPayoutPolicyConfig())
+}
+
+export function isHeldPayoutProcessingIdentityAvailable(identity: HeldPayoutPilotIdentity): boolean {
+  return resolveHeldPayoutProcessingIdentityAllowed(heldPayoutPolicyConfig(), identity)
+}
+
+export function isHeldPayoutExtensionProcessingContextAvailable(
+  sellerIds: Array<string | null | undefined>,
+  totalAmountCents: number,
+): boolean {
+  return isHeldPayoutExtensionProcessingContextAllowed(heldPayoutPolicyConfig(), sellerIds, totalAmountCents)
+}
+
+export function assertHeldPayoutProcessingAllowed(identities: HeldPayoutPilotIdentity[]): void {
+  if (!isHeldPayoutProcessingEnvironmentAvailable()) {
+    throw new Error('Held-payout processing is unavailable for the configured Stripe environment')
+  }
+  if (!identities.length || identities.some(identity => !isHeldPayoutProcessingIdentityAvailable(identity))) {
+    throw new Error('Held-payout processing requires persisted seller identities and positive amounts')
   }
 }
 
@@ -434,7 +444,7 @@ export async function recordHeldPaymentAwaitingPayoutSetup(input: {
   platformFeeCents: number
   currency: string
 }) {
-  assertHeldPayoutOperationAllowed([{ sellerId: input.sellerId, amountCents: input.grossAmountCents }])
+  assertHeldPayoutProcessingAllowed([{ sellerId: input.sellerId, amountCents: input.grossAmountCents }])
   const amount = input.grossAmountCents - input.platformFeeCents
   if (!Number.isSafeInteger(amount) || amount <= 0 || !input.chargeId) {
     throw new Error('Captured payment amount or source charge is invalid')
@@ -498,7 +508,7 @@ export async function createHeldTransfer(input: {
   currency: string
   actor?: 'buyer' | 'seller' | 'admin' | 'system'
 }) {
-  assertHeldPayoutOperationAllowed([{ sellerId: input.sellerId, amountCents: input.grossAmountCents }])
+  assertHeldPayoutProcessingAllowed([{ sellerId: input.sellerId, amountCents: input.grossAmountCents }])
   const amount = input.grossAmountCents - input.platformFeeCents
   if (!Number.isSafeInteger(amount) || amount <= 0 || !input.chargeId) throw new Error('Held transfer amount or source charge is invalid')
 
@@ -646,7 +656,7 @@ export async function releaseHeldOrder(input: {
     if (['released', 'release_pending'].includes(orderState.status)) return { status: orderState.status, payoutIds: [] as string[] }
     throw new Error('No held settlement rows are available for release')
   }
-  assertHeldPayoutOperationAllowed(rows.map(row => ({
+  assertHeldPayoutProcessingAllowed(rows.map(row => ({
     sellerId: row.seller_id,
     amountCents: Number(row.gross_amount_cents ?? row.original_amount_cents ?? row.amount_cents),
   })))
@@ -805,7 +815,7 @@ async function releaseHeldBasketLine(
     db: input.db, orderId: input.orderId, orderLineId: input.orderLineId, action: 'release',
   })
   await assertHeldBasketExtensionEligible(input.db, input.orderId, orderState)
-  assertHeldPayoutOperationAllowed([{
+  assertHeldPayoutProcessingAllowed([{
     sellerId: row.seller_id,
     amountCents: Number(row.gross_amount_cents ?? row.original_amount_cents ?? row.amount_cents),
   }])
@@ -952,12 +962,12 @@ async function assertHeldBasketExtensionEligible(
     throw new Error('Basket total does not match the persisted charge and line snapshots')
   }
 
-  const eligibility = getHeldPayoutExtensionEligibility(
+  if (!isHeldPayoutExtensionProcessingContextAllowed(
+    heldPayoutPolicyConfig(),
     items.map(item => item.seller_id as string | null),
     chargedAmountCents,
-  )
-  if (!eligibility.enabled) {
-    throw new Error(`Basket payout is blocked by held-payout policy: ${eligibility.reason}`)
+  )) {
+    throw new Error('Basket payout is blocked by invalid persisted seller, amount, or Stripe-mode context')
   }
 }
 
@@ -1176,7 +1186,7 @@ export async function refundHeldLedgerRow(input: {
   const { data: ledger, error: ledgerError } = await input.db.from('settlement_ledger').select('*').eq('id', input.ledgerId).maybeSingle()
   if (ledgerError || !ledger) throw new Error(ledgerError?.message ?? 'Settlement row was not found')
   const row = ledger as SettlementLedgerRow
-  assertHeldPayoutOperationAllowed([{
+  assertHeldPayoutProcessingAllowed([{
     sellerId: row.seller_id,
     amountCents: Number(row.gross_amount_cents ?? row.original_amount_cents ?? row.amount_cents),
   }])
@@ -1396,7 +1406,7 @@ export async function reconcileHeldRefund(input: {
     .select('*').eq('id', refundRequest.ledger_id).maybeSingle()
   if (ledgerError || !ledger) throw new Error(ledgerError?.message ?? 'Settlement ledger row for refund was not found')
   const row = ledger as SettlementLedgerRow
-  assertHeldPayoutOperationAllowed([{
+  assertHeldPayoutProcessingAllowed([{
     sellerId: row.seller_id,
     amountCents: Number(row.gross_amount_cents ?? row.original_amount_cents ?? row.amount_cents),
   }])
@@ -1582,7 +1592,7 @@ export async function confirmPaidPayout(db: SupabaseClient, payoutId: string, ac
   if (error) throw error
   const orderIds = Array.from(new Set((rows ?? []).map(row => row.order_id as string)))
   if (!rows?.length) return
-  assertHeldPayoutOperationAllowed(rows.map(row => ({
+  assertHeldPayoutProcessingAllowed(rows.map(row => ({
     sellerId: row.seller_id,
     amountCents: Number(row.gross_amount_cents ?? row.original_amount_cents ?? row.amount_cents),
   })))
@@ -1627,7 +1637,7 @@ export async function failPaidPayout(db: SupabaseClient, payoutId: string, accou
   if (error) throw error
   const orderIds = Array.from(new Set((rows ?? []).map(row => row.order_id as string)))
   if (!rows?.length) return
-  assertHeldPayoutOperationAllowed(rows.map(row => ({
+  assertHeldPayoutProcessingAllowed(rows.map(row => ({
     sellerId: row.seller_id,
     amountCents: Number(row.gross_amount_cents ?? row.original_amount_cents ?? row.amount_cents),
   })))
@@ -1712,7 +1722,7 @@ export async function retryFailedHeldPayout(input: {
       db: input.db, orderId: input.orderId, action: 'release', orderStatus: order.status,
     })
   }
-  assertHeldPayoutOperationAllowed(data.map(row => ({
+  assertHeldPayoutProcessingAllowed(data.map(row => ({
     sellerId: row.seller_id,
     amountCents: Number(row.gross_amount_cents ?? row.original_amount_cents ?? row.amount_cents),
   })))

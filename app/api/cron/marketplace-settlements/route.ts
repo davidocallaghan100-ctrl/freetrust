@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { confirmPaidPayout, failPaidPayout, heldPayoutsEnabled, isHeldPayoutFlowEnabled, releaseHeldOrder } from '@/lib/settlement/held-payout'
+import { confirmPaidPayout, failPaidPayout, isHeldPayoutProcessingEnvironmentAvailable, releaseHeldOrder } from '@/lib/settlement/held-payout'
 import { FREETRUST_ADMIN_EMAILS } from '@/lib/admin/emails'
 import { insertNotification } from '@/lib/notifications/insert'
 
@@ -22,9 +22,8 @@ export async function GET(request: NextRequest) {
   if (!secret || secret !== process.env.INTERNAL_API_SECRET) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
-  if (!heldPayoutsEnabled()) return NextResponse.json({ skipped: true, reason: 'feature_disabled' })
-  if (!stripe || !isHeldPayoutFlowEnabled()) {
-    return NextResponse.json({ error: 'Marketplace settlement automation is unavailable for the configured Stripe environment or held-payout pilot' }, { status: 503 })
+  if (!stripe || !isHeldPayoutProcessingEnvironmentAvailable()) {
+    return NextResponse.json({ error: 'Marketplace settlement automation is unavailable for the configured Stripe environment' }, { status: 503 })
   }
 
   const db = createAdminClient()

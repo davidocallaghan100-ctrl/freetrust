@@ -48,6 +48,8 @@ class FakeDb {
     }
     this.evidence = new Map()
     this.resolutions = new Map()
+    this.disputeSnapshots = []
+    this.disputeEvents = []
     this.refunds = []
     this.orders = []
   }
@@ -58,6 +60,7 @@ class FakeDb {
       select: () => builder,
       update: values => { query.operation = 'update'; query.values = values; return builder },
       eq: (column, value) => { query.filters.push([column, value]); return builder },
+      limit: () => builder,
       maybeSingle: async () => {
         const row = this.rowsFor(table).find(item => query.filters.every(([column, value]) => item[column] === value))
         return { data: row ?? null, error: null }
@@ -84,11 +87,18 @@ class FakeDb {
 
   rowsFor(table) {
     if (table === 'settlement_ledger') return [this.ledger]
+    if (table === 'settlement_dispute_snapshots') return this.disputeSnapshots
+    if (table === 'settlement_dispute_events') return this.disputeEvents
     if (table === 'settlement_unallocated_refunds') return [...this.evidence.values()]
     if (table === 'settlement_unallocated_refund_resolutions') return [...this.resolutions.values()]
     if (table === 'settlement_refunds') return this.refunds
     if (table === 'orders') return this.orders
     return []
+  }
+
+  async rpc(name, args) {
+    this.calls.push({ operation: 'rpc', name, args })
+    return { data: true, error: null }
   }
 }
 
@@ -99,6 +109,13 @@ function connectRefundReversal(id) {
       external_refund_id: `re_external_${id}`,
       settlement_ledger_id: 'ledger_connect_runtime',
     },
+  }
+}
+
+function connectDisputeReversal(id, amount = 9_500) {
+  return {
+    id, object: 'transfer_reversal', transfer: 'tr_connect_runtime',
+    amount, currency: 'eur', metadata: { stripe_dispute_id: 'dp_connect_runtime' },
   }
 }
 
@@ -167,5 +184,54 @@ test('Connect reversal pagination fails closed when Stripe says more but returns
   const response = await postEvent(makeEvent('evt_connect_empty_page_runtime'))
   assert.equal(response.status, 500)
   assert.deepEqual(await response.json(), { error: 'Connect webhook handler failed' })
+  assert.equal(globalThis.__heldPayoutConnectTestState.calls.complete.length, 0)
+})
+
+test('Connect dispute reversal records the order and ledger lock through one validated RPC', async () => {
+  const db = new FakeDb()
+  db.disputeSnapshots.push({
+    dispute_id: 'dp_connect_runtime', ledger_id: db.ledger.id, charge_id: db.ledger.charge_id,
+  })
+  db.disputeEvents.push({
+    stripe_event_id: 'evt_dispute_connect_runtime', dispute_id: 'dp_connect_runtime', charge_id: db.ledger.charge_id,
+  })
+  const reversal = connectDisputeReversal('trr_dispute_connect_runtime')
+  globalThis.__heldPayoutConnectTestState = {
+    db, claimed: new Set(),
+    calls: { claim: [], complete: [], reversalLists: [] },
+    reversalPages: [{ data: [reversal], has_more: false }],
+  }
+
+  const response = await postEvent(makeEvent('evt_connect_dispute_reversal_runtime'))
+  assert.equal(response.status, 200)
+  assert.deepEqual(db.calls, [{
+    operation: 'rpc', name: 'record_held_connect_chargeback_reversal', args: {
+      p_ledger_id: db.ledger.id,
+      p_stripe_account_id: 'acct_connect_runtime',
+      p_transfer_id: 'tr_connect_runtime',
+      p_reversal_id: reversal.id,
+      p_dispute_id: 'dp_connect_runtime',
+      p_reversal_amount: 9_500,
+    },
+  }])
+})
+
+test('Connect dispute reversal refuses an amount that does not match the persisted remaining settlement', async () => {
+  const db = new FakeDb()
+  db.disputeSnapshots.push({
+    dispute_id: 'dp_connect_runtime', ledger_id: db.ledger.id, charge_id: db.ledger.charge_id,
+  })
+  db.disputeEvents.push({
+    stripe_event_id: 'evt_dispute_connect_runtime', dispute_id: 'dp_connect_runtime', charge_id: db.ledger.charge_id,
+  })
+  globalThis.__heldPayoutConnectTestState = {
+    db, claimed: new Set(),
+    calls: { claim: [], complete: [], reversalLists: [] },
+    reversalPages: [{ data: [connectDisputeReversal('trr_dispute_wrong_amount', 9_499)], has_more: false }],
+  }
+
+  const response = await postEvent(makeEvent('evt_connect_dispute_wrong_amount_runtime'))
+  assert.equal(response.status, 500)
+  assert.deepEqual(db.calls, [])
   assert.equal(globalThis.__heldPayoutConnectTestState.calls.complete.length, 0)
 })

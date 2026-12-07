@@ -5,11 +5,11 @@ import Stripe from 'stripe'
 import { requireFreeTrustAdmin } from '@/lib/admin/access'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { selectAppDisputeForSettlementLine, type AdminAppDispute } from '@/lib/settlement/admin-dispute-scope'
-import { assertFullHeldRefundAmountCents, isHeldPayoutAppDisputeOutcomeAllowed } from '@/lib/settlement/policy'
+import { assertFullHeldRefundAmountCents, isHeldPayoutAppDisputeOutcomeAllowed, isStripeDisputeAdminActionableEvent } from '@/lib/settlement/policy'
 import {
-  getHeldPayoutExtensionEligibility,
-  heldPayoutsEnabled,
-  isHeldPayoutFlowEnabled,
+  isHeldPayoutExtensionProcessingContextAvailable,
+  isHeldPayoutProcessingEnvironmentAvailable,
+  isHeldPayoutProcessingIdentityAvailable,
   reconcileHeldRefund,
   refundHeldLedgerRow,
   releaseHeldOrder,
@@ -37,8 +37,7 @@ function getStripeClient() {
 }
 
 function unavailableReason() {
-  if (!heldPayoutsEnabled()) return 'The held-payout feature flag is disabled.'
-  if (!isHeldPayoutFlowEnabled()) return 'Settlement administration is restricted to the configured test mode or live-pilot allowlist.'
+  if (!isHeldPayoutProcessingEnvironmentAvailable()) return 'Settlement processing is unavailable for the configured Stripe environment.'
   return null
 }
 
@@ -75,11 +74,8 @@ export async function GET() {
     .limit(150)
   if (ledgerError) return NextResponse.json({ error: 'Could not load settlement ledger.' }, { status: 500 })
 
-  const pilotLedgerRows = (ledgerRows ?? []).filter(row => isHeldPayoutFlowEnabled(
-    row.seller_id as string,
-    Number(row.gross_amount_cents ?? row.original_amount_cents ?? row.amount_cents),
-  ))
-  const chargeIds = Array.from(new Set(pilotLedgerRows.map(row => row.charge_id as string)))
+  const heldLedgerRows = ledgerRows ?? []
+  const chargeIds = Array.from(new Set(heldLedgerRows.map(row => row.charge_id as string)))
   const { data: disputeEvents, error: stripeDisputeError } = chargeIds.length
     ? await db.from('settlement_dispute_events')
       .select('stripe_event_id, dispute_id, charge_id, event_type, status, amount_cents, currency, reason, event_created_at, created_at')
@@ -102,7 +98,7 @@ export async function GET() {
     if (latest) latestEventByDispute.set(disputeId, latest as StripeDisputeEvent)
   }
   const latestCloseIds = Array.from(latestEventByDispute.values())
-    .filter(event => event.event_type === 'charge.dispute.closed')
+    .filter(event => isStripeDisputeAdminActionableEvent(event.event_type, event.status))
     .map(event => event.stripe_event_id)
   const { data: resolutionRows, error: resolutionError } = latestCloseIds.length
     ? await db.from('settlement_dispute_resolutions')
@@ -113,7 +109,7 @@ export async function GET() {
   const resolutionByCloseEventId = new Map((resolutionRows ?? []).map(row => [row.closing_event_id, row]))
   const stripeDisputesByCharge = new Map<string, Array<StripeDisputeEvent & { resolution: unknown }>>()
   for (const event of Array.from(latestEventByDispute.values())) {
-    const resolution = event.event_type === 'charge.dispute.closed'
+    const resolution = isStripeDisputeAdminActionableEvent(event.event_type, event.status)
       ? resolutionByCloseEventId.get(event.stripe_event_id) ?? null
       : null
     const values = stripeDisputesByCharge.get(event.charge_id) ?? []
@@ -127,7 +123,7 @@ export async function GET() {
     .order('created_at', { ascending: false })
     .limit(100)
   if (refundError) return NextResponse.json({ error: 'Could not load refund reconciliation records.' }, { status: 500 })
-  const allowedLedgerIds = new Set(pilotLedgerRows.map(row => row.id as string))
+  const allowedLedgerIds = new Set(heldLedgerRows.map(row => row.id as string))
   const visibleRefundRows = (refundRows ?? []).filter(row => allowedLedgerIds.has(row.ledger_id as string))
 
   const externalRefundResult = chargeIds.length
@@ -159,13 +155,13 @@ export async function GET() {
   }
 
   const orderIds = Array.from(new Set([
-    ...pilotLedgerRows.map(row => row.order_id as string),
+    ...heldLedgerRows.map(row => row.order_id as string),
     ...visibleRefundRows.map(row => row.order_id as string),
     ...(externalRefundRows ?? []).map(row => row.order_id as string),
   ]))
-  const sellerIds = Array.from(new Set(pilotLedgerRows.map(row => row.seller_id as string)))
-  const orderLineIds = Array.from(new Set(pilotLedgerRows.map(row => row.order_line_id as string | null).filter((id): id is string => Boolean(id))))
-  const accountIds = Array.from(new Set(pilotLedgerRows.map(row => row.stripe_account_id as string)))
+  const sellerIds = Array.from(new Set(heldLedgerRows.map(row => row.seller_id as string)))
+  const orderLineIds = Array.from(new Set(heldLedgerRows.map(row => row.order_line_id as string | null).filter((id): id is string => Boolean(id))))
+  const accountIds = Array.from(new Set(heldLedgerRows.map(row => row.stripe_account_id as string)))
   const [ordersResult, profilesResult, disputesResult, orderItemsResult] = await Promise.all([
     orderIds.length
       ? db.from('orders').select('id, title, type, status, buyer_id, seller_id, created_at, delivered_at, review_deadline_at, released_at, refund_status').in('id', orderIds)
@@ -213,7 +209,7 @@ export async function GET() {
       }
     }
   }))
-  const rows = pilotLedgerRows.map(row => {
+  const rows = heldLedgerRows.map(row => {
     const order = orderById.get(row.order_id)
     const relevantActiveDisputes = appDisputes.filter(dispute =>
       dispute.order_id === row.order_id
@@ -263,8 +259,8 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   const auth = await requireFreeTrustAdmin()
   if (!auth.ok) return auth.response
-  if (!isHeldPayoutFlowEnabled()) {
-    return NextResponse.json({ error: 'Settlement actions are unavailable for the configured Stripe environment or held-payout pilot.' }, { status: 503 })
+  if (!isHeldPayoutProcessingEnvironmentAvailable()) {
+    return NextResponse.json({ error: 'Settlement actions are unavailable for the configured Stripe environment.' }, { status: 503 })
   }
 
   const stripe = getStripeClient()
@@ -303,6 +299,16 @@ export async function POST(request: NextRequest) {
   if (orderLookupError || !order) {
     return NextResponse.json({ error: orderLookupError?.message ?? 'Order was not found.' }, { status: 404 })
   }
+  const { data: settlementRows, error: settlementRowsError } = await db.from('settlement_ledger')
+    .select('seller_id, gross_amount_cents, original_amount_cents, amount_cents')
+    .eq('order_id', orderId)
+  if (settlementRowsError || !settlementRows?.length
+    || settlementRows.some(row => !isHeldPayoutProcessingIdentityAvailable({
+      sellerId: row.seller_id as string | null,
+      amountCents: Number(row.gross_amount_cents ?? row.original_amount_cents ?? row.amount_cents),
+    }))) {
+    return NextResponse.json({ error: 'Settlement action requires valid persisted held-payout rows in the configured Stripe environment.' }, { status: 403 })
+  }
   if (order.type === 'product_basket') {
     if (orderLineId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderLineId)) {
       return NextResponse.json({ error: 'A valid basket item id is required.' }, { status: 400 })
@@ -326,12 +332,14 @@ export async function POST(request: NextRequest) {
     if (!Number.isSafeInteger(basketTotal) || basketTotal <= 0 || basketTotal !== chargedTotal || Number(order.amount) !== chargedTotal) {
       return NextResponse.json({ error: 'The basket total does not match its persisted line snapshots.' }, { status: 403 })
     }
-    const eligibility = getHeldPayoutExtensionEligibility(basketLines.map(line => line.seller_id as string | null), chargedTotal)
-    if (!eligibility.enabled) {
-      return NextResponse.json({ error: 'This basket is not eligible for the configured held-payout pilot.' }, { status: 403 })
+    if (!isHeldPayoutExtensionProcessingContextAvailable(
+      basketLines.map(line => line.seller_id as string | null),
+      chargedTotal,
+    )) {
+      return NextResponse.json({ error: 'The persisted basket seller or amount context is invalid.' }, { status: 403 })
     }
-  } else if (!isHeldPayoutFlowEnabled(order.seller_id, Number(order.amount))) {
-    return NextResponse.json({ error: 'This settlement order is not eligible for the configured held-payout pilot.' }, { status: 403 })
+  } else if (settlementRows.some(row => row.seller_id !== order.seller_id)) {
+    return NextResponse.json({ error: 'The persisted settlement seller does not match the order.' }, { status: 403 })
   }
   try {
     if (action === 'allocate_external_refund') {

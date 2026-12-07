@@ -4,11 +4,13 @@ import { sendStripeDisputeAdminAlert } from '@/lib/resend'
 import {
   calculateDisputeReversalCents,
   buildDisputeRestoreIdempotencyKey,
+  compareStripeDisputeEvents,
+  isStripeDisputeAdminActionableEvent,
   stripeDisputeAdminAction,
-  stripeDisputeEventPriority,
+  type OrderedStripeDisputeEvent,
 } from '@/lib/settlement/policy'
 import {
-  assertHeldPayoutOperationAllowed,
+  assertHeldPayoutProcessingAllowed,
   isHeldPayoutEventAllowed,
   verifyManualPayoutSchedule,
   writeSettlementAudit,
@@ -31,25 +33,8 @@ type DisputeSnapshot = {
   }
 }
 
-type OrderedStripeDisputeEvent = {
-  stripe_event_id: string
-  dispute_id: string
-  charge_id?: string
-  event_type: string
-  status: string
-  event_created_at: string
-  created_at?: string
-}
-
 export function latestStripeDisputeEvent(events: OrderedStripeDisputeEvent[]): OrderedStripeDisputeEvent | null {
-  return [...events].sort((left, right) => {
-    const eventTimeDifference = Date.parse(right.event_created_at) - Date.parse(left.event_created_at)
-    if (eventTimeDifference) return eventTimeDifference
-    const priorityDifference = stripeDisputeEventPriority(right.event_type, right.status)
-      - stripeDisputeEventPriority(left.event_type, left.status)
-    if (priorityDifference) return priorityDifference
-    return Date.parse(right.created_at ?? '') - Date.parse(left.created_at ?? '')
-  })[0] ?? null
+  return [...events].sort(compareStripeDisputeEvents)[0] ?? null
 }
 
 function disputeChargeId(dispute: Stripe.Dispute): string | null {
@@ -122,20 +107,11 @@ export async function handleHeldStripeDisputeEvent(
     .in('id', orderIds)
   if (orderError) throw orderError
   const orderById = new Map((orders ?? []).map(order => [order.id, order]))
-  const snapshots = ledgerRows.map(row => {
-    const order = orderById.get(row.order_id as string)
-    if (!order) throw new Error(`Order ${row.order_id} for dispute ${dispute.id} was not found`)
-    return {
-      dispute_id: dispute.id,
-      charge_id: chargeId,
-      ledger_id: row.id,
-      order_id: row.order_id,
-      snapshot: { ledger: row, order },
+  for (const row of ledgerRows) {
+    if (!orderById.has(row.order_id as string)) {
+      throw new Error(`Order ${row.order_id} for dispute ${dispute.id} was not found`)
     }
-  })
-  const { error: snapshotError } = await db.from('settlement_dispute_snapshots')
-    .upsert(snapshots, { onConflict: 'dispute_id,ledger_id', ignoreDuplicates: true })
-  if (snapshotError) throw new Error(`Could not preserve pre-chargeback state: ${snapshotError.message}`)
+  }
 
   const currency = (dispute.currency ?? 'eur').toUpperCase()
   const { error: eventError } = await db.from('settlement_dispute_events').upsert({
@@ -162,21 +138,17 @@ export async function handleHeldStripeDisputeEvent(
   const isLatestEvent = latestEvent?.stripe_event_id === event.id
 
   const { data: completedResolutions, error: resolutionError } = await db.from('settlement_dispute_resolutions')
-    .select('closing_event_created_at')
+    .select('closing_event_id')
     .eq('dispute_id', dispute.id)
     .eq('state', 'completed')
-    .order('closing_event_created_at', { ascending: false })
-    .limit(1)
   if (resolutionError) throw resolutionError
-  const eventAt = new Date(event.created * 1000).getTime()
-  const completedAt = completedResolutions?.[0]?.closing_event_created_at
-    ? new Date(completedResolutions[0].closing_event_created_at).getTime()
-    : null
-  const supersededByAdminResolution = completedAt !== null && eventAt <= completedAt
+  const alreadyResolvedEvent = (completedResolutions ?? []).some(
+    resolution => resolution.closing_event_id === event.id,
+  )
 
-  if (isLatestEvent && !supersededByAdminResolution) {
-    const providerFinal = ['won', 'lost', 'warning_closed'].includes(dispute.status)
-    await lockChargeForDispute(db, stripe, dispute, chargeId, ledgerRows, event.type !== 'charge.dispute.closed' && !providerFinal)
+  if (isLatestEvent && !alreadyResolvedEvent) {
+    const allowTransferReversal = !['won', 'warning_closed', 'prevented'].includes(dispute.status)
+    await lockChargeForDispute(db, stripe, dispute, chargeId, ledgerRows, event.id, allowTransferReversal)
   }
 
   if (isLatestEvent && (event.type === 'charge.dispute.created' || event.type === 'charge.dispute.closed')) {
@@ -204,57 +176,132 @@ async function lockChargeForDispute(
   dispute: Stripe.Dispute,
   chargeId: string,
   ledgerRows: Record<string, unknown>[],
+  stripeEventId: string,
   allowTransferReversal: boolean,
 ) {
-  for (const row of ledgerRows) {
-    let reversalId = typeof row.transfer_reversal_id === 'string' ? row.transfer_reversal_id : null
-    const canReverse = allowTransferReversal
-      && ['held', 'release_pending'].includes(String(row.state))
-      && !row.payout_id
-      && typeof row.transfer_id === 'string'
-      && Number(row.amount_cents) > 0
+  const { data: locked, error: lockError } = await db.rpc('lock_held_charge_for_dispute', {
+    p_stripe_event_id: stripeEventId,
+    p_dispute_id: dispute.id,
+    p_charge_id: chargeId,
+    p_allow_transfer_reversal: allowTransferReversal,
+  })
+  if (lockError) throw new Error(`Could not atomically lock held charge for Stripe dispute: ${lockError.message}`)
+  if (locked !== true) return
 
-    if (canReverse) {
-      const transferId = row.transfer_id as string
-      const reversal = await ensureDisputeTransferReversal(stripe, transferId, row, dispute.id)
-      reversalId = reversal?.id ?? reversalId
-    }
-
-    if (row.state !== 'chargeback' || reversalId !== (row.transfer_reversal_id ?? null)) {
-      const { error: ledgerUpdateError } = await db.from('settlement_ledger').update({
-        state: 'chargeback',
-        transfer_reversal_id: reversalId,
-        reason: `Stripe charge dispute ${dispute.id}`,
-        updated_at: new Date().toISOString(),
-      }).eq('id', row.id)
-      if (ledgerUpdateError) throw ledgerUpdateError
-    }
-
-    const orderId = String(row.order_id)
-    const { data: updatedOrder, error: orderUpdateError } = await db.from('orders')
-      .update({ status: 'chargeback_open', updated_at: new Date().toISOString() })
-      .eq('id', orderId)
-      .neq('status', 'chargeback_open')
-      .select('id')
-      .maybeSingle()
-    if (orderUpdateError) throw orderUpdateError
-
-    if (row.state !== 'chargeback' || updatedOrder) {
-      await writeSettlementAudit(db, {
-        who: 'system',
-        what: 'stripe_chargeback_opened',
-        orderId,
-        beforeState: String(row.state),
-        afterState: 'chargeback_open',
-        metadata: {
-          stripe_dispute_id: dispute.id,
-          stripe_event_status: dispute.status,
-          charge_id: chargeId,
-          transfer_reversal_id: reversalId,
-        },
-      })
-    }
+  const { data: snapshots, error: snapshotError } = await db.from('settlement_dispute_snapshots')
+    .select('ledger_id, snapshot')
+    .eq('dispute_id', dispute.id)
+    .eq('charge_id', chargeId)
+  if (snapshotError) throw new Error(`Could not read atomic pre-chargeback snapshots: ${snapshotError.message}`)
+  const snapshotByLedgerId = new Map((snapshots ?? []).map(snapshot => [snapshot.ledger_id as string, snapshot.snapshot as DisputeSnapshot['snapshot']]))
+  if (ledgerRows.some(row => !snapshotByLedgerId.has(String(row.id)))) {
+    throw new Error('Atomic dispute lock did not preserve every settlement row snapshot')
   }
+
+  for (const row of ledgerRows) {
+    const savedLedger = snapshotByLedgerId.get(String(row.id))?.ledger
+    if (!savedLedger || !allowTransferReversal
+      || !['held', 'release_pending'].includes(String(savedLedger.state))
+      || savedLedger.payout_id
+      || typeof savedLedger.transfer_id !== 'string'
+      || Number(savedLedger.amount_cents) <= 0) continue
+    if (typeof row.transfer_reversal_id === 'string') continue
+    await ensureAndRecordDisputeTransferReversal({
+      db,
+      stripe,
+      ledgerId: String(row.id),
+      savedLedger,
+      disputeId: dispute.id,
+      stripeEventId,
+    })
+  }
+}
+
+async function ensureAndRecordDisputeTransferReversal(input: {
+  db: SupabaseClient
+  stripe: Stripe
+  ledgerId: string
+  savedLedger: Record<string, unknown>
+  disputeId: string
+  stripeEventId: string
+}): Promise<string | null> {
+  const { data: claim, error: claimError } = await input.db.rpc('claim_held_chargeback_reversal_attempt', {
+    p_ledger_id: input.ledgerId,
+    p_dispute_id: input.disputeId,
+    p_stripe_event_id: input.stripeEventId,
+  })
+  if (claimError || !claim || typeof claim !== 'object') {
+    throw new Error(`Could not claim a durable Stripe dispute reversal attempt: ${claimError?.message ?? 'invalid claim response'}`)
+  }
+  const claimData = claim as Record<string, unknown>
+  if (claimData.status === 'succeeded') {
+    return typeof claimData.reversal_id === 'string' ? claimData.reversal_id : null
+  }
+  if (claimData.status === 'in_progress') {
+    throw new Error(`Stripe dispute reversal for settlement row ${input.ledgerId} is already in progress; retry later`)
+  }
+  const attemptNo = Number(claimData.attempt_no)
+  const idempotencyKey = typeof claimData.idempotency_key === 'string' ? claimData.idempotency_key : ''
+  const transferId = typeof claimData.transfer_id === 'string' ? claimData.transfer_id : ''
+  if (claimData.status === 'manual_review') {
+    throw new Error(`Stripe dispute reversal for settlement row ${input.ledgerId} is unresolved beyond the safe idempotency window; manual review is required`)
+  }
+  if (claimData.status !== 'claimed' || !Number.isSafeInteger(attemptNo) || attemptNo < 1
+    || !idempotencyKey || transferId !== input.savedLedger.transfer_id) {
+    throw new Error('Stripe dispute reversal attempt claim did not match the saved settlement transfer')
+  }
+
+  let providerReversalConfirmed = false
+  try {
+    const reversal = await ensureDisputeTransferReversal(
+      input.stripe, transferId, input.savedLedger, input.disputeId, idempotencyKey,
+    )
+    if (!reversal) throw new Error('Stripe transfer has no remaining amount to reverse for the saved held settlement')
+    providerReversalConfirmed = true
+    const { error: recordError } = await input.db.rpc('record_held_chargeback_reversal_attempt', {
+      p_ledger_id: input.ledgerId,
+      p_dispute_id: input.disputeId,
+      p_attempt_no: attemptNo,
+      p_state: 'succeeded',
+      p_reversal_id: reversal.id,
+      p_error: null,
+    })
+    if (recordError) throw new Error(`Reversal ${reversal.id} succeeded but its durable result could not be saved: ${recordError.message}`)
+    return reversal.id
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown Stripe dispute transfer-reversal failure'
+    const outcomeState = providerReversalConfirmed || isAmbiguousStripeReversalError(error) ? 'uncertain' : 'failed'
+    const { error: recordError } = await input.db.rpc('record_held_chargeback_reversal_attempt', {
+      p_ledger_id: input.ledgerId,
+      p_dispute_id: input.disputeId,
+      p_attempt_no: attemptNo,
+      p_state: outcomeState,
+      p_reversal_id: null,
+      p_error: message,
+    })
+    if (recordError) {
+      throw new Error(`${message}; durable retry failure could not be recorded: ${recordError.message}`)
+    }
+    throw error
+  }
+}
+
+function isAmbiguousStripeReversalError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return true
+  const candidate = error as {
+    type?: unknown
+    statusCode?: unknown
+    code?: unknown
+  }
+  if (['StripeConnectionError', 'StripeAPIError', 'StripeIdempotencyError'].includes(String(candidate.type))) {
+    return true
+  }
+  if (typeof candidate.statusCode === 'number'
+    && (candidate.statusCode === 408 || candidate.statusCode === 409 || candidate.statusCode === 429 || candidate.statusCode >= 500)) {
+    return true
+  }
+  return ['ETIMEDOUT', 'ESOCKETTIMEDOUT', 'ECONNRESET', 'EPIPE', 'ECONNABORTED', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT']
+    .includes(String(candidate.code))
 }
 
 type StripeDisputeResolutionInput = {
@@ -275,9 +322,10 @@ export async function resolveHeldStripeDispute(input: StripeDisputeResolutionInp
     .select('stripe_event_id, dispute_id, charge_id, event_type, status, amount_cents, currency, event_created_at')
     .eq('stripe_event_id', input.closingEventId)
     .eq('dispute_id', input.disputeId)
-    .eq('event_type', 'charge.dispute.closed')
     .maybeSingle()
-  if (closeEventError || !closeEvent) throw new Error(closeEventError?.message ?? 'A final Stripe dispute close event was not found')
+  if (closeEventError || !closeEvent || !isStripeDisputeAdminActionableEvent(closeEvent.event_type, closeEvent.status)) {
+    throw new Error(closeEventError?.message ?? 'A documented final Stripe dispute outcome event was not found')
+  }
   if (stripeDisputeAdminAction(closeEvent.status) !== input.action) {
     throw new Error('The requested admin action does not match Stripe’s final dispute outcome')
   }
@@ -314,7 +362,7 @@ export async function resolveHeldStripeDispute(input: StripeDisputeResolutionInp
     sellerId: row.seller_id as string | null,
     amountCents: Number(row.gross_amount_cents ?? row.original_amount_cents ?? row.amount_cents),
   }))
-  assertHeldPayoutOperationAllowed(identities)
+  assertHeldPayoutProcessingAllowed(identities)
   const providerDispute = await input.stripe.disputes.retrieve(input.disputeId)
   if (!isHeldPayoutEventAllowed(providerDispute.livemode, identities)) {
     throw new Error('Stripe dispute mode or seller does not match the active held-payout pilot')
@@ -351,20 +399,15 @@ export async function resolveHeldStripeDispute(input: StripeDisputeResolutionInp
           && !savedLedger.payout_id
           && typeof savedLedger.transfer_id === 'string'
           && Number(savedLedger.amount_cents) > 0) {
-          const reversal = await ensureDisputeTransferReversal(
-            input.stripe,
-            String(savedLedger.transfer_id),
+          const reversalId = await ensureAndRecordDisputeTransferReversal({
+            db: input.db,
+            stripe: input.stripe,
+            ledgerId: snapshot.ledger_id,
             savedLedger,
-            input.disputeId,
-          )
-          if (reversal) {
-          const { data: reversalUpdated, error: reversalUpdateError } = await input.db.from('settlement_ledger').update({
-            transfer_reversal_id: reversal.id,
-            updated_at: new Date().toISOString(),
-          }).eq('id', snapshot.ledger_id).eq('state', 'chargeback').select('id').maybeSingle()
-          if (reversalUpdateError) throw reversalUpdateError
-          if (!reversalUpdated) throw new Error(`Settlement row ${snapshot.ledger_id} changed while confirming the chargeback`)
-        }
+            disputeId: input.disputeId,
+            stripeEventId: input.closingEventId,
+          })
+          if (reversalId) transferIds.push(reversalId)
         }
         const { error: orderLockError } = await input.db.from('orders')
           .update({ status: 'chargeback_open', updated_at: new Date().toISOString() })
@@ -510,6 +553,7 @@ async function ensureDisputeTransferReversal(
   transferId: string,
   ledger: Record<string, unknown>,
   disputeId: string,
+  idempotencyKey: string,
 ) {
   const existing = await findDisputeTransferReversal(stripe, transferId, disputeId)
   if (existing) return existing
@@ -533,7 +577,7 @@ async function ensureDisputeTransferReversal(
       order_id: String(ledger.order_id),
       flow: 'held_payout',
     },
-  }, { idempotencyKey: `held-chargeback-${String(ledger.id)}-${disputeId}` })
+  }, { idempotencyKey })
 }
 
 async function ensureNoOtherUnresolvedDispute(db: SupabaseClient, chargeId: string, currentDisputeId: string) {
@@ -554,7 +598,7 @@ async function ensureNoOtherUnresolvedDispute(db: SupabaseClient, chargeId: stri
     .map(values => latestStripeDisputeEvent(values as OrderedStripeDisputeEvent[]))
     .filter((event): event is OrderedStripeDisputeEvent => event !== null && event.dispute_id !== currentDisputeId)
   for (const event of otherLatest) {
-    if (event.event_type !== 'charge.dispute.closed' || !['won', 'lost'].includes(event.status)) {
+    if (!isStripeDisputeAdminActionableEvent(event.event_type, event.status)) {
       throw new Error(`Another Stripe dispute ${event.dispute_id} is still open on this charge`)
     }
     const { data: resolution, error: resolutionError } = await db.from('settlement_dispute_resolutions')

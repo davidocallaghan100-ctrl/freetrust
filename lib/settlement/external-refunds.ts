@@ -7,7 +7,7 @@ import {
   normalizeExternalRefundAllocations,
 } from '@/lib/settlement/policy'
 import {
-  assertHeldPayoutOperationAllowed,
+  assertHeldPayoutProcessingAllowed,
   finalizeSettlementRefund,
   isHeldPayoutEventAllowed,
 } from '@/lib/settlement/held-payout'
@@ -224,7 +224,7 @@ async function reconcileHeldRefundsForCharge(
     amountCents: Number(row.gross_amount_cents ?? row.original_amount_cents ?? row.amount_cents),
   }))
   if (!isHeldPayoutEventAllowed(charge.livemode, identities)) {
-    throw new Error('External held-refund reconciliation is restricted to the configured held-payout Stripe mode and live-pilot sellers')
+    throw new Error('External held-refund reconciliation requires the configured Stripe mode and valid persisted held-payout seller identities')
   }
   const orderIds = Array.from(new Set(typedLedgerRows.map(row => row.order_id)))
   if (orderIds.length !== 1) {
@@ -409,7 +409,7 @@ export async function allocateUnallocatedHeldRefund(input: {
   if (preflightError) throw preflightError
   const preflightById = new Map((preflightRows ?? []).map(row => [row.id, row]))
   if (preflightById.size !== allocations.length) throw new Error('One or more selected settlement lines were not found')
-  assertHeldPayoutOperationAllowed(allocations.map(line => {
+  assertHeldPayoutProcessingAllowed(allocations.map(line => {
     const row = preflightById.get(line.ledger_id)
     return {
       sellerId: row?.seller_id,
@@ -479,7 +479,7 @@ export async function allocateUnallocatedHeldRefund(input: {
     if (rowsError) throw rowsError
     const rowById = new Map(((rows ?? []) as RefundLedgerRow[]).map(row => [row.id, row]))
     if (rowById.size !== plan.length) throw new Error('One or more claimed settlement lines disappeared')
-    assertHeldPayoutOperationAllowed(plan.map(line => {
+    assertHeldPayoutProcessingAllowed(plan.map(line => {
       const row = rowById.get(line.ledger_id)
       return {
         sellerId: row?.seller_id,

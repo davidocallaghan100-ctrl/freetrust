@@ -99,17 +99,50 @@ export function calculateDisputeReversalCents(transferAmountCents: number, alrea
 }
 
 export function stripeDisputeAdminAction(status: string): 'restore_seller' | 'confirm_chargeback' | null {
-  if (status === 'won') return 'restore_seller'
+  if (['won', 'warning_closed', 'prevented'].includes(status)) return 'restore_seller'
   if (status === 'lost') return 'confirm_chargeback'
   return null
 }
 
+/** Only Stripe's documented terminal event/status pairs can be reconciled. */
+export function isStripeDisputeAdminActionableEvent(eventType: string, status: string): boolean {
+  return (eventType === 'charge.dispute.closed' && ['won', 'lost', 'warning_closed'].includes(status))
+    || (eventType === 'charge.dispute.updated' && status === 'prevented')
+}
+
 export function stripeDisputeEventPriority(eventType: string, status: string): number {
   if (eventType === 'charge.dispute.closed') return 3
-  if (eventType === 'charge.dispute.updated' && ['won', 'lost', 'warning_closed'].includes(status)) return 2
+  if (eventType === 'charge.dispute.updated' && ['won', 'lost', 'warning_closed', 'prevented'].includes(status)) return 2
   if (eventType === 'charge.dispute.updated') return 1
   if (eventType === 'charge.dispute.created') return 0
   return -1
+}
+
+export type OrderedStripeDisputeEvent = {
+  stripe_event_id: string
+  dispute_id: string
+  charge_id?: string
+  event_type: string
+  status: string
+  event_created_at: string
+  created_at?: string
+}
+
+export function compareStripeDisputeEvents(
+  left: OrderedStripeDisputeEvent,
+  right: OrderedStripeDisputeEvent,
+): number {
+  const eventTimeDifference = Date.parse(right.event_created_at) - Date.parse(left.event_created_at)
+  if (eventTimeDifference) return eventTimeDifference
+  const priorityDifference = stripeDisputeEventPriority(right.event_type, right.status)
+    - stripeDisputeEventPriority(left.event_type, left.status)
+  if (priorityDifference) return priorityDifference
+  const insertedAtDifference = Date.parse(right.created_at ?? '') - Date.parse(left.created_at ?? '')
+  if (insertedAtDifference) return insertedAtDifference
+  // Match the database lock RPC's final deterministic event-id ordering.
+  return right.stripe_event_id > left.stripe_event_id ? 1
+    : right.stripe_event_id < left.stripe_event_id ? -1
+      : 0
 }
 
 export function stripeTestModeReady(): boolean {
@@ -151,6 +184,40 @@ export type HeldPayoutPolicyConfig = {
 
 const DEFAULT_HELD_PAYOUT_PILOT_MAX_ORDER_CENTS = 2_000
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Settlement of an already-persisted held order must remain available when
+ * admission flags are switched off. The Stripe key and deployment mode still
+ * have to agree, and callers must supply identities loaded from saved order or
+ * settlement records.
+ */
+export function isHeldPayoutProcessingEnvironmentSupported(config: HeldPayoutPolicyConfig): boolean {
+  return (config.vercelEnv === 'production' && config.stripeSecretKey?.startsWith('sk_live_') === true)
+    || (config.vercelEnv !== 'production' && config.stripeSecretKey?.startsWith('sk_test_') === true)
+}
+
+export function isHeldPayoutProcessingIdentityAllowed(
+  config: HeldPayoutPolicyConfig,
+  identity: HeldPayoutPilotIdentity,
+): boolean {
+  return isHeldPayoutProcessingEnvironmentSupported(config)
+    && typeof identity.sellerId === 'string'
+    && UUID_PATTERN.test(identity.sellerId)
+    && Number.isSafeInteger(identity.amountCents)
+    && Number(identity.amountCents) > 0
+}
+
+export function isHeldPayoutExtensionProcessingContextAllowed(
+  config: HeldPayoutPolicyConfig,
+  sellerIds: Array<string | null | undefined>,
+  totalAmountCents: number,
+): boolean {
+  return isHeldPayoutProcessingEnvironmentSupported(config)
+    && Number.isSafeInteger(totalAmountCents)
+    && totalAmountCents > 0
+    && sellerIds.length > 0
+    && sellerIds.every(sellerId => typeof sellerId === 'string' && UUID_PATTERN.test(sellerId))
+}
 
 export function parseHeldPayoutPilotSellerIds(value?: string): Set<string> {
   return new Set((value ?? '')
@@ -279,8 +346,9 @@ export function isHeldPayoutExtensionEventAllowed(input: {
   sellerIds: Array<string | null | undefined>
   totalAmountCents: number
 }): boolean {
-  const eligibility = resolveHeldPayoutExtensionEligibility(input)
-  return eligibility.enabled && eligibility.mode === (input.livemode ? 'live' : 'test')
+  const { config, livemode, sellerIds, totalAmountCents } = input
+  return livemode === (config.vercelEnv === 'production')
+    && isHeldPayoutExtensionProcessingContextAllowed(config, sellerIds, totalAmountCents)
 }
 
 export function isHeldPayoutPolicyEventAllowed(input: {
@@ -289,25 +357,15 @@ export function isHeldPayoutPolicyEventAllowed(input: {
   identities: HeldPayoutPilotIdentity[]
 }): boolean {
   const { config, livemode, identities } = input
-  if (!config.marketplaceEnabled) return false
-  if (livemode === false) {
-    return Boolean(config.stripeSecretKey?.startsWith('sk_test_') && config.vercelEnv !== 'production')
-  }
-  if (livemode !== true || !resolveHeldPayoutEligibility({ config }).enabled
-    || resolveHeldPayoutEligibility({ config }).mode !== 'live'
-    || identities.length === 0) return false
+  if (livemode !== (config.vercelEnv === 'production')
+    || !isHeldPayoutProcessingEnvironmentSupported(config)) return false
 
-  return identities.every(identity => identity.amountCents !== undefined
-    && resolveHeldPayoutEligibility({
-      config,
-      sellerId: identity.sellerId,
-      amountCents: identity.amountCents,
-    }).enabled
-    && resolveHeldPayoutEligibility({
-      config,
-      sellerId: identity.sellerId,
-      amountCents: identity.amountCents,
-    }).mode === 'live')
+  // Non-production test webhooks may include account-level events with no
+  // matching held ledger row. Preserve the previous harmless test-mode path;
+  // live events must always identify a persisted settlement row.
+  if (!identities.length) return livemode === false
+
+  return identities.every(identity => isHeldPayoutProcessingIdentityAllowed(config, identity))
 }
 
 export function computeReviewDeadline(deliveredAt: Date, fulfilmentType: 'service' | 'shipped'): Date {

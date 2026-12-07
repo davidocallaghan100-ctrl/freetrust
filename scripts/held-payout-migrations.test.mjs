@@ -8,6 +8,7 @@ const schemaMigration = readSource('../supabase/migrations/20261201120000_market
 const disputeMigration = readSource('../supabase/migrations/20261201121000_held_payout_dispute_reconciliation.sql')
 const externalRefundMigration = readSource('../supabase/migrations/20261201122000_external_refund_reconciliation.sql')
 const customOrderAcceptanceMigration = readSource('../supabase/migrations/20261204190000_held_payout_extensions.sql')
+const chargebackLockMigration = readSource('../supabase/migrations/20261206230000_held_payout_chargeback_lock.sql')
 const customOrderDryRun = readSource('../docs/held-payout-extensions-dry-run.sql')
 const customOrderDryRunGenerator = readSource('../scripts/generate-custom-order-held-payout-dry-run.mjs')
 
@@ -285,6 +286,48 @@ test('privileged held-payout RPCs explicitly revoke PUBLIC and client-role execu
     const revoke = `revoke all on function ${signature.toLowerCase()} from public, anon, authenticated`
     assert.ok(source.toLowerCase().includes(revoke), `missing client-role revoke for ${signature}`)
   }
+  for (const signature of [
+    'public.held_chargeback_restore_authorized(uuid)',
+    'public.held_chargeback_blocks_release(uuid)',
+    'public.assert_held_order_release_allowed(uuid)',
+    'public.claim_held_order_release(uuid, text, text, text)',
+    'public.guard_held_chargeback_release_mutation()',
+     'public.lock_held_charge_for_dispute(text, text, text, boolean)',
+     'public.claim_held_dispute_resolution(text, text, text, text, text, text)',
+     'public.claim_held_chargeback_reversal_attempt(uuid, text, text)',
+    'public.record_held_chargeback_reversal_attempt(uuid, text, integer, text, text, text)',
+    'public.record_held_connect_chargeback_reversal(uuid, text, text, text, text, integer)',
+  ]) {
+    const normalized = signature.toLowerCase()
+    assert.ok(chargebackLockMigration.toLowerCase().includes(`revoke all on function ${normalized} from public, anon, authenticated`), `missing client-role revoke for ${signature}`)
+    assert.ok(chargebackLockMigration.toLowerCase().includes(`grant execute on function ${normalized} to service_role`), `missing service-role grant for ${signature}`)
+  }
+})
+
+test('chargeback forward migration is additive, locks before reversal, and guards settlement writes', () => {
+  assert.match(chargebackLockMigration, /ALTER TABLE public\.settlement_ledger\s+ADD COLUMN IF NOT EXISTS chargeback_reversal_status/i)
+  assert.match(chargebackLockMigration, /CREATE TABLE IF NOT EXISTS public\.settlement_dispute_reversal_attempts/i)
+  assert.match(chargebackLockMigration, /state text NOT NULL CHECK \(state IN \('processing', 'uncertain', 'failed', 'succeeded'\)\)/i)
+  assert.match(chargebackLockMigration, /ALTER TABLE public\.settlement_dispute_reversal_attempts ENABLE ROW LEVEL SECURITY/i)
+  assert.match(chargebackLockMigration, /REVOKE ALL ON TABLE public\.settlement_dispute_reversal_attempts FROM PUBLIC, anon, authenticated/i)
+  assert.match(chargebackLockMigration, /GRANT ALL ON TABLE public\.settlement_dispute_reversal_attempts TO service_role/i)
+  assert.match(chargebackLockMigration, /FOR UPDATE[\s\S]*?UPDATE public\.settlement_ledger[\s\S]*?UPDATE public\.orders/)
+  assert.match(chargebackLockMigration, /CREATE TRIGGER held_chargeback_blocks_order_release/)
+  assert.match(chargebackLockMigration, /CREATE TRIGGER held_chargeback_blocks_ledger_release/)
+  assert.match(chargebackLockMigration, /p_reversal_amount IS DISTINCT FROM v_ledger\.amount_cents/)
+  assert.match(chargebackLockMigration, /event\.event_type = 'charge\.dispute\.closed' AND event\.status IN \('won', 'warning_closed'\)/)
+  assert.match(chargebackLockMigration, /event\.event_type = 'charge\.dispute\.updated' AND event\.status = 'prevented'/)
+  assert.match(chargebackLockMigration, /CREATE OR REPLACE FUNCTION public\.claim_held_dispute_resolution\(/)
+  assert.match(chargebackLockMigration, /attempt\.state IN \('processing', 'uncertain'\)/)
+  assert.match(chargebackLockMigration, /v_attempt\.created_at < now\(\) - interval '23 hours'/)
+  assert.match(chargebackLockMigration, /'status', 'manual_review'/)
+  assert.match(chargebackLockMigration, /SET state = 'processing', updated_at = now\(\)[\s\S]*?v_attempt\.idempotency_key/)
+  assert.match(chargebackLockMigration, /SET state = 'succeeded', reversal_id = p_reversal_id[\s\S]*?state IN \('processing', 'uncertain'\)/)
+  assert.match(chargebackLockMigration, /WHEN p_state = 'uncertain' THEN 'uncertain'/)
+  assert.match(chargebackLockMigration, /v_event\.event_type = 'charge\.dispute\.closed' AND v_event\.status IN \('won', 'warning_closed'\)/)
+  assert.match(chargebackLockMigration, /v_event\.event_type = 'charge\.dispute\.updated' AND v_event\.status = 'prevented'/)
+  assert.doesNotMatch(chargebackLockMigration, /DROP\s+(?:TABLE|COLUMN|CONSTRAINT)|DELETE\s+FROM|TRUNCATE\s+/i)
+  assert.doesNotMatch(chargebackLockMigration, /orders_status_check/i)
 })
 
 test('status expansion only replaces the verified original check or leaves the expanded check intact', () => {

@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { claimStripeEvent, completeStripeEvent } from '@/lib/settlement/stripe-events'
-import { failPaidPayout, confirmPaidPayout, isHeldPayoutEventAllowed, writeSettlementAudit } from '@/lib/settlement/held-payout'
+import { failPaidPayout, confirmPaidPayout, isHeldPayoutEventAllowed } from '@/lib/settlement/held-payout'
 import { handleStripeAccountUpdated } from '@/lib/stripe/account-updated'
 
 const stripe = process.env.STRIPE_SECRET_KEY
@@ -221,30 +221,19 @@ async function handleTransferReversal(
     .select('stripe_event_id').eq('dispute_id', disputeId).eq('charge_id', ledger.charge_id).limit(1)
   if (disputeEventError) throw disputeEventError
   if (!eventRows?.length) throw new Error('Stripe dispute reversal has no matching dispute event evidence')
-
-  const { data: ledgerUpdate, error: ledgerUpdateError } = await db.from('settlement_ledger')
-    .update({ state: 'chargeback', transfer_reversal_id: reversal.id, updated_at: new Date().toISOString() })
-    .eq('id', ledger.id)
-    .eq('transfer_id', transferId)
-    .eq('stripe_account_id', accountId)
-    .in('state', ['held', 'release_pending', 'released', 'payout_failed', 'chargeback'])
-    .select('id')
-    .maybeSingle()
-  if (ledgerUpdateError) throw ledgerUpdateError
-  if (!ledgerUpdate) {
-    const { data: current, error: currentError } = await db.from('settlement_ledger')
-      .select('state, transfer_reversal_id').eq('id', ledger.id).eq('transfer_id', transferId).eq('stripe_account_id', accountId).maybeSingle()
-    if (currentError || current?.state !== 'chargeback' || current.transfer_reversal_id !== reversal.id) {
-      throw new Error('Settlement row changed before the connected-account dispute reversal could be recorded')
-    }
-    return
+  if (reversal.amount !== Number(ledger.amount_cents)) {
+    throw new Error('Stripe dispute reversal amount does not match the remaining saved settlement amount')
   }
-  const { error: orderUpdateError } = await db.from('orders').update({ status: 'chargeback_open', updated_at: new Date().toISOString() }).eq('id', ledger.order_id)
-  if (orderUpdateError) throw orderUpdateError
-  await writeSettlementAudit(db, {
-    who: 'system', what: 'seller_transfer_reversed', orderId: ledger.order_id,
-    beforeState: ledger.state, afterState: 'chargeback_open', metadata: { stripe_account_id: accountId, transfer_id: transferId, reversal_id: reversal.id, stripe_dispute_id: disputeId },
+  const { data: recorded, error: recordError } = await db.rpc('record_held_connect_chargeback_reversal', {
+    p_ledger_id: ledger.id,
+    p_stripe_account_id: accountId,
+    p_transfer_id: transferId,
+    p_reversal_id: reversal.id,
+    p_dispute_id: disputeId,
+    p_reversal_amount: reversal.amount,
   })
+  if (recordError) throw recordError
+  if (recorded !== true) throw new Error('Connected-account dispute reversal was not recorded atomically')
 }
 
 async function listAllTransferReversals(stripe: Stripe, transferId: string) {

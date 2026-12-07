@@ -286,7 +286,7 @@ export default function SettlementDashboardPage() {
   const reconcileStripeDispute = (row: SettlementRow, dispute: StripeDisputeSummary, action: 'restore_seller' | 'confirm_chargeback') => {
     const restore = action === 'restore_seller'
     const confirmation = restore
-      ? 'Stripe marked this dispute as won. Restore any reversed seller balance transfer? This does not create a bank payout.'
+      ? `Stripe marked this dispute outcome as ${dispute.status}. Restore any reversed seller balance transfer? This does not create a bank payout.`
       : 'Stripe marked this dispute as lost. Keep the settlement chargeback-locked and reverse eligible unpaid seller funds?'
     if (!window.confirm(confirmation)) return
     const reason = window.prompt(`Type the admin reason for ${restore ? 'restoring seller funds' : 'confirming the chargeback'} (1–1000 characters):`)?.trim()
@@ -453,8 +453,8 @@ export default function SettlementDashboardPage() {
                   const stripeDisputes = row.stripeDisputes ?? []
                   const firstChargeRow = !rows.slice(0, index).some(previous => previous.charge_id === row.charge_id)
                   const hasStripeDisputeAction = firstChargeRow && stripeDisputes.some(stripeDispute =>
-                    stripeDispute.event_type === 'charge.dispute.closed'
-                    && ['won', 'lost'].includes(stripeDispute.status)
+                    ((stripeDispute.event_type === 'charge.dispute.closed' && ['won', 'lost', 'warning_closed'].includes(stripeDispute.status))
+                      || (stripeDispute.event_type === 'charge.dispute.updated' && stripeDispute.status === 'prevented'))
                     && stripeDispute.resolution?.state !== 'completed',
                   )
                   const due = order?.review_deadline_at ? new Date(order.review_deadline_at).getTime() <= Date.now() : false
@@ -518,9 +518,14 @@ export default function SettlementDashboardPage() {
                            {canRefund ? <button type="button" disabled={Boolean(busy)} onClick={() => refund(row)} style={actionStyle('#7f1d1d')}>{busy === `refund:${row.id}` ? 'Working…' : order?.type === 'product_basket' ? 'Refund full item' : 'Refund full amount'}</button> : null}
                           {dispute && !dispute.resolved_at ? <button type="button" disabled={Boolean(busy)} onClick={() => void decideDispute(row)} style={actionStyle('#713f12')}>{busy === `decision:${dispute.id}` ? 'Working…' : 'Record decision'}</button> : null}
                           {firstChargeRow ? stripeDisputes.map(stripeDispute => {
-                            const action = stripeDispute.status === 'won' ? 'restore_seller' : stripeDispute.status === 'lost' ? 'confirm_chargeback' : null
+                            const action = ['won', 'warning_closed', 'prevented'].includes(stripeDispute.status)
+                              ? 'restore_seller'
+                              : stripeDispute.status === 'lost' ? 'confirm_chargeback' : null
                             const complete = stripeDispute.resolution?.state === 'completed'
-                            if (stripeDispute.event_type !== 'charge.dispute.closed' || !action || complete) return null
+                            const actionableEvent = (stripeDispute.event_type === 'charge.dispute.closed'
+                              && ['won', 'lost', 'warning_closed'].includes(stripeDispute.status))
+                              || (stripeDispute.event_type === 'charge.dispute.updated' && stripeDispute.status === 'prevented')
+                            if (!actionableEvent || !action || complete) return null
                             const processing = stripeDispute.resolution?.state === 'processing'
                             const updatedAt = stripeDispute.resolution?.updated_at ? Date.parse(stripeDispute.resolution.updated_at) : Number.NaN
                             const staleProcessing = processing && (!Number.isFinite(updatedAt) || Date.now() - updatedAt > 5 * 60 * 1000)

@@ -12,7 +12,7 @@ import { capturePayPalAuthorization, sendPayPalPayout, voidPayPalAuthorization }
 import { serializeBasketItem, serializeBasketOrderForViewer } from '@/lib/orders/basket'
 import { orderAmountCents, sellerFeeCents as calculateSellerFeeCents, sellerPayoutCents as calculateSellerPayoutCents } from '@/lib/orders/amounts'
 import { serializeOrderDetail } from '@/lib/orders/serialization'
-import { computeReviewDeadline, isHeldPayoutFlowEnabled, releaseHeldOrder, writeSettlementAudit } from '@/lib/settlement/held-payout'
+import { computeReviewDeadline, isHeldPayoutProcessingIdentityAvailable, releaseHeldOrder, writeSettlementAudit } from '@/lib/settlement/held-payout'
 
 // Stripe client — optional at module load so the route can still
 // return clean errors (not crash) on environments without a key.
@@ -315,7 +315,10 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
     if (user.id === order.buyer_id && action === 'release_payment') {
       if (heldOrder) {
         if (order.status !== 'delivered') return NextResponse.json({ error: 'Accept delivery only after the seller marks the order delivered' }, { status: 409 })
-        if (!stripe || !isHeldPayoutFlowEnabled(order.seller_id, Number(order.amount))) return NextResponse.json({ error: 'Delayed payout actions are available only for the configured held-payout pilot.' }, { status: 503 })
+        if (!stripe || !isHeldPayoutProcessingIdentityAvailable({
+          sellerId: order.seller_id,
+          amountCents: orderAmountCents({ type: order.type, amount: order.amount, payment_amount_cents: order.payment_amount_cents }) ?? undefined,
+        })) return NextResponse.json({ error: 'Delayed payout processing is unavailable for this Stripe environment or persisted order.' }, { status: 503 })
         try {
           const result = await releaseHeldOrder({ stripe, db: admin, orderId: id, actor: 'buyer', reason: 'Buyer accepted delivery' })
           return NextResponse.json({ success: true, status: result.status, payout_ids: result.payoutIds })
