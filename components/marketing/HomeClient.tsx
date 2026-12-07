@@ -41,6 +41,8 @@ type StatsData = {
 const FREETRUST_SOCIAL_LINKS = {
   instagram: 'https://www.instagram.com/freetrust.co',
   linkedin: 'https://www.linkedin.com/company/freetrust/',
+  facebook: 'https://www.facebook.com/people/FreeTrust/61591519675750/',
+  x: 'https://x.com/FreeTrustCo',
 } as const
 
 type FeaturedService = {
@@ -1074,7 +1076,10 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
             <button type="button" className={`ft-footer-link-button${footerStory === 'vision' ? ' is-active' : ''}`} onClick={() => setFooterStory(footerStory === 'vision' ? null : 'vision')} aria-expanded={footerStory === 'vision'}>{t('footer.vision.label')}</button>
             <button type="button" className={`ft-footer-link-button${footerStory === 'mission' ? ' is-active' : ''}`} onClick={() => setFooterStory(footerStory === 'mission' ? null : 'mission')} aria-expanded={footerStory === 'mission'}>{t('footer.mission.label')}</button>
             <Link href="/register" style={{ color: TEAL, textDecoration: 'none', fontWeight: 750 }}>{t('footer.joinFree')}</Link>
-            <a href={FREETRUST_SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" style={{ color: '#94a3b8', textDecoration: 'none', fontWeight: 750 }}>Instagram</a><span style={{ color: '#64748b' }}>X</span><a href={FREETRUST_SOCIAL_LINKS.linkedin} target="_blank" rel="noopener noreferrer" style={{ color: '#94a3b8', textDecoration: 'none', fontWeight: 750 }}>LinkedIn</a>
+            <a href={FREETRUST_SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" style={{ color: '#94a3b8', textDecoration: 'none', fontWeight: 750 }}>Instagram</a>
+            <a href={FREETRUST_SOCIAL_LINKS.facebook} target="_blank" rel="noopener noreferrer" style={{ color: '#94a3b8', textDecoration: 'none', fontWeight: 750 }}>Facebook</a>
+            <a href={FREETRUST_SOCIAL_LINKS.x} target="_blank" rel="noopener noreferrer" style={{ color: '#94a3b8', textDecoration: 'none', fontWeight: 750 }}>X</a>
+            <a href={FREETRUST_SOCIAL_LINKS.linkedin} target="_blank" rel="noopener noreferrer" style={{ color: '#94a3b8', textDecoration: 'none', fontWeight: 750 }}>LinkedIn</a>
           </div>
             {footerStory === 'vision' && (
               <div className="ft-footer-story-body">
