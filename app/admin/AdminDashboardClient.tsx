@@ -19,6 +19,42 @@ type ChartPoint = { label: string; value: number }
 type NamedCount = { name: string; count: number }
 type OverviewSeriesPoint = { day: string; value: number }
 type OverviewCoverage = { label: string; available: boolean; detail: string }
+type PaidAdsSummary = {
+  available: boolean
+  note?: string
+  currency?: 'eur'
+  period?: { start: string; end: string; startDate: string; endDateExclusive: string }
+  campaigns?: {
+    totalLivePaid: number
+    activeLivePaid: number
+    pendingApprovalLivePaid: number
+    paidFundingRecordsCents: number
+    paidFundingRecordCount: number
+    reconciliationRequiredFundingAmountCents: number
+    reconciliationRequiredFundingRecordCount: number
+    campaignFundingLedgerCents: number
+    currentUnspentBalanceCents: number
+    campaignSpendLedgerCents: number
+    fundingReconciled: boolean
+  }
+  selectedPeriod?: {
+    impressions: number
+    clicks: number
+    spendCents: number
+    clickLogCount: number
+    clickLogSpendCents: number
+    clickCountReconciled: boolean
+    spendReconciled: boolean
+    daily: {
+      day: string
+      impressions: number
+      clicks: number
+      spendCents: number
+      clickCountReconciled: boolean
+      spendReconciled: boolean
+    }[]
+  }
+}
 type ModerationProfile = { id: string; full_name: string | null; username?: string | null; avatar_url: string | null }
 type ModerationReport = {
   id: string
@@ -180,11 +216,13 @@ type AdminPayload = {
     }
     coverage: OverviewCoverage[]
   }
+  paidAds: PaidAdsSummary
 }
 
 const SECTIONS = [
   ['overview', 'Overview'],
   ['ads', 'Ads & placements'],
+  ['paid-ads', 'Paid Ads Analytics'],
   ['david-only', 'David Only'],
   ['moderation', 'Moderation'],
   ['users', 'Users'],
@@ -199,6 +237,11 @@ const SECTIONS = [
 function fmt(value: number | null | undefined): string {
   if (value == null) return '—'
   return value.toLocaleString('en-IE')
+}
+
+function fmtEurCents(value: number | null | undefined): string {
+  if (value == null || !Number.isSafeInteger(value)) return '—'
+  return new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' }).format(value / 100)
 }
 
 function fmtDate(value: string): string {
@@ -595,6 +638,79 @@ export default function AdminDashboardClient() {
             </SectionCard>
 
             <AdsAdminSection />
+
+            <SectionCard id="paid-ads" title="Paid Ad Analytics" updatedAt={updatedAt} onRefresh={loadData} loading={loading}>
+              {!data.paidAds.available ? (
+                <EmptyState>{data.paidAds.note ?? 'Live paid-ad analytics are unavailable. No values are estimated.'}</EmptyState>
+              ) : (
+                <>
+                  <p className="ft-admin-note" style={{ marginBottom: '.8rem' }}>
+                    Only Stripe-live prepaid campaigns are included. Active counts require approval and a current schedule; pending approvals are shown separately. The selected date range applies to activity, while successful funding totals and current advertiser balances are all-time. Prepaid funding and unspent balances are not FreeTrust revenue, and subscription revenue, GMV, costs, and profit remain unreported until their sources are verified.
+                  </p>
+                  <div className="ft-admin-grid">
+                    <StatCard
+                      label="Live paid click spend · selected range"
+                      value={data.paidAds.selectedPeriod?.spendReconciled ? fmtEurCents(data.paidAds.selectedPeriod.spendCents) : 'Withheld'}
+                      sub={data.paidAds.selectedPeriod?.spendReconciled ? 'Daily rollup matches the paid click ledger' : 'Daily rollup does not reconcile to the paid click ledger'}
+                      accent={data.paidAds.selectedPeriod?.spendReconciled ? '#34d399' : '#fbbf24'}
+                    />
+                    <StatCard
+                      label="Billable clicks · selected range"
+                      value={data.paidAds.selectedPeriod?.clickCountReconciled ? fmt(data.paidAds.selectedPeriod.clicks) : 'Withheld'}
+                      sub={data.paidAds.selectedPeriod?.clickCountReconciled ? 'Daily rollup matches paid click records' : 'Daily rollup does not reconcile to click records'}
+                      accent="#38bdf8"
+                    />
+                    <StatCard
+                      label="Paid impressions · selected range"
+                      value={fmt(data.paidAds.selectedPeriod?.impressions)}
+                      sub="Campaign daily metrics · live prepaid campaigns"
+                      accent="#a78bfa"
+                    />
+                    <StatCard
+                      label="Current unspent advertiser balance"
+                      value={fmtEurCents(data.paidAds.campaigns?.currentUnspentBalanceCents)}
+                      sub="Prepaid balance liability, not revenue"
+                      accent="#fbbf24"
+                    />
+                    <StatCard
+                      label="Paid funding records · all time"
+                      value={fmtEurCents(data.paidAds.campaigns?.paidFundingRecordsCents)}
+                      sub={`${fmt(data.paidAds.campaigns?.paidFundingRecordCount)} successful funding records · gross; refunds not netted; not revenue`}
+                      accent="#38bdf8"
+                    />
+                    <StatCard
+                      label="Live paid campaigns"
+                      value={fmt(data.paidAds.campaigns?.activeLivePaid)}
+                      sub={`${fmt(data.paidAds.campaigns?.pendingApprovalLivePaid)} pending approval · ${fmt(data.paidAds.campaigns?.totalLivePaid)} total`}
+                      accent="#34d399"
+                    />
+                  </div>
+                  {(data.paidAds.campaigns?.reconciliationRequiredFundingRecordCount ?? 0) > 0 ? (
+                    <div className="ft-admin-card" role="status" style={{ marginTop: '.8rem', borderColor: 'rgba(251,191,36,.4)', color: '#fde68a' }}>
+                      {fmt(data.paidAds.campaigns?.reconciliationRequiredFundingRecordCount)} funding intents totalling {fmtEurCents(data.paidAds.campaigns?.reconciliationRequiredFundingAmountCents)} require reconciliation; capture is unconfirmed. They are excluded from confirmed paid-funding totals, and funding reconciliation remains unresolved.
+                    </div>
+                  ) : null}
+                  {data.paidAds.campaigns?.fundingReconciled === false && (data.paidAds.campaigns?.reconciliationRequiredFundingRecordCount ?? 0) === 0 ? (
+                    <div className="ft-admin-card" role="status" style={{ marginTop: '.8rem', borderColor: 'rgba(251,191,36,.4)', color: '#fde68a' }}>
+                      Confirmed paid-funding rows do not reconcile to the campaign funding ledger. The raw funding total is shown as a ledger diagnostic, not as revenue.
+                    </div>
+                  ) : null}
+                  <div className="ft-admin-card" style={{ marginTop: '.8rem' }}>
+                    <h3>Daily live paid-ad activity</h3>
+                    <p className="ft-admin-note">Dates follow the selected Dublin reporting window. Each day is reconciled to paid click records; summary cards are withheld if any day does not match.</p>
+                    <DataTable
+                      headers={['Dublin date', 'Impressions', 'Billable clicks', 'Click spend']}
+                      rows={[...(data.paidAds.selectedPeriod?.daily ?? [])].reverse().slice(0, 14).map(row => [
+                        row.day,
+                        fmt(row.impressions),
+                        row.clickCountReconciled ? fmt(row.clicks) : '—',
+                        row.spendReconciled ? fmtEurCents(row.spendCents) : '—',
+                      ])}
+                    />
+                  </div>
+                </>
+              )}
+            </SectionCard>
 
             <SectionCard id="david-only" title="David-Only Access" updatedAt={updatedAt} onRefresh={loadData} loading={loading}>
               <div className="ft-admin-grid">

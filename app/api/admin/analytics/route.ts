@@ -367,9 +367,47 @@ export async function GET(request: Request) {
     const errors = [profilesRes, listingsRes, messagesRes, notificationsRes, campaignSendsRes, analyticsEventsRes, trustBalancesRes, trustLedgerRes, ordersRes, externalClicksRes, feedPostsRes, feedCommentsRes]
       .flatMap((result, index) => result.error ? [{ source: ['profiles', 'listings', 'messages', 'notifications', 'campaign_sends', 'analytics_events', 'trust_balances', 'trust_ledger', 'orders', 'external_product_clicks', 'feed_posts', 'feed_comments'][index], error: result.error }] : [])
 
+    let paidAds: Record<string, unknown> = {
+      available: false,
+      note: 'Paid-ad reporting is unavailable. No values are estimated.',
+    }
+    const paidAdsErrors: { source: string; error: string }[] = []
+    try {
+      const { data: paidAdsData, error: paidAdsError } = await createAdminClient().rpc(
+        'get_freetrust_admin_paid_ad_summary',
+        {
+          p_period_start: overviewPeriod.start,
+          p_period_end: overviewPeriod.end,
+          p_start_date: overviewPeriod.startDate,
+          p_end_date_exclusive: overviewPeriod.endDateExclusive,
+        },
+      )
+      if (paidAdsError) {
+        console.warn('[admin/analytics] paid-ad summary unavailable:', paidAdsError.message)
+        paidAds = {
+          available: false,
+          note: 'The paid-ad aggregate could not be loaded. No values are estimated.',
+        }
+        paidAdsErrors.push({ source: 'paid_ad_summary', error: paidAdsError.message })
+      } else if (paidAdsData && typeof paidAdsData === 'object' && !Array.isArray(paidAdsData)) {
+        paidAds = paidAdsData as Record<string, unknown>
+      }
+    } catch (paidAdsError) {
+      console.warn('[admin/analytics] paid-ad summary unavailable:', paidAdsError)
+      paidAds = {
+        available: false,
+        note: 'The paid-ad aggregate could not be loaded. No values are estimated.',
+      }
+      paidAdsErrors.push({
+        source: 'paid_ad_summary',
+        error: paidAdsError instanceof Error ? paidAdsError.message : 'Unknown aggregate RPC failure',
+      })
+    }
+
     return NextResponse.json({
       queriedAt,
       overview,
+      paidAds,
       adminEmail: auth.user.email,
       adminAccess: {
         owner: 'David O Callaghan',
@@ -395,7 +433,7 @@ export async function GET(request: Request) {
           notification_logs: false,
         },
         emailDeliveryQuery: "from('campaign_sends').select('id,user_id,email,status,error,sent_at,created_at').order('created_at', { ascending: false })",
-        errors: [...errors, ...overviewQueryErrors],
+        errors: [...errors, ...overviewQueryErrors, ...paidAdsErrors],
       },
       website: {
         tokenConfigured: Boolean(process.env.VERCEL_ANALYTICS_TOKEN),
