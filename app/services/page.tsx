@@ -8,6 +8,7 @@ import { ONLINE_CATEGORIES, OFFLINE_CATEGORIES, ALL_CATEGORIES as ALL_SERVICE_CA
 import LocationFilter from '@/components/location/LocationFilter'
 import LocationBadge from '@/components/location/LocationBadge'
 import PriceDisplay from '@/components/currency/PriceDisplay'
+import { normalizeServicePackages, type ServicePackageOption } from '@/lib/service-packages'
 import SocialLinks from '@/components/social/SocialLinks'
 import { EMPTY_LOCATION, haversineKm, type StructuredLocation, type RadiusValue } from '@/lib/geo'
 import { buildCountryOptions } from '@/lib/countries'
@@ -58,6 +59,7 @@ interface Service {
   rating: number
   reviews: number
   price: number
+  packages: ServicePackageOption[]
   currency: string
   delivery: string
   tags: string[]
@@ -244,6 +246,7 @@ function ServiceCard({
   onOpenProfile: (providerId: string) => void
 }) {
   const t = useTranslations('servicesPage')
+  const packages = svc.packages
   return (
     <div style={{ position: 'relative' }}>
     <Link
@@ -341,19 +344,38 @@ function ServiceCard({
           </div>
         </div>
 
-        {/* Price + CTA */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid var(--ft-border-strong)', paddingTop: '10px', marginTop: 'auto', gap: '8px' }}>
-          <div style={{ minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 4 }}>
-            <PriceDisplay
-              amountEur={(svc.price_eur && svc.price_eur > 0) ? svc.price_eur : svc.price}
-              sourceCode={(svc.currency || 'EUR') as CurrencyCode}
-              sourceAmount={svc.price}
-              size="md"
-              layout="stacked"
-            />
-            <span style={{ fontSize: '11px', color: 'var(--ft-text-faint)' }}>{t('card.perProject')}</span>
-          </div>
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+        {/* Show every valid package price; older listings keep their single-price display. */}
+        <div style={{ borderTop: '1px solid var(--ft-border-strong)', paddingTop: '10px', marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {packages.length > 0 ? (
+            <div role="list" aria-label={`Package prices for ${svc.title}`} style={{ display: 'grid', gridTemplateColumns: `repeat(${packages.length}, minmax(0, 1fr))`, gap: '6px' }}>
+              {packages.map(pkg => (
+                <div key={pkg.key} role="listitem" style={{ minWidth: 0, padding: '7px 8px', borderRadius: '8px', border: '1px solid var(--ft-border-strong)', background: 'rgba(148,163,184,0.05)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <span style={{ fontSize: '10px', lineHeight: 1.2, color: 'var(--ft-text-secondary)', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={pkg.name}>{pkg.name}</span>
+                  <PriceDisplay
+                    amountEur={pkg.price}
+                    sourceCode="EUR"
+                    sourceAmount={pkg.price}
+                    size="sm"
+                    layout="stacked"
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 4 }}>
+              <PriceDisplay
+                amountEur={(svc.price_eur && svc.price_eur > 0) ? svc.price_eur : svc.price}
+                sourceCode={(svc.currency || 'EUR') as CurrencyCode}
+                sourceAmount={svc.price}
+                size="md"
+                layout="stacked"
+              />
+              <span style={{ fontSize: '11px', color: 'var(--ft-text-faint)' }}>{t('card.perProject')}</span>
+            </div>
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+            {packages.length > 0 && <span style={{ fontSize: '11px', color: 'var(--ft-text-faint)' }}>{t('card.perProject')}</span>}
+            <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginLeft: 'auto' }}>
             <span style={{ background: 'var(--ft-accent)', borderRadius: '8px', padding: '7px 16px', fontSize: '12px', fontWeight: 700, color: 'var(--ft-bg)', whiteSpace: 'nowrap', flexShrink: 0 }}>{t('common.view')}</span>
             {isOwner && onDelete && (
               <button onClick={e => { e.preventDefault(); e.stopPropagation(); onDelete(svc.id, svc.title) }}
@@ -361,6 +383,7 @@ function ServiceCard({
                 🗑
               </button>
             )}
+            </div>
           </div>
         </div>
         </div>
@@ -672,6 +695,7 @@ export default function ServicesPage() {
               reviews: Number(s.review_count ?? 0),
               rating: Number(s.review_count ?? 0) > 0 ? Number(s.avg_rating ?? 5) : 5,
               price: Number(s.price_eur ?? s.price ?? 0),
+              packages: normalizeServicePackages(s.packages),
               currency: 'EUR',
               delivery: mode === 'online' ? t('card.online') : t('card.inPerson'),
               tags,
