@@ -458,7 +458,7 @@ BEGIN
     v_old_state := v_ledger.state;
     v_old_order_status := v_order.status;
     v_can_reverse := coalesce(p_allow_transfer_reversal, false)
-      AND v_ledger.state IN ('held', 'release_pending')
+      AND v_ledger.state IN ('held', 'release_pending', 'chargeback')
       AND v_ledger.payout_id IS NULL
       AND v_ledger.transfer_id IS NOT NULL
       AND v_ledger.amount_cents > 0;
@@ -466,9 +466,27 @@ BEGIN
     UPDATE public.settlement_ledger
        SET state = 'chargeback',
            chargeback_reversal_status = CASE
-             WHEN v_ledger.transfer_reversal_id IS NOT NULL THEN 'succeeded'
-             WHEN v_can_reverse AND v_ledger.chargeback_reversal_status IS DISTINCT FROM 'succeeded' THEN 'pending'
-             ELSE coalesce(v_ledger.chargeback_reversal_status, 'not_required')
+             WHEN EXISTS (
+               SELECT 1 FROM public.settlement_dispute_reversal_attempts attempt
+                WHERE attempt.dispute_id = p_dispute_id
+                  AND attempt.ledger_id = v_ledger.id
+                  AND attempt.transfer_id = v_ledger.transfer_id
+                  AND attempt.state = 'succeeded'
+             ) THEN 'succeeded'
+             WHEN v_can_reverse THEN coalesce((
+               SELECT CASE attempt.state
+                        WHEN 'processing' THEN 'processing'
+                        WHEN 'uncertain' THEN 'uncertain'
+                        WHEN 'failed' THEN 'retryable'
+                      END
+                 FROM public.settlement_dispute_reversal_attempts attempt
+                WHERE attempt.dispute_id = p_dispute_id
+                  AND attempt.ledger_id = v_ledger.id
+                  AND attempt.transfer_id = v_ledger.transfer_id
+                ORDER BY attempt.attempt_no DESC
+                LIMIT 1
+             ), 'pending')
+             ELSE 'not_required'
            END,
            chargeback_reversal_attempt_count = coalesce(v_ledger.chargeback_reversal_attempt_count, 0),
            reason = format('Stripe charge dispute %s', p_dispute_id),
@@ -655,13 +673,19 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'stripe_seller_restoration_blocks_chargeback_reversal' USING errcode = '55P03';
   END IF;
-  IF v_ledger.transfer_reversal_id IS NOT NULL OR v_ledger.chargeback_reversal_status = 'succeeded' THEN
-    RETURN jsonb_build_object('status', 'succeeded', 'reversal_id', v_ledger.transfer_reversal_id);
-  END IF;
-
   SELECT * INTO v_attempt FROM public.settlement_dispute_reversal_attempts
    WHERE ledger_id = p_ledger_id AND dispute_id = p_dispute_id
+     AND transfer_id = v_ledger.transfer_id
    ORDER BY attempt_no DESC LIMIT 1 FOR UPDATE;
+  IF FOUND AND v_attempt.state = 'succeeded' THEN
+    IF nullif(btrim(v_attempt.reversal_id), '') IS NULL THEN
+      RAISE EXCEPTION 'held_chargeback_succeeded_attempt_missing_reversal_id' USING errcode = 'P0001';
+    END IF;
+    UPDATE public.settlement_ledger
+       SET chargeback_reversal_status = 'succeeded', updated_at = now()
+     WHERE id = p_ledger_id;
+    RETURN jsonb_build_object('status', 'succeeded', 'reversal_id', v_attempt.reversal_id);
+  END IF;
   IF FOUND AND v_attempt.state IN ('processing', 'uncertain') THEN
     IF v_attempt.updated_at > now() - interval '5 minutes' THEN
       RETURN jsonb_build_object('status', 'in_progress', 'attempt_no', v_attempt.attempt_no);
@@ -745,12 +769,11 @@ BEGIN
          error = CASE WHEN p_state = 'failed' THEN left(coalesce(p_error, 'Unknown Stripe reversal failure'), 1000) ELSE NULL END,
          updated_at = now()
    WHERE id = v_attempt.id;
-  UPDATE public.settlement_ledger
-     SET transfer_reversal_id = CASE WHEN p_state = 'succeeded' THEN p_reversal_id ELSE transfer_reversal_id END,
-          chargeback_reversal_status = CASE
-            WHEN p_state = 'succeeded' THEN 'succeeded'
-            WHEN p_state = 'uncertain' THEN 'uncertain'
-            ELSE 'retryable'
+   UPDATE public.settlement_ledger
+      SET chargeback_reversal_status = CASE
+             WHEN p_state = 'succeeded' THEN 'succeeded'
+             WHEN p_state = 'uncertain' THEN 'uncertain'
+             ELSE 'retryable'
           END,
          chargeback_reversal_attempt_count = p_attempt_no,
          chargeback_reversal_last_error = CASE WHEN p_state = 'failed' THEN left(coalesce(p_error, 'Unknown Stripe reversal failure'), 1000) ELSE NULL END,
@@ -780,6 +803,10 @@ AS $function_body$
 DECLARE
   v_ledger public.settlement_ledger%rowtype;
   v_order public.orders%rowtype;
+  v_attempt public.settlement_dispute_reversal_attempts%rowtype;
+  v_attempt_no integer;
+  v_old_state text;
+  v_old_reversal_status text;
 BEGIN
   SELECT * INTO v_ledger FROM public.settlement_ledger WHERE id = p_ledger_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'connect_chargeback_ledger_not_found' USING errcode = 'P0001'; END IF;
@@ -787,11 +814,10 @@ BEGIN
   SELECT * INTO v_ledger FROM public.settlement_ledger WHERE id = p_ledger_id FOR UPDATE;
   IF v_ledger.transfer_id IS DISTINCT FROM p_transfer_id
      OR v_ledger.stripe_account_id IS DISTINCT FROM p_stripe_account_id
-     OR nullif(btrim(p_reversal_id), '') IS NULL
-     OR p_reversal_amount IS NULL OR p_reversal_amount <= 0
-     OR p_reversal_amount IS DISTINCT FROM v_ledger.amount_cents
-     OR (v_ledger.transfer_reversal_id IS NOT NULL AND v_ledger.transfer_reversal_id IS DISTINCT FROM p_reversal_id)
-     OR v_ledger.charge_id IS NULL
+      OR nullif(btrim(p_reversal_id), '') IS NULL
+      OR p_reversal_amount IS NULL OR p_reversal_amount <= 0
+      OR p_reversal_amount IS DISTINCT FROM v_ledger.amount_cents
+      OR v_ledger.charge_id IS NULL
      OR NOT EXISTS (
        SELECT 1 FROM public.settlement_dispute_snapshots snapshot
         WHERE snapshot.dispute_id = p_dispute_id AND snapshot.charge_id = v_ledger.charge_id
@@ -804,19 +830,47 @@ BEGIN
     RAISE EXCEPTION 'connect_chargeback_reversal_evidence_mismatch' USING errcode = 'P0001';
   END IF;
   SELECT * INTO v_order FROM public.orders WHERE id = v_ledger.order_id;
+  v_old_state := v_ledger.state;
+  v_old_reversal_status := v_ledger.chargeback_reversal_status;
+
+  SELECT * INTO v_attempt FROM public.settlement_dispute_reversal_attempts
+   WHERE ledger_id = v_ledger.id AND dispute_id = p_dispute_id AND transfer_id = p_transfer_id
+   ORDER BY attempt_no DESC LIMIT 1 FOR UPDATE;
+  IF FOUND THEN
+    v_attempt_no := v_attempt.attempt_no;
+    IF v_attempt.state = 'succeeded' THEN
+      IF v_attempt.reversal_id IS DISTINCT FROM p_reversal_id THEN
+        RAISE EXCEPTION 'connect_chargeback_reversal_attempt_conflict' USING errcode = '23505';
+      END IF;
+    ELSIF v_attempt.state IN ('processing', 'uncertain', 'failed') THEN
+      UPDATE public.settlement_dispute_reversal_attempts
+         SET state = 'succeeded', reversal_id = p_reversal_id, error = NULL, updated_at = now()
+       WHERE id = v_attempt.id;
+    ELSE
+      RAISE EXCEPTION 'connect_chargeback_reversal_attempt_state_invalid' USING errcode = 'P0001';
+    END IF;
+  ELSE
+    SELECT coalesce(max(attempt_no), 0) + 1 INTO v_attempt_no
+      FROM public.settlement_dispute_reversal_attempts
+     WHERE ledger_id = v_ledger.id AND dispute_id = p_dispute_id;
+    INSERT INTO public.settlement_dispute_reversal_attempts (
+      dispute_id, charge_id, ledger_id, transfer_id, attempt_no, idempotency_key, state, reversal_id
+    ) VALUES (
+      p_dispute_id, v_ledger.charge_id, v_ledger.id, p_transfer_id, v_attempt_no,
+      format('held-chargeback-observed-%s', p_reversal_id), 'succeeded', p_reversal_id
+    );
+  END IF;
+
   UPDATE public.settlement_ledger
-      SET state = 'chargeback', transfer_reversal_id = p_reversal_id,
+      SET state = 'chargeback',
           chargeback_reversal_status = 'succeeded',
-         reason = format('Stripe charge dispute %s', p_dispute_id), updated_at = now()
+          chargeback_reversal_attempt_count = greatest(coalesce(chargeback_reversal_attempt_count, 0), v_attempt_no),
+          reason = format('Stripe charge dispute %s', p_dispute_id), updated_at = now()
     WHERE id = v_ledger.id;
-  UPDATE public.settlement_dispute_reversal_attempts
-     SET state = 'succeeded', reversal_id = p_reversal_id, error = NULL, updated_at = now()
-   WHERE ledger_id = v_ledger.id AND dispute_id = p_dispute_id
-     AND transfer_id = p_transfer_id AND state IN ('processing', 'uncertain');
   IF v_order.status NOT IN ('refunded', 'cancelled') AND v_order.status IS DISTINCT FROM 'chargeback_open' THEN
     UPDATE public.orders SET status = 'chargeback_open', updated_at = now() WHERE id = v_order.id;
   END IF;
-  IF v_ledger.state IS DISTINCT FROM 'chargeback' OR v_ledger.transfer_reversal_id IS DISTINCT FROM p_reversal_id THEN
+  IF v_old_state IS DISTINCT FROM 'chargeback' OR v_old_reversal_status IS DISTINCT FROM 'succeeded' THEN
     INSERT INTO public.settlement_audit_log (who, what, order_id, before_state, after_state, metadata)
     VALUES ('system', 'seller_transfer_reversed', v_ledger.order_id, v_ledger.state, 'chargeback_open', jsonb_build_object(
       'stripe_account_id', p_stripe_account_id, 'transfer_id', p_transfer_id,

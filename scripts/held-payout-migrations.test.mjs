@@ -322,12 +322,45 @@ test('chargeback forward migration is additive, locks before reversal, and guard
   assert.match(chargebackLockMigration, /v_attempt\.created_at < now\(\) - interval '23 hours'/)
   assert.match(chargebackLockMigration, /'status', 'manual_review'/)
   assert.match(chargebackLockMigration, /SET state = 'processing', updated_at = now\(\)[\s\S]*?v_attempt\.idempotency_key/)
-  assert.match(chargebackLockMigration, /SET state = 'succeeded', reversal_id = p_reversal_id[\s\S]*?state IN \('processing', 'uncertain'\)/)
+  assert.match(chargebackLockMigration, /SET state = 'succeeded', reversal_id = p_reversal_id, error = NULL/)
+  assert.match(chargebackLockMigration, /v_attempt\.state IN \('processing', 'uncertain', 'failed'\)/)
   assert.match(chargebackLockMigration, /WHEN p_state = 'uncertain' THEN 'uncertain'/)
   assert.match(chargebackLockMigration, /v_event\.event_type = 'charge\.dispute\.closed' AND v_event\.status IN \('won', 'warning_closed'\)/)
   assert.match(chargebackLockMigration, /v_event\.event_type = 'charge\.dispute\.updated' AND v_event\.status = 'prevented'/)
   assert.doesNotMatch(chargebackLockMigration, /DROP\s+(?:TABLE|COLUMN|CONSTRAINT)|DELETE\s+FROM|TRUNCATE\s+/i)
   assert.doesNotMatch(chargebackLockMigration, /orders_status_check/i)
+})
+
+test('chargeback reversal completion is scoped to the current dispute and transfer, not generic refund reversals', () => {
+  const lockStart = chargebackLockMigration.indexOf('CREATE OR REPLACE FUNCTION public.lock_held_charge_for_dispute(')
+  const lockEnd = chargebackLockMigration.indexOf('$function_body$;', lockStart)
+  const lockFunction = chargebackLockMigration.slice(lockStart, lockEnd)
+  const claimStart = chargebackLockMigration.indexOf('CREATE OR REPLACE FUNCTION public.claim_held_chargeback_reversal_attempt(')
+  const claimEnd = chargebackLockMigration.indexOf('$function_body$;', claimStart)
+  const claimFunction = chargebackLockMigration.slice(claimStart, claimEnd)
+  const recordStart = chargebackLockMigration.indexOf('CREATE OR REPLACE FUNCTION public.record_held_chargeback_reversal_attempt(')
+  const recordEnd = chargebackLockMigration.indexOf('$function_body$;', recordStart)
+  const recordFunction = chargebackLockMigration.slice(recordStart, recordEnd)
+  const connectStart = chargebackLockMigration.indexOf('CREATE OR REPLACE FUNCTION public.record_held_connect_chargeback_reversal(')
+  const connectEnd = chargebackLockMigration.indexOf('$function_body$;', connectStart)
+  const connectFunction = chargebackLockMigration.slice(connectStart, connectEnd)
+
+  for (const [name, start, end] of [
+    ['lock', lockStart, lockEnd], ['claim', claimStart, claimEnd],
+    ['record', recordStart, recordEnd], ['Connect record', connectStart, connectEnd],
+  ]) assert.ok(start >= 0 && end > start, `${name} routine must be present`)
+
+  assert.match(lockFunction, /attempt\.dispute_id = p_dispute_id[\s\S]*?attempt\.ledger_id = v_ledger\.id[\s\S]*?attempt\.transfer_id = v_ledger\.transfer_id[\s\S]*?attempt\.state = 'succeeded'/)
+  assert.match(lockFunction, /v_ledger\.state IN \('held', 'release_pending', 'chargeback'\)/)
+  assert.doesNotMatch(lockFunction, /v_ledger\.transfer_reversal_id\s+IS\s+NOT\s+NULL/)
+  assert.match(claimFunction, /attempt_no DESC LIMIT 1 FOR UPDATE/)
+  assert.match(claimFunction, /transfer_id = v_ledger\.transfer_id[\s\S]*?v_attempt\.state = 'succeeded'[\s\S]*?v_attempt\.reversal_id/)
+  assert.doesNotMatch(claimFunction, /v_ledger\.transfer_reversal_id\s+IS\s+NOT\s+NULL/)
+  assert.doesNotMatch(recordFunction, /SET\s+transfer_reversal_id\s*=/i)
+  assert.match(connectFunction, /transfer_id = p_transfer_id[\s\S]*?v_attempt\.state = 'succeeded'/)
+  assert.match(connectFunction, /held-chargeback-observed-/)
+  assert.doesNotMatch(connectFunction, /v_ledger\.transfer_reversal_id\s+IS\s+NOT\s+NULL/)
+  assert.doesNotMatch(connectFunction, /SET\s+state = 'chargeback',\s*transfer_reversal_id\s*=/i)
 })
 
 test('status expansion only replaces the verified original check or leaves the expanded check intact', () => {

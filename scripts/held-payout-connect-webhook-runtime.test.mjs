@@ -235,3 +235,35 @@ test('Connect dispute reversal refuses an amount that does not match the persist
   assert.deepEqual(db.calls, [])
   assert.equal(globalThis.__heldPayoutConnectTestState.calls.complete.length, 0)
 })
+
+test('Connect records a chargeback reversal after a partial external-refund reversal without reusing its generic ID', async () => {
+  const db = new FakeDb()
+  db.ledger.amount_cents = 8_500
+  db.ledger.transfer_reversal_id = 'trr_external_partial_connect'
+  db.disputeSnapshots.push({
+    dispute_id: 'dp_connect_runtime', ledger_id: db.ledger.id, charge_id: db.ledger.charge_id,
+  })
+  db.disputeEvents.push({
+    stripe_event_id: 'evt_dispute_connect_runtime', dispute_id: 'dp_connect_runtime', charge_id: db.ledger.charge_id,
+  })
+  const reversal = connectDisputeReversal('trr_dispute_after_external_partial', 8_500)
+  globalThis.__heldPayoutConnectTestState = {
+    db, claimed: new Set(),
+    calls: { claim: [], complete: [], reversalLists: [] },
+    reversalPages: [{ data: [reversal], has_more: false }],
+  }
+
+  const response = await postEvent(makeEvent('evt_connect_after_external_partial_runtime'))
+  assert.equal(response.status, 200)
+  assert.deepEqual(db.calls, [{
+    operation: 'rpc', name: 'record_held_connect_chargeback_reversal', args: {
+      p_ledger_id: db.ledger.id,
+      p_stripe_account_id: 'acct_connect_runtime',
+      p_transfer_id: 'tr_connect_runtime',
+      p_reversal_id: reversal.id,
+      p_dispute_id: 'dp_connect_runtime',
+      p_reversal_amount: 8_500,
+    },
+  }])
+  assert.equal(db.ledger.transfer_reversal_id, 'trr_external_partial_connect')
+})

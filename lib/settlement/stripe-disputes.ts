@@ -205,7 +205,6 @@ async function lockChargeForDispute(
       || savedLedger.payout_id
       || typeof savedLedger.transfer_id !== 'string'
       || Number(savedLedger.amount_cents) <= 0) continue
-    if (typeof row.transfer_reversal_id === 'string') continue
     await ensureAndRecordDisputeTransferReversal({
       db,
       stripe,
@@ -270,7 +269,11 @@ async function ensureAndRecordDisputeTransferReversal(input: {
     return reversal.id
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown Stripe dispute transfer-reversal failure'
-    const outcomeState = providerReversalConfirmed || isAmbiguousStripeReversalError(error) ? 'uncertain' : 'failed'
+    const outcomeState = providerReversalConfirmed
+      || error instanceof StripeDisputeReversalEvidenceError
+      || isAmbiguousStripeReversalError(error)
+      ? 'uncertain'
+      : 'failed'
     const { error: recordError } = await input.db.rpc('record_held_chargeback_reversal_attempt', {
       p_ledger_id: input.ledgerId,
       p_dispute_id: input.disputeId,
@@ -302,6 +305,13 @@ function isAmbiguousStripeReversalError(error: unknown): boolean {
   }
   return ['ETIMEDOUT', 'ESOCKETTIMEDOUT', 'ECONNRESET', 'EPIPE', 'ECONNABORTED', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT']
     .includes(String(candidate.code))
+}
+
+class StripeDisputeReversalEvidenceError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'StripeDisputeReversalEvidenceError'
+  }
 }
 
 type StripeDisputeResolutionInput = {
@@ -555,12 +565,25 @@ async function ensureDisputeTransferReversal(
   disputeId: string,
   idempotencyKey: string,
 ) {
+  const expectedRemainingAmount = Number(ledger.amount_cents)
+  if (!Number.isSafeInteger(expectedRemainingAmount) || expectedRemainingAmount <= 0) {
+    throw new StripeDisputeReversalEvidenceError(
+      `Stripe dispute reversal for transfer ${transferId} has an invalid saved settlement balance`,
+    )
+  }
+
   const existing = await findDisputeTransferReversal(stripe, transferId, disputeId)
-  if (existing) return existing
+  if (existing) {
+    if (!Number.isSafeInteger(existing.amount) || existing.amount !== expectedRemainingAmount) {
+      throw new StripeDisputeReversalEvidenceError(
+        `Stripe dispute reversal ${existing.id} does not match the saved remaining settlement amount`,
+      )
+    }
+    return existing
+  }
 
   const transfer = await stripe.transfers.retrieve(transferId)
   const expectedOriginalAmount = Number(ledger.original_amount_cents ?? ledger.amount_cents)
-  const expectedRemainingAmount = Number(ledger.amount_cents)
   if (!Number.isSafeInteger(expectedOriginalAmount) || transfer.amount !== expectedOriginalAmount) {
     throw new Error(`Stripe transfer ${transferId} does not match its saved settlement amount`)
   }

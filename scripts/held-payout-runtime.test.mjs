@@ -462,7 +462,6 @@ test('failed Stripe dispute reversal keeps the atomic chargeback lock and blocks
     attempt.error = args.p_error
     ledger.chargeback_reversal_status = args.p_state === 'succeeded' ? 'succeeded' : 'retryable'
     ledger.chargeback_reversal_last_error = args.p_error
-    if (args.p_reversal_id) ledger.transfer_reversal_id = args.p_reversal_id
     return { data: true, error: null }
   })
 
@@ -610,6 +609,158 @@ test('new terminal Stripe dispute event is not hidden by an older completed acti
 
   const lockCall = db.rpcCalls.find(call => call.name === 'lock_held_charge_for_dispute')
   assert.equal(lockCall?.args.p_stripe_event_id, newerEventId)
+})
+
+test('partial external-refund recovery does not suppress a later chargeback reversal of the remaining transfer', async () => {
+  const externalReversal = {
+    id: 'trr_external_partial_runtime', object: 'transfer_reversal',
+    transfer: testLedger.transfer_id, amount: 1_000, currency: 'eur',
+    metadata: { external_refund_id: 're_external_partial_runtime', settlement_ledger_id: testLedger.id },
+  }
+  const partiallyRecoveredLedger = {
+    ...structuredClone(testLedger),
+    amount_cents: 8_500,
+    seller_reversed_cents: 1_000,
+    transfer_reversal_id: externalReversal.id,
+  }
+  const db = new FakeSupabase({
+    settlement_ledger: [partiallyRecoveredLedger],
+    orders: [{
+      id: testLedger.order_id, type: 'service', status: 'paid_held', refund_status: 'none',
+      title: 'Partial external refund chargeback regression',
+    }],
+    settlement_dispute_events: [],
+    settlement_dispute_resolutions: [],
+    settlement_dispute_snapshots: [],
+    settlement_dispute_reversal_attempts: [],
+    settlement_audit_log: [],
+  })
+  db.rpcHandlers.set('lock_held_charge_for_dispute', args => {
+    const ledger = db.tables.settlement_ledger[0]
+    const order = db.tables.orders[0]
+    db.tables.settlement_dispute_snapshots.push({
+      dispute_id: args.p_dispute_id, charge_id: args.p_charge_id,
+      ledger_id: ledger.id, order_id: order.id,
+      snapshot: { ledger: structuredClone(ledger), order: structuredClone(order) },
+    })
+    ledger.state = 'chargeback'
+    ledger.chargeback_reversal_status = args.p_allow_transfer_reversal ? 'pending' : 'not_required'
+    order.status = 'chargeback_open'
+    return { data: true, error: null }
+  })
+  db.rpcHandlers.set('claim_held_chargeback_reversal_attempt', args => {
+    const ledger = db.tables.settlement_ledger[0]
+    db.tables.settlement_dispute_reversal_attempts.push({
+      ledger_id: args.p_ledger_id, dispute_id: args.p_dispute_id, attempt_no: 1,
+      transfer_id: ledger.transfer_id, idempotency_key: `chargeback-${args.p_dispute_id}`,
+      state: 'processing',
+    })
+    ledger.chargeback_reversal_status = 'processing'
+    return { data: {
+      status: 'claimed', attempt_no: 1, idempotency_key: `chargeback-${args.p_dispute_id}`,
+      transfer_id: ledger.transfer_id,
+    }, error: null }
+  })
+  db.rpcHandlers.set('record_held_chargeback_reversal_attempt', args => {
+    const ledger = db.tables.settlement_ledger[0]
+    const attempt = db.tables.settlement_dispute_reversal_attempts[0]
+    attempt.state = args.p_state
+    attempt.reversal_id = args.p_reversal_id
+    attempt.error = args.p_error
+    ledger.chargeback_reversal_status = args.p_state === 'succeeded' ? 'succeeded' : 'retryable'
+    return { data: true, error: null }
+  })
+
+  const stripe = createFakeStripe({
+    reversalPages: [{ data: [externalReversal], has_more: false }],
+    transferSnapshot: { id: testLedger.transfer_id, amount: 9_500, amount_reversed: 1_000 },
+  })
+  const dispute = {
+    id: 'dp_after_partial_external_refund', object: 'dispute', status: 'needs_response',
+    charge: testCharge.id, livemode: false, amount: 10_000, currency: 'eur',
+    created: 1_797_000_300, reason: 'product_not_received',
+  }
+  const event = {
+    id: 'evt_after_partial_external_refund', type: 'charge.dispute.created', livemode: false,
+    created: dispute.created, data: { object: dispute },
+  }
+
+  await handleHeldStripeDisputeEvent(db, stripe, event)
+
+  assert.equal(stripe._calls.reversalCreates.length, 1)
+  assert.equal(stripe._calls.reversalCreates[0].transferId, testLedger.transfer_id)
+  assert.equal(stripe._calls.reversalCreates[0].params.amount, 8_500)
+  assert.equal(stripe._calls.reversalCreates[0].params.metadata.stripe_dispute_id, dispute.id)
+  assert.equal(db.tables.settlement_dispute_reversal_attempts[0].state, 'succeeded')
+  assert.equal(db.tables.settlement_dispute_reversal_attempts[0].reversal_id, 'trr_runtime_1')
+  assert.equal(db.tables.settlement_ledger[0].chargeback_reversal_status, 'succeeded')
+  assert.equal(db.tables.settlement_ledger[0].transfer_reversal_id, externalReversal.id,
+    'chargeback evidence must not overwrite the generic partial-refund reversal reference')
+})
+
+test('an existing dispute-tagged partial reversal is not accepted as full chargeback recovery', async () => {
+  const db = new FakeSupabase({
+    settlement_ledger: [{ ...structuredClone(testLedger), amount_cents: 8_500, transfer_reversal_id: 'trr_external_partial_runtime' }],
+    orders: [{ id: testLedger.order_id, type: 'service', status: 'paid_held', refund_status: 'none', title: 'Partial dispute reversal' }],
+    settlement_dispute_events: [],
+    settlement_dispute_resolutions: [],
+    settlement_dispute_snapshots: [],
+    settlement_dispute_reversal_attempts: [],
+    settlement_audit_log: [],
+  })
+  db.rpcHandlers.set('lock_held_charge_for_dispute', args => {
+    const ledger = db.tables.settlement_ledger[0]
+    const order = db.tables.orders[0]
+    db.tables.settlement_dispute_snapshots.push({
+      dispute_id: args.p_dispute_id, charge_id: args.p_charge_id,
+      ledger_id: ledger.id, order_id: order.id,
+      snapshot: { ledger: structuredClone(ledger), order: structuredClone(order) },
+    })
+    ledger.state = 'chargeback'
+    ledger.chargeback_reversal_status = 'pending'
+    order.status = 'chargeback_open'
+    return { data: true, error: null }
+  })
+  db.rpcHandlers.set('claim_held_chargeback_reversal_attempt', args => {
+    db.tables.settlement_dispute_reversal_attempts.push({
+      ledger_id: args.p_ledger_id, dispute_id: args.p_dispute_id, attempt_no: 1,
+      transfer_id: db.tables.settlement_ledger[0].transfer_id,
+      idempotency_key: `chargeback-${args.p_dispute_id}`, state: 'processing',
+    })
+    return { data: {
+      status: 'claimed', attempt_no: 1, idempotency_key: `chargeback-${args.p_dispute_id}`,
+      transfer_id: db.tables.settlement_ledger[0].transfer_id,
+    }, error: null }
+  })
+  db.rpcHandlers.set('record_held_chargeback_reversal_attempt', args => {
+    db.tables.settlement_dispute_reversal_attempts[0].state = args.p_state
+    db.tables.settlement_dispute_reversal_attempts[0].error = args.p_error
+    db.tables.settlement_ledger[0].chargeback_reversal_status = args.p_state
+    return { data: true, error: null }
+  })
+
+  const dispute = {
+    id: 'dp_partial_existing_reversal', object: 'dispute', status: 'needs_response',
+    charge: testCharge.id, livemode: false, amount: 10_000, currency: 'eur',
+    created: 1_797_000_400, reason: 'product_not_received',
+  }
+  const partialReversal = {
+    id: 'trr_partial_dispute_runtime', object: 'transfer_reversal',
+    transfer: testLedger.transfer_id, amount: 2_000, currency: 'eur',
+    metadata: { stripe_dispute_id: dispute.id },
+  }
+  const stripe = createFakeStripe({ reversalPages: [{ data: [partialReversal], has_more: false }] })
+  const event = {
+    id: 'evt_partial_existing_reversal', type: 'charge.dispute.created', livemode: false,
+    created: dispute.created, data: { object: dispute },
+  }
+
+  await assert.rejects(handleHeldStripeDisputeEvent(db, stripe, event), /does not match the saved remaining settlement amount/)
+
+  assert.equal(stripe._calls.reversalCreates.length, 0, 'mismatched existing evidence must not trigger another reversal')
+  assert.equal(db.tables.settlement_dispute_reversal_attempts[0].state, 'uncertain',
+    'mismatched provider reversal evidence must remain unresolved and block seller restoration')
+  assert.equal(db.tables.settlement_ledger[0].chargeback_reversal_status, 'uncertain')
 })
 
 const pendingRefund = {
