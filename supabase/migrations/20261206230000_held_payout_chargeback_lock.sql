@@ -196,7 +196,8 @@ AS $function_body$
                 )
               )
          )
-       );
+       )
+  );
 $function_body$;
 
 CREATE OR REPLACE FUNCTION public.assert_held_order_release_allowed(p_order_id uuid)
