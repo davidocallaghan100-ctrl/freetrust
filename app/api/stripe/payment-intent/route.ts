@@ -2,10 +2,17 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { resolveServicePackageSelection } from '@/lib/service-packages'
 
 const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-04-10' })
   : null
+
+function priceToCents(value: unknown): number | null {
+  const price = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN
+  return Number.isFinite(price) && price > 0 ? Math.round(price * 100) : null
+}
 
 // GET /api/stripe/payment-intent?payment_intent_id=pi_xxx
 // Retrieves a PaymentIntent and returns the order summary for the success page.
@@ -66,18 +73,73 @@ export async function POST(req: NextRequest) {
       metadata?: Record<string, string>
     }
 
-    const amountCents = Number(body.amount_cents)
+    let amountCents = Number(body.amount_cents)
     if (!amountCents || amountCents < 50) {
       return NextResponse.json({ error: 'Invalid amount (min 50 cents)' }, { status: 400 })
     }
 
+    let currency = typeof body.currency === 'string' && body.currency.trim()
+      ? body.currency.trim().toLowerCase()
+      : 'eur'
+    let description = body.description ?? 'FreeTrust payment'
+    let metadata = { ...(body.metadata ?? {}) }
+    if (metadata.type === 'service_purchase') {
+      if (currency !== 'eur') {
+        return NextResponse.json({ error: 'Service payments are only available in EUR' }, { status: 400 })
+      }
+
+      const serviceId = metadata.service_id
+      if (typeof serviceId !== 'string' || !serviceId.trim()) {
+        return NextResponse.json({ error: 'Missing service_id for service payment' }, { status: 400 })
+      }
+
+      const admin = createAdminClient()
+      const { data: service, error: serviceError } = await admin
+        .from('listings')
+        .select('id, title, price, price_eur, packages, seller_id, product_type, status')
+        .eq('id', serviceId)
+        .eq('product_type', 'service')
+        .eq('status', 'active')
+        .maybeSingle()
+
+      if (serviceError) {
+        console.error('[POST /api/stripe/payment-intent] service lookup failed:', serviceError)
+        return NextResponse.json({ error: 'Could not verify the service price' }, { status: 500 })
+      }
+      if (!service || service.seller_id === user.id) {
+        return NextResponse.json({ error: 'This service is not available for purchase' }, { status: 409 })
+      }
+
+      const packageSelection = resolveServicePackageSelection(service.packages, metadata.package_key)
+      if (!packageSelection.valid) {
+        return NextResponse.json({ error: 'That package is not available for this service. Please refresh and choose an available package.' }, { status: 409 })
+      }
+
+      const selectedPackage = packageSelection.selected
+      const expectedAmountCents = priceToCents(selectedPackage?.price ?? service.price_eur ?? service.price)
+      if (!expectedAmountCents) {
+        return NextResponse.json({ error: 'Service price is not available for payment' }, { status: 409 })
+      }
+      if (amountCents !== expectedAmountCents) {
+        return NextResponse.json({ error: 'The selected package price has changed. Please refresh before paying.' }, { status: 409 })
+      }
+
+      amountCents = expectedAmountCents
+      description = selectedPackage ? `${service.title} — ${selectedPackage.name}` : service.title
+      metadata = {
+        type: 'service_purchase',
+        service_id: service.id,
+        ...(selectedPackage ? { package_key: selectedPackage.key, package_name: selectedPackage.name } : {}),
+      }
+    }
+
     const intent = await stripe.paymentIntents.create({
       amount: amountCents,
-      currency: (body.currency ?? 'eur').toLowerCase(),
-      description: body.description ?? 'FreeTrust payment',
+      currency,
+      description,
       metadata: {
         user_id: user.id,
-        ...(body.metadata ?? {}),
+        ...metadata,
       },
       // Apple Pay / Google Pay come through as 'card' payment methods
       payment_method_types: ['card'],

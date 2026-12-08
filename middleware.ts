@@ -242,8 +242,12 @@ export async function middleware(request: NextRequest) {
 
   if (isProtected && !user) {
     const url = request.nextUrl.clone()
+    const redirectTarget = pathname.startsWith('/checkout')
+      ? `${pathname}${url.search}`
+      : pathname
     url.pathname = '/login'
-    url.searchParams.set('redirect', pathname)
+    if (pathname.startsWith('/checkout')) url.search = ''
+    url.searchParams.set('redirect', redirectTarget)
     const redirectRes = NextResponse.redirect(url)
     return applySecurityHeaders(redirectRes)
   }

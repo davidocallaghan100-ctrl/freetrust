@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createPayPalOrder, getPayPalApprovalUrl, isPayPalAvailable } from '@/lib/paypal'
 import { cancelHeldOrderBeforePayment, getHeldPayoutEligibility, verifyManualPayoutSchedule, writeSettlementAudit } from '@/lib/settlement/held-payout'
+import { resolveServicePackageSelection } from '@/lib/service-packages'
 
 const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-04-10' })
@@ -42,14 +43,17 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json().catch(() => null) as {
       service_id?: unknown
+      package_key?: unknown
       package_tier?: unknown
       trust_discount_tokens?: unknown
       gateway?: unknown
     } | null
     const service_id = body?.service_id
-    const package_tier = typeof body?.package_tier === 'string' && body.package_tier.trim()
-      ? body.package_tier.trim()
-      : 'Basic'
+    const requestedPackageKey = typeof body?.package_key === 'string' && body.package_key.trim()
+      ? body.package_key.trim()
+      : typeof body?.package_tier === 'string' && body.package_tier.trim()
+        ? body.package_tier.trim()
+        : undefined
     const gateway = body?.gateway === 'paypal' ? 'paypal' : 'stripe'
     const requestedTrustTokens = body?.trust_discount_tokens == null
       ? 0
@@ -86,7 +90,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'You cannot buy your own service' }, { status: 400 })
     }
 
-    const amountPence = priceToPence(serviceRecord.price_eur ?? serviceRecord.price)
+    const packageSelection = resolveServicePackageSelection(serviceRecord.packages, requestedPackageKey)
+    if (!packageSelection.valid) {
+      return NextResponse.json({ error: 'That package is not available for this service. Please refresh and choose an available package.' }, { status: 409 })
+    }
+    const selectedPackage = packageSelection.selected
+    const package_tier = selectedPackage?.name ?? 'Basic'
+    const amountPence = priceToPence(selectedPackage?.price ?? serviceRecord.price_eur ?? serviceRecord.price)
     if (!amountPence) {
       return NextResponse.json({ error: 'Service price is not available for checkout' }, { status: 409 })
     }
@@ -153,7 +163,7 @@ export async function POST(req: NextRequest) {
         buyer_id: user.id,
         seller_id: sellerId,
         listing_id: service.id,
-        title: service.title,
+        title: selectedPackage ? `${service.title} — ${selectedPackage.name}` : service.title,
         type: 'service',
         amount: amountPence,
         gross_amount: amountPence,
@@ -299,6 +309,7 @@ export async function POST(req: NextRequest) {
             order_id: order.id,
             order_type: 'service',
             item_id: service.id,
+            ...(selectedPackage ? { package_key: selectedPackage.key, package_name: selectedPackage.name } : {}),
             buyer_id: user.id,
             seller_id: sellerId,
             fee_pence: String(feePence),
@@ -311,6 +322,7 @@ export async function POST(req: NextRequest) {
           order_id: order.id,
           order_type: 'service',
           trust_discount_tokens: String(requestedTrustTokens),
+          ...(selectedPackage ? { package_key: selectedPackage.key, package_name: selectedPackage.name } : {}),
           ...(heldFlow ? { flow: 'held_payout' } : {}),
         },
         success_url: `${baseUrl}/orders/${order.id}/success?session_id={CHECKOUT_SESSION_ID}`,

@@ -9,6 +9,8 @@ import ListingQualityBadge from '@/components/marketplace/ListingQualityBadge'
 import { useCurrency, type CurrencyCode } from '@/context/CurrencyContext'
 import ReviewsSection from '@/components/ReviewsSection'
 import { trackEvent, trackEventOnce } from '@/lib/analytics'
+import { normalizeServicePackages, resolveServicePackageSelection, type ServicePackageKey, type ServicePackageOption } from '@/lib/service-packages'
+import ServicePackageDetails from '@/components/services/ServicePackageDetails'
 
 // ─── Message Seller Hook ──────────────────────────────────────────────────────
 
@@ -56,6 +58,7 @@ type ServiceListing = {
   description: string
   price: number
   price_eur: number | null
+  packages: ServicePackageOption[]
   currency: string
   service_mode: 'online' | 'offline' | 'both' | null
   tags: string[] | null
@@ -96,31 +99,81 @@ function Avatar({ url, name, size = 48 }: { url: string | null; name: string; si
 
 // ─── Book CTA Card (desktop sidebar + mobile) ─────────────────────────────────
 
-function BookCard({ svc, mobile = false }: { svc: ServiceListing; mobile?: boolean }) {
+function BookCard({
+  svc,
+  selectedPackageKey,
+  onSelectPackage,
+}: {
+  svc: ServiceListing
+  selectedPackageKey: ServicePackageKey | null
+  onSelectPackage: (key: ServicePackageKey) => void
+}) {
   const { format } = useCurrency()
   const currency = 'EUR' as CurrencyCode
-  const displayPrice = svc.price_eur && svc.price_eur > 0 ? svc.price_eur : svc.price
+  const selectedPackage = svc.packages.find(option => option.key === selectedPackageKey) ?? svc.packages[0] ?? null
+  const displayPrice = selectedPackage?.price ?? (svc.price_eur && svc.price_eur > 0 ? svc.price_eur : svc.price)
+  const checkoutHref = `/checkout?service=${encodeURIComponent(svc.id)}${selectedPackage ? `&package=${selectedPackage.key}` : ''}`
 
   return (
     <div style={{ background: 'var(--ft-surface)', border: '1px solid var(--ft-border-strong)', borderRadius: '16px', overflow: 'hidden' }}>
       <div style={{ padding: '20px' }}>
-        {/* Price */}
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '6px' }}>
-          <span style={{ fontSize: '36px', fontWeight: 900, color: 'var(--ft-text)', letterSpacing: '-1px' }}>
-            {format(displayPrice, currency)}
-          </span>
-          <span style={{ fontSize: '13px', color: 'var(--ft-text-tertiary)' }}>/ project</span>
-        </div>
-        <p style={{ fontSize: '13px', color: 'var(--ft-text-secondary)', margin: '0 0 18px', lineHeight: 1.5 }}>
-          One clear price. No surprises.
-        </p>
+        {svc.packages.length > 0 ? (
+          <>
+            <div style={{ fontSize: '12px', color: 'var(--ft-text-secondary)', fontWeight: 800, marginBottom: 8 }}>Choose a package</div>
+            <div role="group" aria-label="Choose service package" style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 14 }}>
+              {svc.packages.map(option => {
+                const selected = option.key === selectedPackage?.key
+                const teaser = option.description
+                  .split(/\r?\n/)
+                  .map(line => line.replace(/^\s*(?:[-•]\s+|\*\s*|\d+[.)]\s+)/, '').trim())
+                  .find(Boolean) ?? option.features[0] ?? ''
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => onSelectPackage(option.key)}
+                    style={{ minHeight: 48, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, textAlign: 'left', padding: '10px 12px', borderRadius: 10, border: selected ? '1px solid var(--ft-accent)' : '1px solid var(--ft-border-strong)', background: selected ? 'rgba(56,189,248,0.1)' : 'rgba(15,23,42,0.28)', color: 'var(--ft-text)', cursor: 'pointer', fontFamily: 'inherit' }}
+                  >
+                    <span style={{ display: 'flex', alignItems: 'flex-start', gap: 9, minWidth: 0 }}>
+                      <span aria-hidden="true" style={{ width: 17, height: 17, borderRadius: '50%', border: selected ? '5px solid var(--ft-accent)' : '1.5px solid var(--ft-text-tertiary)', flexShrink: 0 }} />
+                      <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+                        <span style={{ fontSize: 14, fontWeight: 700 }}>{option.name}</span>
+                        {teaser && <span style={{ color: 'var(--ft-text-tertiary)', fontSize: 11, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' } as React.CSSProperties}>{teaser}</span>}
+                      </span>
+                    </span>
+                    <span style={{ color: '#34d399', fontSize: 15, fontWeight: 800, whiteSpace: 'nowrap' }}>{format(option.price, currency)}</span>
+                  </button>
+                )
+              })}
+            </div>
+            {selectedPackage && (
+              <div role="region" aria-live="polite" aria-label={`${selectedPackage.name} package details`}>
+                <div style={{ color: 'var(--ft-text)', fontSize: 12, fontWeight: 800 }}>What’s included with {selectedPackage.name}</div>
+                <ServicePackageDetails packageOption={selectedPackage} />
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '6px' }}>
+              <span style={{ fontSize: '36px', fontWeight: 900, color: 'var(--ft-text)', letterSpacing: '-1px' }}>
+                {format(displayPrice, currency)}
+              </span>
+              <span style={{ fontSize: '13px', color: 'var(--ft-text-tertiary)' }}>/ project</span>
+            </div>
+            <p style={{ fontSize: '13px', color: 'var(--ft-text-secondary)', margin: '0 0 18px', lineHeight: 1.5 }}>
+              One clear price. No surprises.
+            </p>
+          </>
+        )}
 
         {/* CTA */}
         <Link
-          href={`/checkout?service=${svc.id}`}
+          href={checkoutHref}
           style={{ display: 'block', background: 'linear-gradient(135deg,var(--ft-accent),#818cf8)', borderRadius: '12px', padding: '15px', textAlign: 'center', fontWeight: 800, fontSize: '16px', color: '#fff', textDecoration: 'none', boxShadow: '0 4px 20px rgba(56,189,248,0.25)', marginBottom: '10px' }}
         >
-          Book Now — {format(displayPrice, currency)}
+          {selectedPackage ? `Continue with ${selectedPackage.name} — ${format(displayPrice, currency)}` : `Book Now — ${format(displayPrice, currency)}`}
         </Link>
 
         {/* AI Agent link */}
@@ -137,25 +190,27 @@ function BookCard({ svc, mobile = false }: { svc: ServiceListing; mobile?: boole
 
 // ─── Mobile sticky bottom bar ─────────────────────────────────────────────────
 
-function MobileStickyBar({ svc }: { svc: ServiceListing }) {
+function MobileStickyBar({ svc, selectedPackageKey }: { svc: ServiceListing; selectedPackageKey: ServicePackageKey | null }) {
   const { format } = useCurrency()
   const currency = 'EUR' as CurrencyCode
-  const displayPrice = svc.price_eur && svc.price_eur > 0 ? svc.price_eur : svc.price
+  const selectedPackage = svc.packages.find(option => option.key === selectedPackageKey) ?? svc.packages[0] ?? null
+  const displayPrice = selectedPackage?.price ?? (svc.price_eur && svc.price_eur > 0 ? svc.price_eur : svc.price)
+  const checkoutHref = `/checkout?service=${encodeURIComponent(svc.id)}${selectedPackage ? `&package=${selectedPackage.key}` : ''}`
 
   return (
     <div style={{ position: 'fixed', bottom: '60px', left: 0, right: 0, zIndex: 90, background: 'var(--ft-bg)', borderTop: '1px solid var(--ft-surface)', padding: '10px 16px 12px', display: 'flex', gap: '10px', alignItems: 'center', boxShadow: '0 -10px 30px rgba(2,6,23,0.35)' }}>
       {/* Price pill */}
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', background: 'var(--ft-surface)', border: '1px solid var(--ft-border-strong)', borderRadius: '12px', padding: '8px 12px', minWidth: 90 }}>
-        <span style={{ fontSize: '10px', color: 'var(--ft-text-tertiary)', fontWeight: 700, textTransform: 'uppercase' }}>Price</span>
+        <span style={{ fontSize: '10px', color: 'var(--ft-text-tertiary)', fontWeight: 700, textTransform: 'uppercase' }}>{selectedPackage?.name ?? 'Price'}</span>
         <span style={{ fontSize: '16px', fontWeight: 900, color: 'var(--ft-text)' }}>{format(displayPrice, currency)}</span>
       </div>
 
       {/* CTA */}
       <Link
-        href={`/checkout?service=${svc.id}`}
+        href={checkoutHref}
         style={{ flex: 1, display: 'block', background: 'linear-gradient(135deg,var(--ft-accent),#818cf8)', borderRadius: '12px', padding: '14px', textAlign: 'center', fontWeight: 800, fontSize: '15px', color: '#fff', textDecoration: 'none', boxShadow: '0 4px 20px rgba(56,189,248,0.25)' }}
       >
-        Book Now — {format(displayPrice, currency)}
+        {selectedPackage ? `Book ${selectedPackage.name} — ${format(displayPrice, currency)}` : `Book Now — ${format(displayPrice, currency)}`}
       </Link>
     </div>
   )
@@ -230,6 +285,7 @@ export default function ServiceDetailPage() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   const [authChecked, setAuthChecked] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
+  const [selectedPackageKey, setSelectedPackageKey] = useState<ServicePackageKey | null>(null)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
@@ -278,6 +334,7 @@ export default function ServiceDetailPage() {
 
     const load = async () => {
       try {
+        const requestedPackageKey = new URLSearchParams(window.location.search).get('package')
         const response = await fetch(`/api/services/marketplace/${encodeURIComponent(id)}`, {
           headers: { Accept: 'application/json' },
           signal: controller.signal,
@@ -300,13 +357,20 @@ export default function ServiceDetailPage() {
         }
 
         const sellerRaw = raw.seller as Record<string, unknown> | null
+        const packageOptions = normalizeServicePackages(raw.packages)
+        const packageSelection = resolveServicePackageSelection(raw.packages, requestedPackageKey)
+        const selectedPackage = packageSelection.valid
+          ? packageSelection.selected
+          : resolveServicePackageSelection(raw.packages).selected
         if (!cancelled) {
+          setSelectedPackageKey(selectedPackage?.key ?? null)
           setSvc({
             id: String(raw.id ?? id),
             title: String(raw.title ?? ''),
             description: String(raw.description ?? ''),
             price: Number(raw.price ?? 0),
             price_eur: raw.price_eur == null ? null : Number(raw.price_eur),
+            packages: packageOptions,
             currency: 'EUR',
             service_mode: raw.service_mode as ServiceListing['service_mode'],
             tags: Array.isArray(raw.tags) ? raw.tags as string[] : null,
@@ -437,7 +501,7 @@ export default function ServiceDetailPage() {
 
         {/* Mobile: book card at top */}
         <div className="sd-mobile-pkg" style={{ marginBottom: '20px' }}>
-          <BookCard svc={svc} mobile />
+          <BookCard svc={svc} selectedPackageKey={selectedPackageKey} onSelectPackage={setSelectedPackageKey} />
         </div>
 
         <div className="sd-grid">
@@ -591,7 +655,7 @@ export default function ServiceDetailPage() {
 
           {/* ── Right column (desktop only) ── */}
           <div className="sd-right" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <BookCard svc={svc} />
+            <BookCard svc={svc} selectedPackageKey={selectedPackageKey} onSelectPackage={setSelectedPackageKey} />
 
             {/* Trust badge desktop */}
             <div style={{ background: 'rgba(56,189,248,0.05)', border: '1px solid rgba(56,189,248,0.15)', borderRadius: '12px', padding: '14px', fontSize: '12px', color: 'var(--ft-text-tertiary)', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
@@ -607,7 +671,7 @@ export default function ServiceDetailPage() {
 
       {/* Mobile sticky bottom bar */}
       <div className="sd-mobile-bar" style={{ display: 'none' }}>
-        <MobileStickyBar svc={svc} />
+        <MobileStickyBar svc={svc} selectedPackageKey={selectedPackageKey} />
       </div>
     </div>
   )

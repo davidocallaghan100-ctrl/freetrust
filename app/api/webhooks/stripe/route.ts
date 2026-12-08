@@ -1121,6 +1121,9 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent,
         return
       }
 
+      const packageName = typeof meta.package_name === 'string' ? meta.package_name.trim() : ''
+      const orderTitle = packageName ? `${listing.title} — ${packageName}` : listing.title
+
       const expectedDeliveryAt = listing.delivery_days
         ? new Date(Date.now() + listing.delivery_days * 86400000).toISOString()
         : null
@@ -1131,7 +1134,7 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent,
           buyer_id: userId,
           seller_id: listing.seller_id,
            listing_id: serviceId,
-          title: listing.title,
+          title: orderTitle,
           amount: amountCents,
           status: 'paid',
           stripe_payment_intent: piId,

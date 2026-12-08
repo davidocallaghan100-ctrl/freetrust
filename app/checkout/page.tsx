@@ -5,6 +5,8 @@ import dynamic from 'next/dynamic'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { resolveServicePackageSelection, type ServicePackageKey, type ServicePackageOption } from '@/lib/service-packages'
+import ServicePackageDetails from '@/components/services/ServicePackageDetails'
 
 // Apple Pay / Google Pay button — client-only (uses browser Payment Request API)
 const AppleGooglePayButton = dynamic(
@@ -18,6 +20,7 @@ interface ServiceListing {
   description: string | null
   price: number
   price_eur: number | null
+  packages: ServicePackageOption[]
   currency: string | null
   seller_id: string | null
   avg_rating: number | null
@@ -33,10 +36,12 @@ function CheckoutContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const serviceId = searchParams.get('service')
+  const requestedPackageKey = searchParams.get('package')
 
   const [status, setStatus] = useState<'loading' | 'ready' | 'paying' | 'error'>('loading')
   const [error, setError] = useState('')
   const [service, setService] = useState<ServiceListing | null>(null)
+  const [selectedPackageKey, setSelectedPackageKey] = useState<ServicePackageKey | null>(null)
   const [trustBalance, setTrustBalance] = useState<number | null>(null)
   const [useTrustDiscount, setUseTrustDiscount] = useState(false)
   const [paypalEnabled, setPaypalEnabled] = useState(false)
@@ -53,9 +58,10 @@ function CheckoutContent() {
     const init = async () => {
       // ── 1. Auth check ──────────────────────────────────────────────────────
       const { data: { user } } = await supabase.auth.getUser()
+      const checkoutPath = `/checkout?service=${encodeURIComponent(serviceId)}${requestedPackageKey ? `&package=${encodeURIComponent(requestedPackageKey)}` : ''}`
       if (!user) {
         // Preserve the full return URL so the user lands back here after login
-        const returnUrl = encodeURIComponent(`/checkout?service=${serviceId}`)
+        const returnUrl = encodeURIComponent(checkoutPath)
         router.replace(`/login?redirect=${returnUrl}`)
         return
       }
@@ -72,7 +78,7 @@ function CheckoutContent() {
         router.replace(
           `/onboarding?message=${encodeURIComponent(
             'Please complete your profile before booking a service.'
-          )}&return=${encodeURIComponent(`/checkout?service=${serviceId}`)}`
+          )}&return=${encodeURIComponent(checkoutPath)}`
         )
         return
       }
@@ -80,8 +86,9 @@ function CheckoutContent() {
       // ── 3. Fetch service details ───────────────────────────────────────────
       const { data: svc, error: svcErr } = await supabase
         .from('listings')
-         .select('id, title, description, price, currency, price_eur, seller_id, avg_rating, review_count, seller:profiles!seller_id(full_name, avatar_url)')
+        .select('id, title, description, price, currency, price_eur, packages, seller_id, avg_rating, review_count, seller:profiles!seller_id(full_name, avatar_url)')
         .eq('id', serviceId)
+        .eq('product_type', 'service')
         .eq('status', 'active')
         .maybeSingle()
 
@@ -91,7 +98,15 @@ function CheckoutContent() {
         return
       }
 
-      setService(svc as unknown as ServiceListing)
+      const packageSelection = resolveServicePackageSelection(svc.packages, requestedPackageKey)
+      if (!packageSelection.valid) {
+        setError('That package is no longer available. Please choose an available package from the service page.')
+        setStatus('error')
+        return
+      }
+
+      setSelectedPackageKey(packageSelection.selected?.key ?? null)
+      setService({ ...(svc as unknown as ServiceListing), packages: packageSelection.options })
       setStatus('ready')
 
       fetch('/api/paypal/config', { cache: 'no-store' })
@@ -118,7 +133,7 @@ function CheckoutContent() {
       setError('Something went wrong. Please try again.')
       setStatus('error')
     })
-  }, [serviceId, router, searchParams])
+  }, [serviceId, requestedPackageKey, router, searchParams])
 
   const handlePay = async () => {
     if (!service) return
@@ -129,7 +144,8 @@ function CheckoutContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           service_id: service.id,
-          package_tier: 'Basic',
+          ...(selectedPackageKey ? { package_key: selectedPackageKey } : {}),
+          package_tier: service.packages.find(option => option.key === selectedPackageKey)?.name ?? 'Basic',
           trust_discount_tokens: trustDiscountTokens,
           gateway,
         }),
@@ -173,7 +189,8 @@ function CheckoutContent() {
 
   // ── Checkout summary ─────────────────────────────────────────────────────────
   const currency = 'EUR'
-  const price = service.price_eur && service.price_eur > 0 ? service.price_eur : service.price
+  const selectedPackage = service.packages.find(option => option.key === selectedPackageKey) ?? service.packages[0] ?? null
+  const price = selectedPackage?.price ?? (service.price_eur && service.price_eur > 0 ? service.price_eur : service.price)
   const priceCents = Math.round(price * 100)
   // ₮100 = €1.00. Keep at least €0.50 payable through Stripe Checkout.
   const maxTrustDiscountTokens = trustBalance == null
@@ -207,9 +224,15 @@ function CheckoutContent() {
         <div style={{ background: 'var(--ft-surface)', border: '1px solid rgba(56,189,248,0.15)', borderRadius: 16, padding: '1.5rem', marginBottom: '1rem' }}>
           <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--ft-text-faint)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '0.75rem' }}>Service</div>
           <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--ft-text)', marginBottom: '0.35rem' }}>{service.title}</div>
+          {selectedPackage && (
+            <div style={{ fontSize: '0.83rem', color: 'var(--ft-accent)', fontWeight: 700, marginBottom: '0.5rem' }}>
+              {selectedPackage.name} package · {fmt(selectedPackage.price, currency)}
+            </div>
+          )}
           <div style={{ fontSize: '0.82rem', color: 'var(--ft-text-tertiary)', marginBottom: '0.75rem', lineHeight: 1.5, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' } as React.CSSProperties}>
             {service.description ?? 'Professional service delivered with care.'}
           </div>
+          {selectedPackage && <ServicePackageDetails packageOption={selectedPackage} />}
           <div style={{ fontSize: '0.8rem', color: 'var(--ft-text-secondary)' }}>by <strong style={{ color: 'var(--ft-text)' }}>{sellerName}</strong>
             {(service.avg_rating ?? 0) > 0 && (
               <span style={{ marginLeft: '0.5rem', color: '#fbbf24' }}>★ {Number(service.avg_rating).toFixed(1)} ({service.review_count})</span>
@@ -298,9 +321,13 @@ function CheckoutContent() {
           <AppleGooglePayButton
             amountCents={Math.round(price * 100)}
             currency={currency.toUpperCase()}
-            label={service.title ?? 'FreeTrust Service'}
-            description={service.title ?? undefined}
-            metadata={{ type: 'service_purchase', service_id: service.id }}
+            label={selectedPackage ? `${service.title} — ${selectedPackage.name}` : service.title ?? 'FreeTrust Service'}
+            description={selectedPackage ? `${service.title} — ${selectedPackage.name}` : service.title ?? undefined}
+            metadata={{
+              type: 'service_purchase',
+              service_id: service.id,
+              ...(selectedPackage ? { package_key: selectedPackage.key, package_name: selectedPackage.name } : {}),
+            }}
             onSuccess={(piId) => {
               router.push(`/checkout/success?payment_intent=${piId}`)
             }}
@@ -321,7 +348,7 @@ function CheckoutContent() {
           }
         </button>
 
-        <Link href={`/services/${service.id}`} style={{ display: 'block', textAlign: 'center', fontSize: '0.85rem', color: 'var(--ft-text-tertiary)', textDecoration: 'none', padding: '0.5rem' }}>
+        <Link href={`/services/${service.id}${selectedPackage ? `?package=${selectedPackage.key}` : ''}`} style={{ display: 'block', textAlign: 'center', fontSize: '0.85rem', color: 'var(--ft-text-tertiary)', textDecoration: 'none', padding: '0.5rem' }}>
           ← Back to service
         </Link>
       </div>

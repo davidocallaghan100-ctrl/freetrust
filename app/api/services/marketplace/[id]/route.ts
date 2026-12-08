@@ -36,7 +36,7 @@ export async function GET(_request: Request, props: { params: Promise<{ id: stri
     const { data: service, error } = await admin
       .from('listings')
       .select(`
-        id, title, description, price, currency, price_eur,
+        id, title, description, price, packages, currency, price_eur,
         service_mode, tags, location,
         images, category_id, category, delivery_types,
         quality_score, avg_rating, review_count,
