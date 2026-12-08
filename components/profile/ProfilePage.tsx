@@ -20,6 +20,7 @@ import { trackEventOnce } from '@/lib/analytics'
 import { isCommunityVisibleProfile } from '@/lib/profile/completion'
 import StoryViewer from '@/components/stories/StoryViewer'
 import type { MemoryRecord, StoryAuthorGroup } from '@/types/stories'
+import { normalizeServicePackages } from '@/lib/service-packages'
 
 interface Profile {
   id: string
@@ -119,6 +120,7 @@ interface ServiceListing {
   title: string
   description?: string | null
   price: number
+  packages?: unknown
   currency?: string | null
   service_mode?: string | null
   tags?: string[] | null
@@ -743,7 +745,7 @@ export default function ProfilePage() {
     try {
       const { data } = await supabase
         .from('listings')
-        .select('id, title, description, price, currency, service_mode, tags, avg_rating, review_count, created_at')
+        .select('id, title, description, price, packages, currency, service_mode, tags, avg_rating, review_count, created_at')
         .eq('seller_id', userId)
         .eq('product_type', 'service')
         .eq('status', 'active')
@@ -2493,37 +2495,54 @@ export default function ProfilePage() {
               </div>
             ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {(showAllServices ? services : services.slice(0, 4)).map(svc => (
-                <Link
-                  key={svc.id}
-                  href={`/services/${svc.id}`}
-                  style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', textDecoration: 'none', background: 'rgba(15,23,42,0.5)', border: '1px solid rgba(148,163,184,0.1)', borderRadius: 10, padding: '0.85rem 1rem', transition: 'border-color 0.15s' }}
-                >
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ color: 'var(--ft-text)', fontWeight: 600, fontSize: '0.88rem', lineHeight: 1.4, marginBottom: '0.3rem' }}>
-                      {svc.title}
+              {(showAllServices ? services : services.slice(0, 4)).map(svc => {
+                const packages = normalizeServicePackages(svc.packages)
+                return (
+                  <Link
+                    key={svc.id}
+                    href={`/services/${svc.id}`}
+                    style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', textDecoration: 'none', background: 'rgba(15,23,42,0.5)', border: '1px solid rgba(148,163,184,0.1)', borderRadius: 10, padding: '0.85rem 1rem', transition: 'border-color 0.15s' }}
+                  >
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ color: 'var(--ft-text)', fontWeight: 600, fontSize: '0.88rem', lineHeight: 1.4, marginBottom: '0.3rem' }}>
+                        {svc.title}
+                      </div>
+                      {svc.description && (
+                        <div style={{ color: 'var(--ft-text-tertiary)', fontSize: '0.75rem', lineHeight: 1.5, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+                          {svc.description}
+                        </div>
+                      )}
+                      <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                        {svc.service_mode && (
+                          <span style={{ fontSize: '0.68rem', color: 'var(--ft-accent)', background: 'rgba(56,189,248,0.08)', border: '1px solid rgba(56,189,248,0.15)', borderRadius: 4, padding: '0.1rem 0.4rem' }}>
+                            {svc.service_mode === 'online' ? '🌐 Online' : svc.service_mode === 'in-person' ? '📍 In-person' : '🔄 Hybrid'}
+                          </span>
+                        )}
+                        <span style={{ fontSize: '0.68rem', color: '#f59e0b' }}>⭐ {svc.avg_rating && (svc.review_count ?? 0) > 0 ? Number(svc.avg_rating).toFixed(1) : '5.0'} ({svc.review_count ?? 0})</span>
+                      </div>
+                      {packages.length > 0 && (
+                        <div role="list" aria-label={`Package prices for ${svc.title}`} style={{ display: 'grid', gridTemplateColumns: `repeat(${packages.length}, minmax(0, 1fr))`, gap: '0.35rem', marginTop: '0.6rem' }}>
+                          {packages.map(pkg => (
+                            <div key={pkg.key} role="listitem" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.1rem', border: '1px solid rgba(56,189,248,0.15)', background: 'rgba(56,189,248,0.05)', borderRadius: 7, padding: '0.35rem 0.45rem' }}>
+                              <span style={{ color: 'var(--ft-text-tertiary)', fontSize: '0.66rem', fontWeight: 700, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pkg.name}</span>
+                              <span style={{ color: '#34d399', fontSize: '0.78rem', fontWeight: 800, lineHeight: 1.25, whiteSpace: 'nowrap' }}>
+                                €{pkg.price.toLocaleString('en-IE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                    {svc.description && (
-                      <div style={{ color: 'var(--ft-text-tertiary)', fontSize: '0.75rem', lineHeight: 1.5, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
-                        {svc.description}
+                    {packages.length === 0 && (
+                      <div style={{ flexShrink: 0, textAlign: 'right' }}>
+                        <div style={{ fontSize: '1rem', fontWeight: 800, color: '#34d399' }}>
+                          €{Number(svc.price).toLocaleString('en-IE', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                        </div>
                       </div>
                     )}
-                    <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                      {svc.service_mode && (
-                        <span style={{ fontSize: '0.68rem', color: 'var(--ft-accent)', background: 'rgba(56,189,248,0.08)', border: '1px solid rgba(56,189,248,0.15)', borderRadius: 4, padding: '0.1rem 0.4rem' }}>
-                          {svc.service_mode === 'online' ? '🌐 Online' : svc.service_mode === 'in-person' ? '📍 In-person' : '🔄 Hybrid'}
-                        </span>
-                      )}
-                      <span style={{ fontSize: '0.68rem', color: '#f59e0b' }}>⭐ {svc.avg_rating && (svc.review_count ?? 0) > 0 ? Number(svc.avg_rating).toFixed(1) : '5.0'} ({svc.review_count ?? 0})</span>
-                    </div>
-                  </div>
-                  <div style={{ flexShrink: 0, textAlign: 'right' }}>
-                    <div style={{ fontSize: '1rem', fontWeight: 800, color: '#34d399' }}>
-                      €{Number(svc.price).toLocaleString('en-IE', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                    </div>
-                  </div>
-                </Link>
-              ))}
+                  </Link>
+                )
+              })}
             </div>
             )}
             {services.length > 4 && (
