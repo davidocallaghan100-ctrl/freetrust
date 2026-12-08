@@ -14,6 +14,7 @@ import {
   YAxis,
 } from 'recharts'
 import AdsAdminSection from './AdsAdminSection'
+import { FINANCE_METRICS, type FinanceMetric } from '@/lib/admin/analytics/finance'
 
 type ChartPoint = { label: string; value: number }
 type NamedCount = { name: string; count: number }
@@ -141,7 +142,7 @@ type AdminPayload = {
     optInEnabled: number
     optInDisabled: number
     optInRate: number
-    recent: { email: string; type: string; sentAt: string; status: string }[]
+    recent: { type: string; sentAt: string; status: string }[]
     dedicatedLoggingImplemented: boolean
     emptyStateSchema: string
   }
@@ -220,6 +221,7 @@ type AdminPayload = {
 }
 
 const SECTIONS = [
+  ['finance', 'Revenue & costs'],
   ['overview', 'Overview'],
   ['ads', 'Ads & placements'],
   ['paid-ads', 'Paid Ads Analytics'],
@@ -246,7 +248,7 @@ function fmtEurCents(value: number | null | undefined): string {
 
 function fmtDate(value: string): string {
   if (!value) return '—'
-  return new Date(value).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' })
+  return new Date(value).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Dublin' })
 }
 
 function fmtChange(value: number | null): string {
@@ -326,6 +328,20 @@ function ExecutiveMetricCard({ label, value, caption, change, accent = 'var(--ft
         <span>{caption}</span>
         {change !== undefined ? <span className={`ft-admin-kpi-change${change == null ? ' is-muted' : change >= 0 ? ' is-positive' : ' is-negative'}`}>{fmtChange(change)}</span> : null}
       </div>
+    </article>
+  )
+}
+
+function FinanceMetricCard({ metric }: { metric: FinanceMetric }) {
+  return (
+    <article className="ft-admin-finance-metric">
+      <div className="ft-admin-finance-metric-head">
+        <span className="ft-admin-finance-icon" aria-hidden="true">{metric.symbol}</span>
+        <h3>{metric.label}</h3>
+      </div>
+      <strong className="ft-admin-finance-value" aria-label={`${metric.label}: unavailable`}>—</strong>
+      <span className="ft-admin-finance-status" role="status">{metric.status}</span>
+      <small>{metric.note}</small>
     </article>
   )
 }
@@ -489,6 +505,26 @@ export default function AdminDashboardClient() {
         @media(max-width:350px){.ft-admin-kpi-grid{grid-template-columns:1fr}}
       `}</style>
 
+      <style>{`
+        .ft-admin-shell{--ft-accent:#0b8277;--ft-danger:#b64045;--ft-bg:#fff;--ft-text-secondary:#40566d;--ft-text-tertiary:#738397;min-height:100vh;background:#f5f6f2;color:#172b43}
+        .ft-admin-sidebar{--ft-accent:#55d2c0;--ft-text-secondary:#d6e2ec;--ft-text-tertiary:#aabccc;background:#09253e;border-right:1px solid #123b56;box-shadow:8px 0 28px rgba(12,34,55,.08)}
+        .ft-admin-brand strong{color:#f8fbfc}.ft-admin-brand span{color:#adc0ce}.ft-admin-nav a{color:#cfdae3;text-decoration:none}.ft-admin-nav a:hover{background:rgba(76,202,188,.16);color:#f4fffd}.ft-admin-secure{color:#a7f3d0}
+        .ft-admin-main{padding:1.15rem clamp(.9rem,2vw,1.75rem) 3rem}.ft-admin-topbar{background:#fff;border-color:#e1e7e5;box-shadow:0 12px 32px rgba(19,44,64,.06)}.ft-admin-topbar h1{color:#102b47}.ft-admin-topbar p,.ft-admin-email{color:#60748a}.ft-admin-email strong{color:#102b47}
+        .ft-admin-section-head h2{color:#102b47}.ft-admin-section p{color:#6e7f90}.ft-admin-card,.ft-admin-finance-bridge,.ft-admin-finance-integrity{background:#fff!important;border-color:#dfe6e5;box-shadow:0 10px 28px rgba(21,47,67,.045);color:#263e56}
+        .ft-admin-card h3,.ft-admin-finance-bridge h3,.ft-admin-finance-integrity h3{color:#15304d!important}.ft-admin-card[role=status]{background:#fff8e5!important;border-color:#f1d590!important;color:#805809!important}
+        .ft-admin-stat-label,.ft-admin-kpi-label{color:#5c7085}.ft-admin-stat-sub,.ft-admin-kpi-foot{color:#718196}.ft-admin-kpi-value{color:#102b47}.ft-admin-kpi{border-color:#dce6e5}.ft-admin-kpi-change.is-positive{background:#e5f5ed;color:#14734b}.ft-admin-kpi-change.is-negative{background:#fff0ee;color:#a33f3a}
+        .ft-admin-range-row{background:#fff;border-color:#dfe6e5;box-shadow:0 6px 18px rgba(21,47,67,.035)}.ft-admin-range-field{color:#687b8d}.ft-admin-range-field select,.ft-admin-range-field input{background:#fff;color:#152c46;border-color:#d4dedf}.ft-admin-range-caption{color:#718196}
+        .ft-admin-chart-card{min-height:260px}.ft-admin-empty{background:#f8faf9;border-color:#d8e2e1;color:#6b7e92}.ft-admin-note{color:#50667d}.ft-admin-note code,.ft-admin-code{color:#176e71}.ft-admin-count-row{color:#53677e}.ft-admin-count-row strong{color:#17324e}.ft-admin-count-row div{background:#eaf0ef}.ft-admin-table th{color:#718196;border-color:#e7eceb}.ft-admin-table td{color:#41576d;border-color:#edf0ef}.ft-admin-pill{background:#e8f4f2;color:#126d69}.ft-admin-status{background:#eaf6ef;color:#24724b;border-color:#cce6d5}.ft-admin-warn{background:#fff5de;color:#855c0a;border-color:#f0d99c}
+        .ft-admin-finance-disclaimer{display:flex;align-items:flex-start;gap:.65rem;margin:.25rem 0 .9rem;padding:.55rem .75rem;color:#4e4630}.ft-admin-finance-disclaimer p{margin:0;font-size:.86rem;line-height:1.5}.ft-admin-finance-disclaimer strong{color:#21374e}.ft-admin-finance-disclaimer-icon{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;border-radius:50%;background:#f1c94b;color:#fff;font-weight:900}
+        .ft-admin-finance-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem}.ft-admin-finance-metric{min-height:142px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:.48rem;padding:.9rem;border:1px solid #dce3e2;border-radius:16px;background:#fff;box-shadow:0 7px 18px rgba(21,47,67,.035)}.ft-admin-finance-metric-head{display:flex;align-items:center;gap:.6rem;width:100%;min-width:0}.ft-admin-finance-metric-head h3{margin:0;color:#183451;font-size:.88rem;line-height:1.3}.ft-admin-finance-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:#e6f5f2;color:#108176;font-size:1.05rem;font-weight:900}.ft-admin-finance-metric:nth-child(even) .ft-admin-finance-icon{background:#eaf1fa;color:#316caa}.ft-admin-finance-value{color:#183451;font-size:1.35rem;font-weight:900;line-height:1}.ft-admin-finance-status{display:inline-flex;align-items:center;min-height:27px;padding:.27rem .48rem;border-radius:8px;background:#fff0cf;color:#855609;font-size:.68rem;font-weight:850;line-height:1.25}.ft-admin-finance-metric small{color:#718196;font-size:.7rem;line-height:1.35}
+        .ft-admin-finance-lower{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(270px,.9fr);gap:.75rem;margin-top:.75rem}.ft-admin-finance-bridge,.ft-admin-finance-integrity{min-width:0;padding:1rem;border:1px solid #dfe6e5;border-radius:17px;background:#fff}.ft-admin-finance-bridge h3,.ft-admin-finance-integrity h3{display:flex;align-items:center;gap:.55rem;margin:0 0 .75rem;font-size:1rem}.ft-admin-finance-bridge h3 span,.ft-admin-finance-integrity h3 span{color:#16867a}.ft-admin-finance-bridge-empty{min-height:145px;display:grid;align-content:center;justify-items:center;text-align:center;border-top:1px solid #e9eeec;color:#738397}.ft-admin-finance-bridge-empty>span{display:grid;place-items:center;width:66px;height:66px;border-radius:50%;background:#eef3f8;color:#6685a5;font-size:2rem}.ft-admin-finance-bridge-empty p{max-width:360px;margin:.8rem 0;color:#52687e;font-size:.84rem}.ft-admin-finance-bridge>small{display:block;color:#7c8a98;font-size:.7rem;line-height:1.4}.ft-admin-integrity-row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:start;gap:.5rem;padding:.56rem 0;border-top:1px solid #edf0ef}.ft-admin-integrity-row>span{color:#6484a1;font-size:.9rem}.ft-admin-integrity-row div{display:grid;gap:.13rem;min-width:0}.ft-admin-integrity-row strong{color:#263e56;font-size:.76rem}.ft-admin-integrity-row small{color:#718196;font-size:.68rem;line-height:1.35}.ft-admin-integrity-row b{padding:.22rem .4rem;border-radius:7px;background:#fff0cf;color:#805608;font-size:.65rem;white-space:nowrap}.ft-admin-finance-link{display:inline-flex;align-items:center;gap:.35rem;margin-top:.7rem;color:#08776e;font-size:.78rem;font-weight:850;text-decoration:none}.ft-admin-finance-link:hover{text-decoration:underline}.ft-admin-overview-intro{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:.1rem 0 .8rem}.ft-admin-overview-intro p{margin:0}
+        .ft-admin-overview-panels,.ft-admin-overview-bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.85fr);gap:.75rem;margin-top:.75rem}
+        @media(max-width:1180px){.ft-admin-finance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ft-admin-finance-lower{grid-template-columns:1fr}.ft-admin-overview-panels,.ft-admin-overview-bottom{grid-template-columns:1fr}}
+        @media(max-width:1050px){.ft-admin-sidebar{height:auto;max-height:none}.ft-admin-nav{flex-wrap:nowrap}.ft-admin-finance-lower{grid-template-columns:1fr}}
+        @media(max-width:650px){.ft-admin-main{padding:.8rem .7rem 2rem}.ft-admin-finance-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.ft-admin-finance-metric{min-height:155px;padding:.7rem;border-radius:14px}.ft-admin-finance-metric-head h3{font-size:.76rem}.ft-admin-finance-icon{flex-basis:33px;width:33px;height:33px}.ft-admin-finance-value{font-size:1.2rem}.ft-admin-finance-status{font-size:.62rem}.ft-admin-finance-metric small{font-size:.66rem}.ft-admin-finance-disclaimer{padding:.45rem .2rem}.ft-admin-overview-intro{align-items:flex-start;flex-direction:column}.ft-admin-overview-intro .ft-admin-finance-link{margin-top:0}.ft-admin-range-controls{grid-template-columns:1fr}.ft-admin-range-field select,.ft-admin-range-field input{font-size:16px}.ft-admin-topbar{padding:.9rem;border-radius:17px}}
+        @media(max-width:350px){.ft-admin-finance-grid,.ft-admin-kpi-grid{grid-template-columns:1fr}}
+      `}</style>
+
       <aside className="ft-admin-sidebar" aria-label="Admin sections">
         <div className="ft-admin-brand">
           <div className="ft-admin-logo">₮</div>
@@ -496,6 +532,8 @@ export default function AdminDashboardClient() {
         </div>
         <nav className="ft-admin-nav">
           {nav.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+          <Link href="/admin/members">Member CRM</Link>
+          <Link href="/admin/transactions">Orders & transactions</Link>
           <Link href="/admin/content">Content removal</Link>
           <Link href="/admin/cj-catalogue">CJ supplier catalogue</Link>
         </nav>
@@ -505,8 +543,8 @@ export default function AdminDashboardClient() {
       <div className="ft-admin-main">
         <header className="ft-admin-topbar">
           <div>
-            <h1>Executive overview</h1>
-            <p>A source-aware view of FreeTrust performance · {now.toLocaleString('en-IE', { dateStyle: 'full', timeStyle: 'short' })}</p>
+            <h1>Founder Control Centre</h1>
+            <p>Finance-first view · verified sources only · {now.toLocaleString('en-IE', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Europe/Dublin' })}</p>
           </div>
           <div className="ft-admin-email"><strong>{data?.adminEmail ?? 'Checking access…'}</strong><span>Project {data?.dataSource.supabaseProjectRef ?? 'tioqakxnqjxyuzgnwhrb'}</span></div>
         </header>
@@ -516,11 +554,11 @@ export default function AdminDashboardClient() {
 
         {data ? (
           <>
-            <SectionCard id="overview" title="Executive Overview" updatedAt={updatedAt} onRefresh={loadData} loading={loading}>
+            <SectionCard id="finance" title="Financial intelligence" updatedAt={updatedAt} onRefresh={loadData} loading={loading}>
               <div className="ft-admin-range-row">
                 <div className="ft-admin-range-controls">
                   <label className="ft-admin-range-field">
-                    <span>Overview period</span>
+                    <span>Reporting period</span>
                     <select value={overviewRange} onChange={event => setOverviewRange(event.target.value)} aria-label="Overview date range">
                       <option value="today">Today</option>
                       <option value="yesterday">Yesterday</option>
@@ -548,6 +586,55 @@ export default function AdminDashboardClient() {
                   <strong>{data.overview.period.label}</strong><br />
                   Compared with the previous equal-duration window · {data.overview.period.timeZone}
                 </div>
+              </div>
+
+              <div className="ft-admin-finance-disclaimer">
+                <span className="ft-admin-finance-disclaimer-icon" aria-hidden="true">!</span>
+                <p><strong>GMV is transaction value — never platform revenue.</strong> Escrow, seller proceeds and unspent advertiser funds remain liabilities.</p>
+              </div>
+
+              <div className="ft-admin-finance-grid" aria-label="Financial intelligence metrics">
+                {FINANCE_METRICS.map(metric => <FinanceMetricCard key={metric.label} metric={metric} />)}
+              </div>
+
+              <div className="ft-admin-finance-lower">
+                <div className="ft-admin-finance-bridge">
+                  <h3><span aria-hidden="true">▥</span> Revenue, refunds & liabilities bridge</h3>
+                  <div className="ft-admin-finance-bridge-empty">
+                    <span aria-hidden="true">⌕</span>
+                    <p>Financial series will appear after production source reconciliation.</p>
+                  </div>
+                  <small>No totals are inferred from order rows, fee snapshots, or funding balances.</small>
+                </div>
+                <div className="ft-admin-finance-integrity">
+                  <h3><span aria-hidden="true">⬡</span> Finance integrity</h3>
+                  {[
+                    { label: 'GMV', detail: data.overview.unavailable.orders, state: 'Pending' },
+                    { label: 'Revenue', detail: data.overview.unavailable.revenue, state: 'Pending' },
+                    { label: 'Escrow / seller funds', detail: 'Kept separate; not included in platform revenue.', state: 'Pending' },
+                    { label: 'Operating costs', detail: data.overview.unavailable.costs, state: 'Pending' },
+                    { label: 'Net profit', detail: 'Not calculated until platform revenue and operating costs are reconciled.', state: 'Pending' },
+                    {
+                      label: 'Paid-ad reporting',
+                      detail: data.paidAds.available ? 'Available separately as campaign activity, not platform revenue.' : data.paidAds.note ?? 'No verified paid-ad reporting source.',
+                      state: data.paidAds.available ? 'Separate' : 'Pending',
+                    },
+                  ].map(item => (
+                    <div className="ft-admin-integrity-row" key={item.label}>
+                      <span aria-hidden="true">ⓘ</span>
+                      <div><strong>{item.label}</strong><small>{item.detail}</small></div>
+                      <b>{item.state}</b>
+                    </div>
+                  ))}
+                  <Link href="/admin/transactions" className="ft-admin-finance-link">Inspect transaction records <span aria-hidden="true">→</span></Link>
+                </div>
+              </div>
+            </SectionCard>
+
+            <SectionCard id="overview" title="Members & marketplace" updatedAt={updatedAt} onRefresh={loadData} loading={loading}>
+              <div className="ft-admin-overview-intro">
+                <p className="ft-admin-note">Verified member and listing counts for the same Dublin reporting window. Active users and session totals are not measured.</p>
+                <Link href="/admin/members" className="ft-admin-finance-link">Open Member CRM <span aria-hidden="true">→</span></Link>
               </div>
 
               <div className="ft-admin-kpi-grid" aria-label="Executive KPI cards">
@@ -580,8 +667,6 @@ export default function AdminDashboardClient() {
                   accent="#fbbf24"
                   unavailable={data.overview.listings.active == null}
                 />
-                <ExecutiveMetricCard label="Active users" value="Not measured" caption="No verified session/login definition" unavailable />
-                <ExecutiveMetricCard label="Recognised revenue" value="Unavailable" caption="No verified production summary source" unavailable />
               </div>
 
               <div className="ft-admin-overview-panels">
@@ -833,7 +918,7 @@ export default function AdminDashboardClient() {
                 <ChartShell title="Notification types"><CountList rows={data.emailNotifications.typeBreakdown} /></ChartShell>
                 <div className="ft-admin-card"><h3>Email logging empty state</h3><EmptyState>Email notification logging not yet implemented — add an <code>email_logs</code> table to enable a complete delivery section.<br /><br /><code>{data.emailNotifications.emptyStateSchema}</code></EmptyState></div>
               </div>
-              <div className="ft-admin-card" style={{ marginTop: '.8rem' }}><h3>Recent email notifications sent</h3><DataTable headers={['Recipient email', 'Notification type', 'Sent timestamp', 'Status']} rows={data.emailNotifications.recent.map(row => [row.email, row.type, fmtDate(row.sentAt), <span className="ft-admin-pill" key={`${row.email}-${row.sentAt}`}>{row.status}</span>])} /></div>
+              <div className="ft-admin-card" style={{ marginTop: '.8rem' }}><h3>Recent email notifications sent</h3><DataTable headers={['Notification type', 'Sent timestamp', 'Status']} rows={data.emailNotifications.recent.map(row => [row.type, fmtDate(row.sentAt), <span className="ft-admin-pill" key={`${row.type}-${row.sentAt}`}>{row.status}</span>])} /></div>
             </SectionCard>
 
             <SectionCard id="engagement" title="Interaction Events & Last Seen" updatedAt={updatedAt} onRefresh={loadData} loading={loading}>

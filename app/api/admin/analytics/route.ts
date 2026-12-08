@@ -239,11 +239,11 @@ export async function GET(request: Request) {
       feedPostsRes,
       feedCommentsRes,
     ] = await Promise.all([
-      safeRows('profiles', 'id,email,full_name,username,country,region,city,created_at,last_seen_at,is_verified,verification_status,trust_balance,avg_rating,notification_prefs,deleted_at', { order: 'created_at', ascending: true }),
+      safeRows('profiles', 'id,full_name,username,country,region,city,created_at,last_seen_at,is_verified,verification_status,trust_balance,avg_rating,notification_prefs,deleted_at', { order: 'created_at', ascending: true }),
       safeRows('listings', 'id,title,status,product_type,category,city,region,country,location,views,saves_count,created_at', { order: 'created_at' }),
       safeRows('messages', 'id,conversation_id,sender_id,status,created_at', { order: 'created_at' }),
       safeRows('notifications', 'id,user_id,type,read,created_at', { order: 'created_at' }),
-      safeRows('campaign_sends', 'id,user_id,email,status,error,sent_at,created_at', { order: 'created_at' }),
+      safeRows('campaign_sends', 'id,status,sent_at,created_at', { order: 'created_at' }),
       safeRows('analytics_events', 'id,user_id,actor_id,event_type,entity_type,created_at', { since: since90, order: 'created_at', ascending: true }),
       safeRows('trust_balances', 'user_id,balance,lifetime,updated_at', { order: 'updated_at' }),
       safeRows('trust_ledger', 'id,user_id,amount,type,description,created_at', { order: 'created_at' }),
@@ -337,7 +337,7 @@ export async function GET(request: Request) {
         const profile = profileMap.get(String(row.user_id))
         return {
           userId: String(row.user_id),
-          name: text(profile?.full_name ?? profile?.username ?? profile?.email, 'Unknown user'),
+          name: text(profile?.full_name ?? profile?.username, 'Unknown user'),
           balance: num(row.balance),
           lifetime: num(row.lifetime),
         }
@@ -432,7 +432,7 @@ export async function GET(request: Request) {
           email_logs: false,
           notification_logs: false,
         },
-        emailDeliveryQuery: "from('campaign_sends').select('id,user_id,email,status,error,sent_at,created_at').order('created_at', { ascending: false })",
+        emailDeliveryQuery: "from('campaign_sends').select('id,status,sent_at,created_at').order('created_at', { ascending: false })",
         errors: [...errors, ...overviewQueryErrors, ...paidAdsErrors],
       },
       website: {
@@ -501,9 +501,9 @@ export async function GET(request: Request) {
         recent: campaignSends
           .sort((a, b) => String(b.created_at ?? b.sent_at).localeCompare(String(a.created_at ?? a.sent_at)))
           .slice(0, 20)
-          .map(row => ({ email: text(row.email, 'Unknown'), type: 'campaign', sentAt: text(row.sent_at ?? row.created_at, ''), status: text(row.status, 'unknown') })),
+          .map(row => ({ type: 'campaign', sentAt: text(row.sent_at ?? row.created_at, ''), status: text(row.status, 'unknown') })),
         dedicatedLoggingImplemented: false,
-        emptyStateSchema: "create table email_logs (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id), email text, notification_type text, status text, created_at timestamptz default now());",
+        emptyStateSchema: "create table email_logs (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id), notification_type text, status text, created_at timestamptz default now());",
       },
       engagement: {
         dau: null,
@@ -531,7 +531,7 @@ export async function GET(request: Request) {
           }, new Map<string, number>()).entries())
           .map(([userId, spent]) => {
             const profile = profileMap.get(userId)
-            return { userId, name: text(profile?.full_name ?? profile?.username ?? profile?.email, 'Unknown user'), spent }
+            return { userId, name: text(profile?.full_name ?? profile?.username, 'Unknown user'), spent }
           })
           .sort((a, b) => b.spent - a.spent)
           .slice(0, 10),
