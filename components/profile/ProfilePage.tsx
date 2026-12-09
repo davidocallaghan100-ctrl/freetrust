@@ -16,7 +16,7 @@ import {
 import type { User } from '@supabase/supabase-js'
 import ActivityFeed, { type ActivityItem as CreatedItem } from '@/components/profile/ActivityFeed'
 import PostCard, { type FeedPost } from '@/components/PostCard'
-import { trackEventOnce } from '@/lib/analytics'
+import { trackProfileViewOnce } from '@/lib/analytics'
 import { isCommunityVisibleProfile } from '@/lib/profile/completion'
 import StoryViewer from '@/components/stories/StoryViewer'
 import type { MemoryRecord, StoryAuthorGroup } from '@/types/stories'
@@ -1231,13 +1231,7 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!displayedProfileId) return
     if (user?.id === displayedProfileId) return
-    trackEventOnce(`profile-view-${displayedProfileId}`, {
-      userId: displayedProfileId,
-      eventType: 'profile_view',
-      entityType: 'profile',
-      entityId: displayedProfileId,
-      metadata: { source: 'profile_page' },
-    })
+    trackProfileViewOnce('personal', displayedProfileId)
   }, [displayedProfileId, user?.id])
 
   useEffect(() => {

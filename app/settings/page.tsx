@@ -11,6 +11,7 @@ import { EMPTY_LOCATION, type StructuredLocation } from '@/lib/geo'
 import { CURRENCIES, useCurrency, type CurrencyCode } from '@/context/CurrencyContext'
 import { SOCIAL_PLATFORMS, isValidSocialUrl, normaliseSocialUrl } from '@/components/social/SocialLinks'
 import { loadStripe } from '@stripe/stripe-js'
+import { getMemberAnalyticsConsent, resolveBrowserAnalyticsConsent, setAnalyticsConsentChoice } from '@/lib/analytics-consent'
 import IntegrationsTab from './IntegrationsTab'
 
 // Per-platform placeholder text shown in the social links form. Hardcoded
@@ -708,6 +709,12 @@ function PrivacyTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profi
   const [visibility, setVisibility] = useState<string>((priv.profile_visibility as string) ?? 'public')
   const [showTrust, setShowTrust] = useState<boolean>((priv.show_trust_score as boolean) ?? true)
   const [showOnline, setShowOnline] = useState<boolean>((priv.show_online_status as boolean) ?? true)
+  const [anonymousProfileViews, setAnonymousProfileViews] = useState<boolean>(
+    typeof priv.anonymous_profile_views === 'boolean' ? priv.anonymous_profile_views : true,
+  )
+  const [analyticsConsent, setAnalyticsConsent] = useState<boolean>(getMemberAnalyticsConsent(priv) === true)
+  const [analyticsConsentChanged, setAnalyticsConsentChanged] = useState(false)
+  const [analyticsSaveError, setAnalyticsSaveError] = useState('')
   const [showOnMap, setShowOnMap] = useState<boolean>(profile.show_on_map !== false)
   const [messageAutoDeleteDays, setMessageAutoDeleteDays] = useState<MessageAutoDeleteDays>(
     MESSAGE_AUTO_DELETE_OPTIONS.includes(profile.message_auto_delete_days as MessageAutoDeleteDays)
@@ -728,6 +735,14 @@ function PrivacyTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profi
 
   const handleSave = async () => {
     setSaving(true)
+    setAnalyticsSaveError('')
+    if (analyticsConsentChanged) {
+      // Close the runtime gate before making the persistence request. A
+      // failed PATCH leaves this pending denial/grant closed until retried.
+      setAnalyticsConsentChoice(analyticsConsent, true)
+      resolveBrowserAnalyticsConsent(false)
+    }
+
     try {
       const res = await fetch('/api/settings/privacy', {
         method: 'PATCH',
@@ -736,18 +751,64 @@ function PrivacyTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profi
           profile_visibility: visibility,
           show_trust_score: showTrust,
           show_online_status: showOnline,
+          anonymous_profile_views: anonymousProfileViews,
+          ...(analyticsConsentChanged ? { analytics_consent: analyticsConsent } : {}),
         }),
       })
       if (res.ok) {
-        onSaved({ ...profile, privacy_settings: { profile_visibility: visibility, show_trust_score: showTrust, show_online_status: showOnline } })
+        const data = await res.json().catch(() => null) as { privacy_settings?: unknown } | null
+        const returnedSettings = data?.privacy_settings
+          && typeof data.privacy_settings === 'object'
+          && !Array.isArray(data.privacy_settings)
+          ? data.privacy_settings as Record<string, unknown>
+          : null
+        const nextPrivacySettings = {
+          ...priv,
+          profile_visibility: visibility,
+          show_trust_score: showTrust,
+          show_online_status: showOnline,
+          anonymous_profile_views: anonymousProfileViews,
+          ...(returnedSettings ?? {}),
+        }
+
+        if (analyticsConsentChanged) {
+          const savedConsent = getMemberAnalyticsConsent(nextPrivacySettings)
+          if (savedConsent !== analyticsConsent) {
+            throw new Error('The saved analytics preference did not match the requested choice')
+          }
+          setAnalyticsConsentChoice(savedConsent)
+          resolveBrowserAnalyticsConsent(savedConsent)
+          setAnalyticsConsentChanged(false)
+        }
+
+        onSaved({ ...profile, privacy_settings: nextPrivacySettings })
         showToast('Privacy settings saved!')
       } else {
+        if (analyticsConsentChanged) {
+          setAnalyticsConsentChoice(analyticsConsent, true)
+          resolveBrowserAnalyticsConsent(false)
+          setAnalyticsSaveError('Couldn’t save your choice. Analytics remain paused until it’s saved.')
+        }
         showToast('Failed to save.', 'error')
       }
     } catch {
+      if (analyticsConsentChanged) {
+        setAnalyticsConsentChoice(analyticsConsent, true)
+        resolveBrowserAnalyticsConsent(false)
+        setAnalyticsSaveError('Couldn’t save your choice. Analytics remain paused until it’s saved.')
+      }
       showToast('Network error.', 'error')
+    } finally {
+      setSaving(false)
     }
-    setSaving(false)
+  }
+
+  const handleAnalyticsConsentChange = (next: boolean) => {
+    setAnalyticsConsent(next)
+    setAnalyticsConsentChanged(true)
+    setAnalyticsSaveError('')
+    setAnalyticsConsentChoice(next, true)
+    resolveBrowserAnalyticsConsent(false)
   }
 
   const handleMessageAutoDeleteChange = async (value: string) => {
@@ -837,6 +898,60 @@ function PrivacyTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profi
             <span className="toggle-slider" />
           </label>
         </div>
+
+        <div className="toggle-row">
+          <div>
+            <div className="toggle-label">Keep my profile visits anonymous</div>
+            <div className="toggle-desc">Your name stays hidden when you visit public profiles.</div>
+          </div>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={anonymousProfileViews}
+              onChange={e => setAnonymousProfileViews(e.target.checked)}
+              aria-label="Keep my profile visits anonymous"
+            />
+            <span className="toggle-slider" />
+          </label>
+        </div>
+
+        <div
+          style={{ display: 'flex', alignItems: 'flex-start', gap: 14, marginTop: 18, padding: '16px', borderRadius: 14, border: '1px solid rgba(56,189,248,0.24)', background: 'linear-gradient(135deg, rgba(56,189,248,0.07), rgba(15,23,42,0.35))' }}
+        >
+          <div aria-hidden="true" style={{ width: 46, height: 46, flex: '0 0 46px', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#22d3ee', background: 'rgba(8,145,178,0.12)', border: '1px solid rgba(34,211,238,0.35)' }}>
+            <svg viewBox="0 0 48 48" width="30" height="30" fill="none">
+              <path d="M24 3 42 10v12c0 11-7.4 19-18 23C13.4 41 6 33 6 22V10L24 3Z" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
+              <path d="M16 30v-6m8 6V17m8 13v-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+            </svg>
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <div className="toggle-label" style={{ fontSize: 15, fontWeight: 750 }}>Allow optional analytics</div>
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={analyticsConsent}
+                  disabled={saving}
+                  onChange={e => handleAnalyticsConsentChange(e.target.checked)}
+                  aria-label="Allow optional analytics"
+                />
+                <span className="toggle-slider" />
+              </label>
+            </div>
+            <div className="toggle-desc" style={{ fontSize: 12, lineHeight: 1.5, marginTop: 5 }}>
+              Measure profile, service, product, article, and post views and interactions to improve FreeTrust. Your visitor identity setting stays separate.
+            </div>
+          </div>
+        </div>
+
+        {analyticsSaveError && (
+          <div role="alert" aria-live="polite" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 16, padding: '12px 14px', border: '1px solid #f97316', borderRadius: 12, background: 'rgba(124,45,18,0.2)', color: '#fbbf24', fontSize: 13, lineHeight: 1.4 }}>
+            <span>⚠ {analyticsSaveError}</span>
+            <button type="button" onClick={() => void handleSave()} disabled={saving} style={{ minHeight: 42, flexShrink: 0, padding: '7px 12px', color: '#fbbf24', border: '1px solid rgba(245,158,11,0.72)', borderRadius: 9, background: 'transparent', font: 'inherit', fontWeight: 750, cursor: saving ? 'wait' : 'pointer' }}>
+              Retry save
+            </button>
+          </div>
+        )}
 
         <div style={{ marginTop: 20 }}>
           <button className="save-btn" onClick={handleSave} disabled={saving}>

@@ -1,6 +1,10 @@
 import { Metadata, Viewport } from 'next'
 import { notFound } from 'next/navigation'
+import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { ANALYTICS_CONSENT_COOKIE } from '@/lib/analytics-consent'
+import { getAnalyticsRequestConsentFromCookie } from '@/lib/analytics-consent-server'
 import PostPageClient from './PostPageClient'
 
 type ReactionCounts = { trust: number; love: number; insightful: number; collab: number; total: number }
@@ -216,8 +220,21 @@ export default async function PostPage(
 
   if (!post) notFound()
 
-  // Increment view count (best effort)
-  try { await supabase.rpc('increment_post_views', { post_id: id }) } catch { /* silent */ }
+  // Count optional post views only after current browser/member consent is
+  // verified. The public RPC is revoked by the consent migration, so the
+  // server uses its service client only for a consented, non-owner view.
+  try {
+    const cookieStore = await cookies()
+    const consent = await getAnalyticsRequestConsentFromCookie(
+      cookieStore.get(ANALYTICS_CONSENT_COOKIE)?.value,
+    )
+    if (consent.status === 'allowed' && consent.user?.id !== post.user_id) {
+      const admin = createAdminClient()
+      await admin.rpc('increment_post_views', { post_id: id })
+    }
+  } catch {
+    // Analytics failures must not block the post page.
+  }
 
   // Fetch recent related posts (same author)
   const authorId = post.user_id as string

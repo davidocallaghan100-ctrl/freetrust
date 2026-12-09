@@ -23,7 +23,6 @@ type RangeDays = 7 | 30 | 90
 type AnalyticsRow = {
   id: string
   user_id: string
-  actor_id: string | null
   event_type: AnalyticsEventType
   entity_type: string | null
   entity_id: string | null

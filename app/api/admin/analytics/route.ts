@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireFreeTrustAdmin } from '@/lib/admin/access'
 import { FREETRUST_ADMIN_EMAILS } from '@/lib/admin/emails'
+import { buildWebsiteAnalyticsStatus } from '@/lib/admin/analytics/website'
 import {
   buildDailyCounts,
   isCompleteOverviewSeries,
@@ -435,19 +436,7 @@ export async function GET(request: Request) {
         emailDeliveryQuery: "from('campaign_sends').select('id,status,sent_at,created_at').order('created_at', { ascending: false })",
         errors: [...errors, ...overviewQueryErrors, ...paidAdsErrors],
       },
-      website: {
-        tokenConfigured: Boolean(process.env.VERCEL_ANALYTICS_TOKEN),
-        dashboardUrl: 'https://vercel.com/dashboard',
-        note: process.env.VERCEL_ANALYTICS_TOKEN
-          ? 'Vercel Analytics token is configured; API wiring can be extended with the account/team endpoint once enabled.'
-          : 'Vercel Analytics API token is not configured. Add VERCEL_ANALYTICS_TOKEN to surface Vercel Analytics API data here.',
-        dailyPageViews: null,
-        weeklyPageViews: null,
-        monthlyPageViews: null,
-        uniqueVisitors: null,
-        topPages: [],
-        bounceIndicators: [],
-      },
+      website: buildWebsiteAnalyticsStatus(Boolean(process.env.VERCEL_ANALYTICS_TOKEN)),
       users: {
         total: membersTotal.value,
         new7: newUsers7,

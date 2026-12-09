@@ -14,6 +14,7 @@ import {
   YAxis,
 } from 'recharts'
 import AdsAdminSection from './AdsAdminSection'
+import { GrowthPerformance, PaidAdsPerformance } from './AdminDashboardVisuals'
 import { FINANCE_METRICS, type FinanceMetric } from '@/lib/admin/analytics/finance'
 
 type ChartPoint = { label: string; value: number }
@@ -93,6 +94,9 @@ type AdminPayload = {
   }
   website: {
     tokenConfigured: boolean
+    consentVerified: boolean
+    metricsAvailable: boolean
+    gateStatus: 'withheld' | 'available'
     dashboardUrl: string
     note: string
     dailyPageViews: number | null
@@ -251,17 +255,6 @@ function fmtDate(value: string): string {
   return new Date(value).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Dublin' })
 }
 
-function fmtChange(value: number | null): string {
-  if (value == null) return '—'
-  return `${value > 0 ? '+' : ''}${value.toLocaleString('en-IE', { maximumFractionDigits: 1 })}%`
-}
-
-function dateOnlyLabel(value: string): string {
-  const date = new Date(`${value}T00:00:00Z`)
-  if (!Number.isFinite(date.getTime())) return value
-  return new Intl.DateTimeFormat('en-IE', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(date)
-}
-
 function StatCard({ label, value, sub, accent = 'var(--ft-accent)' }: { label: string; value: string; sub?: string; accent?: string }) {
   return (
     <div className="ft-admin-card ft-admin-stat" style={{ borderColor: `${accent}33` }}>
@@ -306,29 +299,6 @@ function ChartShell({ title, children }: { title: string; children: React.ReactN
       <h3>{title}</h3>
       {children}
     </div>
-  )
-}
-
-function ExecutiveMetricCard({ label, value, caption, change, accent = 'var(--ft-accent)', unavailable = false }: {
-  label: string
-  value: string
-  caption: string
-  change?: number | null
-  accent?: string
-  unavailable?: boolean
-}) {
-  return (
-    <article className={`ft-admin-card ft-admin-kpi${unavailable ? ' ft-admin-kpi-unavailable' : ''}`}>
-      <div className="ft-admin-kpi-head">
-        <span className="ft-admin-kpi-label">{label}</span>
-        <span className={`ft-admin-kpi-dot${unavailable ? ' is-muted' : ''}`} style={{ background: unavailable ? undefined : accent }} aria-hidden="true" />
-      </div>
-      <strong className="ft-admin-kpi-value">{value}</strong>
-      <div className="ft-admin-kpi-foot">
-        <span>{caption}</span>
-        {change !== undefined ? <span className={`ft-admin-kpi-change${change == null ? ' is-muted' : change >= 0 ? ' is-positive' : ' is-negative'}`}>{fmtChange(change)}</span> : null}
-      </div>
-    </article>
   )
 }
 
@@ -631,94 +601,11 @@ export default function AdminDashboardClient() {
               </div>
             </SectionCard>
 
-            <SectionCard id="overview" title="Members & marketplace" updatedAt={updatedAt} onRefresh={loadData} loading={loading}>
-              <div className="ft-admin-overview-intro">
-                <p className="ft-admin-note">Verified member and listing counts for the same Dublin reporting window. Active users and session totals are not measured.</p>
+            <SectionCard id="overview" title="Growth performance" updatedAt={updatedAt} onRefresh={loadData} loading={loading}>
+              <GrowthPerformance overview={data.overview} marketplace={data.marketplace} website={data.website} />
+              <div className="ft-admin-overview-intro" style={{ marginTop: '.7rem' }}>
+                <p className="ft-admin-note">Active users, sessions, financial totals, and website visits remain unavailable until their sources and definitions are verified.</p>
                 <Link href="/admin/members" className="ft-admin-finance-link">Open Member CRM <span aria-hidden="true">→</span></Link>
-              </div>
-
-              <div className="ft-admin-kpi-grid" aria-label="Executive KPI cards">
-                <ExecutiveMetricCard
-                  label="Total members"
-                  value={fmt(data.overview.members.total)}
-                  caption="Non-deleted profile accounts"
-                  accent="#34d399"
-                  unavailable={data.overview.members.total == null}
-                />
-                <ExecutiveMetricCard
-                  label="New registrations"
-                  value={fmt(data.overview.members.newRegistrations)}
-                  caption={`${fmt(data.overview.members.previousRegistrations)} in prior window`}
-                  change={data.overview.members.growthPercent}
-                  unavailable={data.overview.members.newRegistrations == null}
-                />
-                <ExecutiveMetricCard
-                  label="Verified members"
-                  value={fmt(data.overview.members.verified)}
-                  caption={`${data.overview.members.verifiedRate == null ? '—' : `${fmt(data.overview.members.verifiedRate)}%`} of current member base`}
-                  accent="#38bdf8"
-                  unavailable={data.overview.members.verified == null}
-                />
-                <ExecutiveMetricCard
-                  label="Active listings"
-                  value={fmt(data.overview.listings.active)}
-                  caption={`${fmt(data.overview.listings.created)} created in period`}
-                  change={data.overview.listings.growthPercent}
-                  accent="#fbbf24"
-                  unavailable={data.overview.listings.active == null}
-                />
-              </div>
-
-              <div className="ft-admin-overview-panels">
-                <ChartShell title="Member registrations">
-                  <p className="ft-admin-note">New profile registrations by Dublin calendar day, including profiles later soft-deleted. This is not an active-user or session measure.</p>
-                  {data.overview.members.seriesAvailable
-                    ? data.overview.members.series.every(point => point.value === 0)
-                      ? <EmptyState>No registrations in the selected period.</EmptyState>
-                      : <LineViz data={data.overview.members.series.map(point => ({ label: dateOnlyLabel(point.day), value: point.value }))} />
-                    : <EmptyState>{data.overview.members.seriesNote ?? 'The complete registration trend is unavailable.'}</EmptyState>}
-                </ChartShell>
-
-                <div className="ft-admin-card">
-                  <h3>Data confidence</h3>
-                  <div className="ft-admin-coverage-list">
-                    {data.overview.coverage.map(item => (
-                      <div className="ft-admin-coverage-row" key={item.label}>
-                        <i className={`ft-admin-coverage-indicator${item.available ? ' is-available' : ''}`} aria-hidden="true" />
-                        <div><strong>{item.label}</strong><span>{item.detail}</span></div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="ft-admin-overview-bottom">
-                <ChartShell title="Marketplace activity">
-                  <p className="ft-admin-note">Listing records created in the selected period; exact count is separate from the current active-listing total.</p>
-                  {data.overview.listings.seriesAvailable
-                    ? data.overview.listings.series.every(point => point.value === 0)
-                      ? <EmptyState>No listings were created in the selected period.</EmptyState>
-                      : <BarViz data={data.overview.listings.series.map(point => ({ label: dateOnlyLabel(point.day), value: point.value }))} color="#38bdf8" />
-                    : <EmptyState>{data.overview.listings.seriesNote ?? 'The complete listing trend is unavailable.'}</EmptyState>}
-                </ChartShell>
-                <div className="ft-admin-card">
-                  <h3>Metrics held back until verified</h3>
-                  <p className="ft-admin-note">These figures are intentionally not inferred from incomplete or ambiguous data sources.</p>
-                  <div className="ft-admin-coverage-list" style={{ marginTop: '.75rem' }}>
-                    {[
-                      ['DAU / WAU / MAU', data.overview.unavailable.activeUsers],
-                      ['Organisations', data.overview.unavailable.organisations],
-                      ['Orders / GMV', data.overview.unavailable.orders],
-                      ['Revenue / costs', `${data.overview.unavailable.revenue} ${data.overview.unavailable.costs}`],
-                      ['Website traffic', data.overview.unavailable.websiteTraffic],
-                    ].map(([label, detail]) => (
-                      <div className="ft-admin-coverage-row" key={label}>
-                        <i className="ft-admin-coverage-indicator" aria-hidden="true" />
-                        <div><strong>{label}</strong><span>{detail}</span></div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
               </div>
             </SectionCard>
 
@@ -770,6 +657,7 @@ export default function AdminDashboardClient() {
                       accent="#34d399"
                     />
                   </div>
+                  <PaidAdsPerformance daily={data.paidAds.selectedPeriod?.daily ?? []} />
                   {(data.paidAds.campaigns?.reconciliationRequiredFundingRecordCount ?? 0) > 0 ? (
                     <div className="ft-admin-card" role="status" style={{ marginTop: '.8rem', borderColor: 'rgba(251,191,36,.4)', color: '#fde68a' }}>
                       {fmt(data.paidAds.campaigns?.reconciliationRequiredFundingRecordCount)} funding intents totalling {fmtEurCents(data.paidAds.campaigns?.reconciliationRequiredFundingAmountCents)} require reconciliation; capture is unconfirmed. They are excluded from confirmed paid-funding totals, and funding reconciliation remains unresolved.

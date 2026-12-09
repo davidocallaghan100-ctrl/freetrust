@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "check": "NODE_OPTIONS='--max-old-space-size=4096' tsc --noEmit",
     "test:admin-overview": "node --experimental-strip-types --test scripts/admin-overview.test.mjs",
+    "test:analytics-consent": "node --experimental-strip-types --test scripts/analytics-consent.test.mjs",
     "test:admin-paid-ads": "node --experimental-strip-types --test scripts/admin-paid-ad-analytics.test.mjs",
     "test:admin-finance": "node --experimental-strip-types --test scripts/admin-finance.test.mjs",
     "test:admin-members": "node --experimental-strip-types --test scripts/admin-members.test.mjs",

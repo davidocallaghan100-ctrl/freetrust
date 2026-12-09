@@ -1,12 +1,15 @@
 export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { getAnalyticsRequestConsent } from '@/lib/analytics-consent-server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { toPgTagArray, toPgUrlArray } from '@/lib/supabase/text-array'
 
 // GET /api/listings/[id]
-export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   try {
+    const consent = await getAnalyticsRequestConsent(request)
     const supabase = await createClient()
 
     const { data: listing, error } = await supabase
@@ -19,12 +22,22 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
       return NextResponse.json({ error: 'Listing not found' }, { status: 404 })
     }
 
-    // Increment view count (fire-and-forget)
-    supabase
-      .from('listings')
-      .update({ views: (listing.views ?? 0) + 1 })
-      .eq('id', params.id)
-      .then(() => {})
+    // Optional listing analytics require current consent. Use the atomic,
+    // service-role-only RPC because public listing reads cannot update this
+    // seller-owned row under its normal RLS policy.
+    if (consent.status === 'allowed'
+      && listing.status === 'active'
+      && consent.user?.id !== listing.seller_id) {
+      try {
+        const admin = createAdminClient()
+        const { error: viewError } = await admin.rpc('increment_public_listing_view_count', {
+          p_listing_id: params.id,
+        })
+        if (viewError) console.warn('[GET /api/listings/[id]] view count was not recorded')
+      } catch {
+        // Analytics failures must not block the public listing response.
+      }
+    }
 
     return NextResponse.json({ listing })
   } catch (err) {

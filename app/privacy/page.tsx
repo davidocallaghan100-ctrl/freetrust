@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import ManageAnalyticsConsentButton from '@/components/ManageAnalyticsConsentButton'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy | FreeTrust',
@@ -69,7 +70,7 @@ const sections = [
         </ul>
         <p className="mt-3">
           Our legal basis for processing your data is primarily the performance of our contract with you
-          (providing the FreeTrust service), your consent (for optional features such as Google Calendar
+          (providing the FreeTrust service), your consent (for optional analytics and Google Calendar
           sync), and our legitimate interests in operating and improving our platform.
         </p>
       </>
@@ -151,16 +152,25 @@ const sections = [
     title: '6. Cookies & Analytics',
     content: (
       <>
-        <p>We use cookies and similar technologies to:</p>
+        <p>FreeTrust uses essential cookies and optional analytics:</p>
         <ul className="mt-3 space-y-2 list-disc list-inside text-[var(--ft-text-secondary)]">
-          <li>Keep you logged in to your FreeTrust account (essential cookies)</li>
-          <li>Remember your preferences and settings</li>
-          <li>Understand how users interact with our platform (analytics)</li>
+          <li>Essential cookies keep you signed in, protect the platform, and remember required preferences.</li>
+          <li>Optional analytics measure profile, service, product, article, and post views and interactions so we can understand usage and provide insights.</li>
         </ul>
         <p className="mt-3">
-          Essential cookies are required for the platform to function and cannot be disabled. You may
-          control non-essential cookies through your browser settings.
+          Optional analytics are off unless you choose to allow them. Signed-in members&apos; choice is
+          saved to their account; signed-out visitors&apos; choice is saved in this browser. When enabled
+          on the web, Google Analytics 4 and Vercel Analytics may receive page-view telemetry. You can
+          change or withdraw your choice at any time from <strong className="text-white">Settings → Privacy</strong>
+          {' '}or the <strong className="text-white">Cookie preferences</strong> control below. A withdrawal stops future
+          optional analytics writes; it does not automatically delete records collected before the change.
         </p>
+        <p className="mt-3">
+          Profile visitor identity is a separate preference: the &ldquo;Keep my profile visits anonymous&rdquo;
+          setting controls whether your name is attached to eligible profile-visitor history. It does not
+          enable or disable optional analytics. Identifiable profile visitor history is retained for up to 90 days.
+        </p>
+        <ManageAnalyticsConsentButton />
       </>
     ),
   },
@@ -212,7 +222,7 @@ const sections = [
           <li><strong className="text-white">Portability</strong> — receive your data in a structured, machine-readable format</li>
           <li><strong className="text-white">Objection</strong> — object to certain types of processing</li>
           <li><strong className="text-white">Restriction</strong> — request that we restrict processing of your data</li>
-          <li><strong className="text-white">Withdraw consent</strong> — at any time, for processing based on consent (e.g. Google Calendar sync)</li>
+          <li><strong className="text-white">Withdraw consent</strong> — at any time, for processing based on consent (e.g. optional analytics or Google Calendar sync)</li>
         </ul>
         <p className="mt-3">
           To exercise any of these rights, please contact us at{' '}
@@ -283,7 +293,7 @@ export default function PrivacyPage() {
             How FreeTrust collects, uses and protects personal data while you use the community economy platform.
           </p>
           <p className="ft-policy-meta">
-            Last updated: April 2026 &nbsp;·&nbsp; Registered business in Ireland
+            Last updated: December 2026 &nbsp;·&nbsp; Registered business in Ireland
           </p>
           <div className="ft-policy-actions">
             <Link href="/safety" className="ft-policy-btn">Trust &amp; Safety</Link>
