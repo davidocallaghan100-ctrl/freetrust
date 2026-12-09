@@ -177,6 +177,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const isImmersive = pathname === '/agents'
   const isLanding = pathname === '/'
   const isSearchPage = pathname === '/search'
+  const isAdminDashboard = pathname === '/admin'
   // Business signups deliberately leave the personal-profile flow to create
   // an organisation first. Keep the global profile prompt off that route.
   const isOrganisationFlow = pathname.startsWith('/organisations/')
@@ -191,7 +192,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   // so we don't re-check within the same tab.
   // v2: session key bumped so existing members without location re-trigger.
   useEffect(() => {
-    if (isAuth || isImmersive) return
+    if (isAuth || isImmersive || isAdminDashboard) return
     if (typeof window === 'undefined') return
     try {
       if (sessionStorage.getItem(GEO_INIT_SESSION_KEY)) return
@@ -199,13 +200,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     } catch { /* session storage disabled — still fire once per mount */ }
     // Fire-and-forget — never block the UI on this
     fetch('/api/me/geo-init', { method: 'POST', cache: 'no-store' }).catch(() => {})
-  }, [isAuth, isImmersive])
+  }, [isAuth, isImmersive, isAdminDashboard])
 
   // New Google/Apple/email members should all receive the same nudge to fill
   // out profile basics and hobbies. Do not replay onboarding for legacy members
   // who joined before the strict signup requirements were introduced.
   useEffect(() => {
-    if (isAuth || isImmersive || isOrganisationFlow) return
+    if (isAuth || isImmersive || isOrganisationFlow || isAdminDashboard) return
     if (typeof window === 'undefined') return
     const timer = setTimeout(async () => {
       try {
@@ -217,7 +218,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     }, 1200)
 
     return () => clearTimeout(timer)
-  }, [isAuth, isImmersive, isOrganisationFlow])
+  }, [isAuth, isImmersive, isOrganisationFlow, isAdminDashboard])
 
   // Register the push notification service worker (sw-push.js) once per session.
   // This is separate from the Workbox sw.js so it won't be overwritten by builds.
@@ -234,7 +235,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   // - Device supports push (or is iOS-not-installed — show "add to home screen" tip)
   // - User hasn't been prompted yet
   useEffect(() => {
-    if (isAuth || isImmersive) return
+    if (isAuth || isImmersive || isAdminDashboard) return
     if (typeof window === 'undefined') return
     if (localStorage.getItem(PUSH_PROMPTED_KEY)) return
 
@@ -258,7 +259,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     }, 5000)
 
     return () => clearTimeout(timer)
-  }, [isAuth, isImmersive])
+  }, [isAuth, isImmersive, isAdminDashboard])
+
+  if (isAdminDashboard) {
+    return (
+      <div className="ft-admin-standalone" data-admin-surface="founder-control-centre">
+        {children}
+        <CookieConsentBar />
+      </div>
+    )
+  }
 
   if (isAuth || isImmersive) {
     return (

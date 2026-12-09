@@ -4,7 +4,11 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireFreeTrustAdmin } from '@/lib/admin/access'
 import { FREETRUST_ADMIN_EMAILS } from '@/lib/admin/emails'
-import { buildWebsiteAnalyticsStatus } from '@/lib/admin/analytics/website'
+import {
+  getWebsiteAnalyticsStatus,
+  WEBSITE_ANALYTICS_PROJECT_ID,
+  WEBSITE_ANALYTICS_TEAM_ID,
+} from '@/lib/admin/analytics/website'
 import {
   buildDailyCounts,
   isCompleteOverviewSeries,
@@ -184,7 +188,7 @@ function rangeOverview(period: AdminOverviewPeriod, input: {
       orders: 'Not available: order currency, completion, refund, and payout semantics are not verified for executive totals.',
       revenue: 'Not available: a verified production revenue summary is not present in this source snapshot.',
       costs: 'Not available: verified operating-cost data is not connected.',
-      websiteTraffic: 'Not available: the Vercel token check does not provide measured visitor or session counts.',
+      websiteTraffic: 'Consent-gated Vercel visit counts are reported separately when the read-only source is configured; website visits are not a verified session or login measure.',
     },
     coverage: [
       { label: 'Member totals', available: input.membersTotal.value != null && input.membersVerified.value != null, detail: input.membersTotal.value != null && input.membersVerified.value != null ? 'Exact profile counts; soft-deleted profiles excluded.' : 'Exact count query failed; values are withheld.' },
@@ -226,6 +230,16 @@ export async function GET(request: Request) {
   const since90 = isoDaysAgo(89)
 
   try {
+    // Start the bounded read-only provider request alongside the database
+    // aggregates. Authentication is already verified and consent is explicit.
+    const websitePromise = getWebsiteAnalyticsStatus({
+      token: process.env.VERCEL_ANALYTICS_TOKEN,
+      projectId: process.env.VERCEL_ANALYTICS_PROJECT_ID || WEBSITE_ANALYTICS_PROJECT_ID,
+      teamId: process.env.VERCEL_ANALYTICS_TEAM_ID || WEBSITE_ANALYTICS_TEAM_ID,
+      now: requestNow,
+      consentGateVerified: true,
+    })
+
     const [
       profilesRes,
       listingsRes,
@@ -405,6 +419,8 @@ export async function GET(request: Request) {
       })
     }
 
+    const website = await websitePromise
+
     return NextResponse.json({
       queriedAt,
       overview,
@@ -436,7 +452,7 @@ export async function GET(request: Request) {
         emailDeliveryQuery: "from('campaign_sends').select('id,status,sent_at,created_at').order('created_at', { ascending: false })",
         errors: [...errors, ...overviewQueryErrors, ...paidAdsErrors],
       },
-      website: buildWebsiteAnalyticsStatus(Boolean(process.env.VERCEL_ANALYTICS_TOKEN)),
+      website,
       users: {
         total: membersTotal.value,
         new7: newUsers7,

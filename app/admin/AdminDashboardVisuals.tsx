@@ -67,6 +67,7 @@ type WebsiteStatus = {
   weeklyPageViews: number | null
   monthlyPageViews: number | null
   uniqueVisitors: number | null
+  topPages: NamedCount[]
 }
 
 type MarketplaceSummary = {
@@ -304,10 +305,10 @@ function DataConfidence({ coverage }: { coverage: Coverage[] }) {
 function WebsiteTraffic({ website }: { website: WebsiteStatus }) {
   const canDisplayMetrics = website.consentVerified && website.metricsAvailable && website.gateStatus === 'available'
   const values = [
-    ['Daily pageviews', website.dailyPageViews],
-    ['Weekly pageviews', website.weeklyPageViews],
-    ['Monthly pageviews', website.monthlyPageViews],
-    ['Unique visitors', website.uniqueVisitors],
+    ['Today · pageviews', website.dailyPageViews],
+    ['7 days · pageviews', website.weeklyPageViews],
+    ['30 days · pageviews', website.monthlyPageViews],
+    ['30 days · unique visitors', website.uniqueVisitors],
   ] as const
 
   return (
@@ -322,12 +323,25 @@ function WebsiteTraffic({ website }: { website: WebsiteStatus }) {
           </svg>
         </span>
       </div>
-      <h4>{canDisplayMetrics ? 'Traffic data is available' : 'Consent gate not verified'}</h4>
+      <h4>{canDisplayMetrics ? 'Consent-gated production traffic' : website.consentVerified ? 'Secure analytics connection needed' : 'Consent gate not verified'}</h4>
       <p>{canDisplayMetrics ? 'Only consent-authorized website metrics are shown here.' : website.note}</p>
       {canDisplayMetrics ? (
-        <div className={styles.trafficValues}>
-          {values.map(([label, value]) => <div key={label}><span>{label}</span><strong>{formatCount(value)}</strong></div>)}
-        </div>
+        <>
+          <div className={styles.trafficValues}>
+            {values.map(([label, value]) => <div key={label}><span>{label}</span><strong>{formatCount(value)}</strong></div>)}
+          </div>
+          {website.topPages.length ? (
+            <div style={{ display: 'grid', gap: '.35rem', padding: '.55rem .6rem', border: '1px solid #e4ecee', borderRadius: 10, background: '#fff' }}>
+              <strong style={{ color: '#52697e', fontSize: '.66rem' }}>Top pages · 30 days</strong>
+              {website.topPages.map(page => (
+                <div key={page.name} style={{ display: 'flex', justifyContent: 'space-between', gap: '.6rem', color: '#52697e', fontSize: '.68rem' }}>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{page.name}</span>
+                  <strong style={{ color: '#183451', fontVariantNumeric: 'tabular-nums' }}>{formatCount(page.count)}</strong>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </>
       ) : (
         <div className={styles.trafficPlaceholder} aria-hidden="true" />
       )}

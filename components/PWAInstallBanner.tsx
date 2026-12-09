@@ -14,17 +14,19 @@ export default function PWAInstallBanner() {
   const t = useTranslations('common')
   const [prompt, setPrompt] = useState<BIP | null>(null)
   const [show, setShow] = useState(false)
+  const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/')
   const hasMobileServiceCheckoutBar = /^\/services\/[^/]+/.test(pathname)
 
   useEffect(() => {
     const handler = (e: Event) => {
+      if (isAdmin) return
       e.preventDefault()
       setPrompt(e as BIP)
       setShow(true)
     }
     window.addEventListener('beforeinstallprompt', handler)
     return () => window.removeEventListener('beforeinstallprompt', handler)
-  }, [])
+  }, [isAdmin])
 
   const handleInstall = async () => {
     if (!prompt) return
@@ -33,7 +35,7 @@ export default function PWAInstallBanner() {
     if (result.outcome === 'accepted') setShow(false)
   }
 
-  if (!show) return null
+  if (!show || isAdmin) return null
 
   return (
     <div

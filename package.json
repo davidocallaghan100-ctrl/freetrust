@@ -15,6 +15,8 @@
     "test:admin-members": "node --experimental-strip-types --test scripts/admin-members.test.mjs",
     "test:admin-transactions": "node --experimental-strip-types --test scripts/admin-transactions.test.mjs",
     "test:admin-csv": "node --experimental-strip-types --test scripts/admin-csv.test.mjs",
+    "test:admin-dashboard-visuals": "node --experimental-strip-types --test scripts/admin-dashboard-visuals.test.mjs",
+    "test:admin-website-analytics": "node --experimental-strip-types --test scripts/admin-website-analytics.test.mjs",
     "test:search": "node --experimental-strip-types --test scripts/search-core.test.mjs scripts/search-ranking.test.mjs scripts/search-route-contract.test.mjs scripts/search-external-catalog.test.mjs",
     "test:held-payout": "node --experimental-strip-types --test scripts/held-payout-policy.test.mjs scripts/held-payout-migrations.test.mjs scripts/stripe-account-updated.test.mjs scripts/held-payout-runtime.test.mjs scripts/held-payout-connect-webhook-runtime.test.mjs scripts/held-payout-stripe-webhook-runtime.test.mjs",
     "test:developer-api": "node --experimental-strip-types --test lib/developer-api/developer-api-core.test.mjs",

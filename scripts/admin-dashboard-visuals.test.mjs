@@ -15,7 +15,9 @@ test('growth charts use the complete, guarded member and listing series', () => 
 
 test('website metrics require both consent verification and available server metrics', () => {
   assert.match(visuals, /website\.consentVerified && website\.metricsAvailable && website\.gateStatus === 'available'/)
-  assert.match(analyticsRoute, /buildWebsiteAnalyticsStatus\(Boolean\(process\.env\.VERCEL_ANALYTICS_TOKEN\)\)/)
+  assert.match(analyticsRoute, /getWebsiteAnalyticsStatus\(/)
+  assert.match(analyticsRoute, /consentGateVerified: true/)
+  assert.match(analyticsRoute, /process\.env\.VERCEL_ANALYTICS_TOKEN/)
   assert.doesNotMatch(visuals, /\bfetch\s*\(/)
 })
 
