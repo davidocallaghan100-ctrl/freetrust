@@ -16,6 +16,8 @@ import {
 import AdsAdminSection from './AdsAdminSection'
 import { GrowthPerformance, PaidAdsPerformance } from './AdminDashboardVisuals'
 import { FINANCE_METRICS, type FinanceMetric } from '@/lib/admin/analytics/finance'
+import { formatMonthlyAmount, type PlatformCostReport } from '@/lib/admin/analytics/platform-costs'
+import PlatformSubscriptionCosts from './PlatformSubscriptionCosts'
 
 type ChartPoint = { label: string; value: number }
 type NamedCount = { name: string; count: number }
@@ -227,6 +229,7 @@ type AdminPayload = {
 const SECTIONS = [
   ['overview', 'Overview'],
   ['finance', 'Financial Intelligence'],
+  ['platform-costs', 'Monthly subscriptions'],
   ['growth', 'Growth'],
   ['website-traffic', 'Website traffic'],
   ['paid-ads', 'Paid ads'],
@@ -304,16 +307,22 @@ function ChartShell({ title, children }: { title: string; children: React.ReactN
   )
 }
 
-function FinanceMetricCard({ metric }: { metric: FinanceMetric }) {
+function FinanceMetricCard({ metric, statusOverride, noteOverride, valueOverride }: {
+  metric: FinanceMetric
+  statusOverride?: string
+  noteOverride?: string
+  valueOverride?: string
+}) {
+  const status = statusOverride ?? metric.status
   return (
     <article className="ft-admin-finance-metric">
       <div className="ft-admin-finance-metric-head">
         <span className="ft-admin-finance-icon" aria-hidden="true">{metric.symbol}</span>
         <h3>{metric.label}</h3>
       </div>
-      <strong className="ft-admin-finance-value" aria-label={`${metric.label}: unavailable`}>—</strong>
-      <span className="ft-admin-finance-status" role="status">{metric.status}</span>
-      <small>{metric.note}</small>
+      <strong className="ft-admin-finance-value" aria-label={`${metric.label}: ${valueOverride ?? 'unavailable'}`}>{valueOverride ?? '—'}</strong>
+      <span className="ft-admin-finance-status" data-state={status} role="status">{status}</span>
+      <small>{noteOverride ?? metric.note}</small>
     </article>
   )
 }
@@ -340,10 +349,17 @@ function ExecutiveMetricCard({
         <h3>{label}</h3>
       </div>
       <strong className="ft-admin-executive-value">{value}</strong>
-      <span className="ft-admin-executive-status">{status}</span>
+      <span className="ft-admin-executive-status" data-state={status}>{status}</span>
       <small>{note}</small>
     </article>
   )
+}
+
+function platformCostRunRate(report: PlatformCostReport | null): string {
+  if (!report?.currentRunRate.length) return '—'
+  return report.currentRunRate
+    .map(total => formatMonthlyAmount(total.amountMinor, total.currency))
+    .join(' · ')
 }
 
 function BarViz({ data, color = 'var(--ft-accent)' }: { data: ChartPoint[]; color?: string }) {
@@ -407,6 +423,9 @@ function DataTable({ headers, rows }: { headers: string[]; rows: React.ReactNode
 
 export default function AdminDashboardClient() {
   const [data, setData] = useState<AdminPayload | null>(null)
+  const [platformCosts, setPlatformCosts] = useState<PlatformCostReport | null>(null)
+  const [platformCostsLoading, setPlatformCostsLoading] = useState(true)
+  const [platformCostsError, setPlatformCostsError] = useState('')
   const [moderationReports, setModerationReports] = useState<ModerationReport[]>([])
   const [loading, setLoading] = useState(true)
   const [moderationLoading, setModerationLoading] = useState(true)
@@ -417,6 +436,7 @@ export default function AdminDashboardClient() {
   const [customFrom, setCustomFrom] = useState('')
   const [customTo, setCustomTo] = useState('')
   const overviewRequestId = useRef(0)
+  const platformCostsRequestId = useRef(0)
 
   const loadData = useCallback(async () => {
     if (overviewRange === 'custom' && (!customFrom || !customTo)) {
@@ -443,6 +463,27 @@ export default function AdminDashboardClient() {
       if (requestId === overviewRequestId.current) setLoading(false)
     }
   }, [overviewRange, customFrom, customTo])
+
+  const loadPlatformCosts = useCallback(async () => {
+    const requestId = ++platformCostsRequestId.current
+    setPlatformCostsLoading(true)
+    setPlatformCostsError('')
+    try {
+      const response = await fetch('/api/admin/platform-costs', { cache: 'no-store' })
+      const payload = await response.json() as PlatformCostReport & { available?: boolean; error?: string }
+      if (!response.ok || payload.available !== true) {
+        throw new Error(payload.error ?? 'Subscription cost history is unavailable')
+      }
+      if (requestId === platformCostsRequestId.current) setPlatformCosts(payload)
+    } catch (cause) {
+      if (requestId === platformCostsRequestId.current) {
+        setPlatformCosts(null)
+        setPlatformCostsError(cause instanceof Error ? cause.message : 'Subscription cost history is unavailable')
+      }
+    } finally {
+      if (requestId === platformCostsRequestId.current) setPlatformCostsLoading(false)
+    }
+  }, [])
 
   const loadModeration = useCallback(async () => {
     setModerationLoading(true)
@@ -478,6 +519,7 @@ export default function AdminDashboardClient() {
   useEffect(() => {
     if (overviewRange !== 'custom' || (customFrom && customTo)) loadData()
   }, [loadData, overviewRange, customFrom, customTo])
+  useEffect(() => { loadPlatformCosts() }, [loadPlatformCosts])
   useEffect(() => { loadModeration() }, [loadModeration])
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 30000)
@@ -550,6 +592,8 @@ export default function AdminDashboardClient() {
         @media(max-width:1050px){.ft-admin-sidebar{height:auto;max-height:none}.ft-admin-nav{flex-wrap:nowrap}.ft-admin-finance-lower{grid-template-columns:1fr}}
         @media(max-width:650px){.ft-admin-main{padding:.8rem .7rem 2rem}.ft-admin-finance-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.ft-admin-finance-metric{min-height:155px;padding:.7rem;border-radius:14px}.ft-admin-finance-metric-head h3{font-size:.76rem}.ft-admin-finance-icon{flex-basis:33px;width:33px;height:33px}.ft-admin-finance-value{font-size:1.2rem}.ft-admin-finance-status{font-size:.62rem}.ft-admin-finance-metric small{font-size:.66rem}.ft-admin-finance-disclaimer{padding:.45rem .2rem}.ft-admin-overview-intro{align-items:flex-start;flex-direction:column}.ft-admin-overview-intro .ft-admin-finance-link{margin-top:0}.ft-admin-range-controls{grid-template-columns:1fr}.ft-admin-range-field select,.ft-admin-range-field input{font-size:16px}.ft-admin-topbar{padding:.9rem;border-radius:17px}}
         @media(max-width:350px){.ft-admin-finance-grid,.ft-admin-kpi-grid{grid-template-columns:1fr}}
+        .ft-admin-executive-status[data-state="Source not connected"],.ft-admin-finance-status[data-state="Source not connected"]{background:#eaf2fa;color:#356d9c}.ft-admin-executive-status[data-state="Owner-entered"],.ft-admin-finance-status[data-state="Owner-entered"]{background:#fff6de;color:#805809}.ft-admin-executive-status[data-state="No owner entries yet"],.ft-admin-finance-status[data-state="No owner entries yet"],.ft-admin-executive-status[data-state="Not calculated"],.ft-admin-finance-status[data-state="Not calculated"]{background:#eef2f4;color:#6f7f8d}.ft-admin-finance-status[data-state="Separate liability"]{background:#f2effb;color:#7057a8}.ft-admin-finance-status[data-state="Needs reconciliation"]{background:#fff0ee;color:#a03e3a}.ft-admin-finance-value{font-size:1.2rem;line-height:1.2;overflow-wrap:anywhere}.ft-admin-executive-value{overflow-wrap:anywhere}.ft-admin-integrity-row b[data-state="Source not connected"]{background:#eaf2fa;color:#356d9c}.ft-admin-integrity-row b[data-state="Owner-entered"]{background:#fff6de;color:#805809}.ft-admin-integrity-row b[data-state="Separate liability"]{background:#f2effb;color:#7057a8}.ft-admin-integrity-row b[data-state="Not calculated"]{background:#eef2f4;color:#6f7f8d}.ft-admin-integrity-row b[data-state="Needs reconciliation"]{background:#fff0ee;color:#a03e3a}
+        .ft-admin-executive-status[data-state="History unavailable"],.ft-admin-finance-status[data-state="History unavailable"],.ft-admin-integrity-row b[data-state="History unavailable"]{background:#fff0ee;color:#a03e3a}
       `}</style>
 
       <aside className="ft-admin-sidebar" aria-label="Admin sections">
@@ -619,19 +663,19 @@ export default function AdminDashboardClient() {
         {data ? (
           <>
             <SectionCard id="overview" title="Overview" updatedAt={updatedAt} onRefresh={loadData} loading={loading}>
-              <p className="ft-admin-overview-note">A concise operating view for {data.overview.period.label.toLowerCase()}. Financial figures remain blank until their production sources reconcile; prepaid advertiser funds are shown separately as a liability.</p>
+              <p className="ft-admin-overview-note">A concise operating view for {data.overview.period.label.toLowerCase()}. Financial figures remain blank until their sources are verified; only detected mismatches are marked for reconciliation.</p>
               <div className="ft-admin-executive-grid" aria-label="Executive financial overview">
-                <ExecutiveMetricCard label="GMV" value="—" status="Awaiting verified source" note="Transaction value is not platform revenue." symbol="€" accent="#2f79c7" />
-                <ExecutiveMetricCard label="Platform revenue" value="—" status="Reconciliation pending" note="Recognised revenue source not verified." symbol="▥" accent="#208d80" />
+                <ExecutiveMetricCard label="GMV" value="—" status="Source not connected" note="No verified order lifecycle and currency aggregate." symbol="€" accent="#2f79c7" />
+                <ExecutiveMetricCard label="Platform revenue" value="—" status="Source not connected" note="No verified recognised-revenue source is connected." symbol="▥" accent="#208d80" />
                 <ExecutiveMetricCard
-                  label="Advertiser funds"
-                  value={data.paidAds.available ? fmtEurCents(data.paidAds.campaigns?.currentUnspentBalanceCents) : '—'}
-                  status={data.paidAds.available ? 'Liability · not revenue' : 'Awaiting verified source'}
-                  note={data.paidAds.available ? 'Current unspent prepaid balance.' : 'Unspent campaign balances are not inferred.'}
-                  symbol="↗"
+                  label="Monthly platform costs"
+                  value={platformCostRunRate(platformCosts)}
+                  status={platformCostsLoading ? 'Loading owner entries' : platformCostsError ? 'History unavailable' : platformCosts?.activeSubscriptionCount ? 'Owner-entered' : 'No owner entries yet'}
+                  note="Recurring subscription run-rate only · not invoice-confirmed or audited spend."
+                  symbol="⚙"
                   accent="#8068bd"
                 />
-                <ExecutiveMetricCard label="Net profit" value="—" status="Awaiting verified source" note="Revenue and operating costs must reconcile." symbol="∑" accent="#32a482" />
+                <ExecutiveMetricCard label="Net profit" value="—" status="Not calculated" note="No verified recognised-revenue aggregate is available." symbol="∑" accent="#32a482" />
               </div>
             </SectionCard>
 
@@ -650,7 +694,15 @@ export default function AdminDashboardClient() {
               </div>
 
               <div className="ft-admin-finance-grid" aria-label="Financial intelligence metrics">
-                {FINANCE_METRICS.map(metric => <FinanceMetricCard key={metric.label} metric={metric} />)}
+                {FINANCE_METRICS.map(metric => metric.label === 'Operating costs' ? (
+                  <FinanceMetricCard
+                    key={metric.label}
+                    metric={metric}
+                    valueOverride={platformCostRunRate(platformCosts)}
+                    statusOverride={platformCostsLoading ? 'Loading owner entries' : platformCostsError ? 'History unavailable' : platformCosts?.activeSubscriptionCount ? 'Owner-entered' : 'No owner entries yet'}
+                    noteOverride="Recurring subscription run-rate entered by David; not invoice-confirmed or audited operating expenses."
+                  />
+                ) : <FinanceMetricCard key={metric.label} metric={metric} />)}
               </div>
 
               <div className="ft-admin-finance-lower">
@@ -662,29 +714,36 @@ export default function AdminDashboardClient() {
                   </div>
                   <small>No totals are inferred from order rows, fee snapshots, or funding balances.</small>
                 </div>
-                <div className="ft-admin-finance-integrity">
-                  <h3><span aria-hidden="true">⬡</span> Finance integrity</h3>
+                  <div className="ft-admin-finance-integrity">
+                    <h3><span aria-hidden="true">⬡</span> Finance integrity</h3>
                   {[
-                    { label: 'GMV', detail: data.overview.unavailable.orders, state: 'Pending' },
-                    { label: 'Revenue', detail: data.overview.unavailable.revenue, state: 'Pending' },
-                    { label: 'Escrow / seller funds', detail: 'Kept separate; not included in platform revenue.', state: 'Pending' },
-                    { label: 'Operating costs', detail: data.overview.unavailable.costs, state: 'Pending' },
-                    { label: 'Net profit', detail: 'Not calculated until platform revenue and operating costs are reconciled.', state: 'Pending' },
+                    { label: 'GMV', detail: data.overview.unavailable.orders, state: 'Source not connected' },
+                    { label: 'Revenue', detail: data.overview.unavailable.revenue, state: 'Source not connected' },
+                    { label: 'Escrow / seller funds', detail: 'Kept separate; not included in platform revenue.', state: 'Separate liability' },
+                    { label: 'Operating costs', detail: platformCosts?.activeSubscriptionCount ? 'Owner-entered recurring subscription run-rate; not invoice-confirmed or audited expense.' : platformCostsError ? 'Subscription history could not be loaded; no cost totals are shown.' : 'No owner-entered subscription costs have been added yet.', state: platformCostsLoading ? 'Loading' : platformCostsError ? 'History unavailable' : platformCosts?.activeSubscriptionCount ? 'Owner-entered' : 'No owner entries' },
+                    { label: 'Net profit', detail: 'Not calculated because verified recognised revenue and reconciled operating expenses are unavailable.', state: 'Not calculated' },
                     {
                       label: 'Paid-ad reporting',
                       detail: data.paidAds.available ? 'Available separately as campaign activity, not platform revenue.' : data.paidAds.note ?? 'No verified paid-ad reporting source.',
-                      state: data.paidAds.available ? 'Separate' : 'Pending',
+                      state: !data.paidAds.available ? 'Source not connected' : data.paidAds.campaigns?.fundingReconciled === false || data.paidAds.selectedPeriod?.daily.some(day => !day.clickCountReconciled || !day.spendReconciled) ? 'Needs reconciliation' : 'Separate activity',
                     },
                   ].map(item => (
                     <div className="ft-admin-integrity-row" key={item.label}>
                       <span aria-hidden="true">ⓘ</span>
                       <div><strong>{item.label}</strong><small>{item.detail}</small></div>
-                      <b>{item.state}</b>
+                      <b data-state={item.state}>{item.state}</b>
                     </div>
                   ))}
                   <Link href="/admin/transactions" className="ft-admin-finance-link">Inspect transaction records <span aria-hidden="true">→</span></Link>
                 </div>
               </div>
+
+              <PlatformSubscriptionCosts
+                report={platformCosts}
+                loading={platformCostsLoading}
+                error={platformCostsError}
+                onRefresh={loadPlatformCosts}
+              />
             </SectionCard>
 
             <AdsAdminSection />
