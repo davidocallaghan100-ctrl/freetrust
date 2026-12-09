@@ -12,6 +12,7 @@
     "test:analytics-consent": "node --experimental-strip-types --test scripts/analytics-consent.test.mjs",
     "test:admin-paid-ads": "node --experimental-strip-types --test scripts/admin-paid-ad-analytics.test.mjs",
     "test:admin-finance": "node --experimental-strip-types --test scripts/admin-finance.test.mjs",
+    "test:admin-platform-costs": "node --experimental-strip-types --test scripts/admin-platform-costs.test.mjs",
     "test:admin-members": "node --experimental-strip-types --test scripts/admin-members.test.mjs",
     "test:admin-transactions": "node --experimental-strip-types --test scripts/admin-transactions.test.mjs",
     "test:admin-csv": "node --experimental-strip-types --test scripts/admin-csv.test.mjs",

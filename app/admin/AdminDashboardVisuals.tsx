@@ -17,6 +17,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { formatMonthlyAmount, type PlatformCostCurrencyTrend } from '@/lib/admin/analytics/platform-costs'
 import styles from './AdminDashboard.module.css'
 
 type SeriesPoint = { day: string; value: number }
@@ -480,6 +481,55 @@ export function PaidAdsPerformance({ daily }: { daily: DailyPaidAd[] }) {
         ) : <EmptyChart>No reconciled daily click-spend values are available.</EmptyChart>}
         <div className={styles.chartFootnote}>Paid click spend only · not recognised revenue</div>
       </ChartPanel>
+    </div>
+  )
+}
+
+export function PlatformCostTrend({ monthlyTrend }: { monthlyTrend: PlatformCostCurrencyTrend[] }) {
+  if (!monthlyTrend.length) return <EmptyChart>No owner-entered subscription periods yet.</EmptyChart>
+
+  return (
+    <div className={styles.costTrendGrid}>
+      {monthlyTrend.map(series => {
+        const hasData = series.months.some(point => point.amountMinor > 0)
+        return (
+          <ChartPanel
+            key={series.currency}
+            title={`Monthly subscription run-rate · ${series.currency}`}
+            description="Owner-entered recurring estimates; not invoice-confirmed spend or audited expenses."
+          >
+            {hasData ? (
+              <div className={styles.chartCanvas} role="img" aria-label={`Owner-entered monthly subscription run-rate in ${series.currency}`}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={series.months.map(point => ({ label: point.label, amount: point.amountMinor / 100 }))} margin={{ top: 10, right: 8, bottom: 0, left: -14 }}>
+                    <defs>
+                      <linearGradient id={`platform-cost-fill-${series.currency}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#16867a" stopOpacity={0.2} />
+                        <stop offset="100%" stopColor="#16867a" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid vertical={false} stroke="#e9eff1" strokeDasharray="3 5" />
+                    <XAxis dataKey="label" tick={{ fill: '#77889a', fontSize: 10 }} tickLine={false} axisLine={false} minTickGap={18} />
+                    <YAxis
+                      tick={{ fill: '#77889a', fontSize: 10 }}
+                      tickLine={false}
+                      axisLine={false}
+                      width={52}
+                      tickFormatter={value => new Intl.NumberFormat('en-IE', { style: 'currency', currency: series.currency, maximumFractionDigits: 0 }).format(Number(value))}
+                    />
+                    <Tooltip
+                      contentStyle={TOOLTIP_STYLE}
+                      formatter={value => [formatMonthlyAmount(Math.round(Number(value) * 100), series.currency), 'Monthly run-rate']}
+                    />
+                    <Area type="monotone" dataKey="amount" stroke="#16867a" strokeWidth={2.5} fill={`url(#platform-cost-fill-${series.currency})`} activeDot={{ r: 4, strokeWidth: 0 }} isAnimationActive={false} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            ) : <EmptyChart>No owner-entered recurring cost in the last 12 months.</EmptyChart>}
+            <div className={styles.chartFootnote}>Currency shown independently · run-rate only</div>
+          </ChartPanel>
+        )
+      })}
     </div>
   )
 }

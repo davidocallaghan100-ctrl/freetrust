@@ -187,7 +187,7 @@ function rangeOverview(period: AdminOverviewPeriod, input: {
       organisations: 'Not available: this production snapshot does not establish a canonical organisation-count source.',
       orders: 'Not available: order currency, completion, refund, and payout semantics are not verified for executive totals.',
       revenue: 'Not available: a verified production revenue summary is not present in this source snapshot.',
-      costs: 'Not available: verified operating-cost data is not connected.',
+      costs: 'No verified operating-expense source is connected; owner-entered subscription run-rate is shown separately and is not invoice-confirmed.',
       websiteTraffic: 'Consent-gated Vercel visit counts are reported separately when the read-only source is configured; website visits are not a verified session or login measure.',
     },
     coverage: [

@@ -80,3 +80,60 @@
 @media(max-width:1000px){.metricGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.chartGrid,.chartGridWide{grid-template-columns:1fr}.categoryLayout{grid-template-columns:minmax(170px,.8fr) minmax(0,1.2fr)}}
 @media(max-width:650px){.dashboardVisuals{gap:.7rem}.growthIntro{align-items:flex-start;flex-direction:column;gap:.25rem}.growthIntro>p{text-align:left}.metricGrid{gap:.5rem}.metricCard{min-height:135px;padding:.75rem;border-radius:14px}.metricValue{font-size:1.48rem}.metricLabel{font-size:.61rem}.metricFoot{font-size:.66rem}.change{font-size:.62rem}.sparkline{width:54px;flex-basis:54px}.panel{padding:.8rem;border-radius:15px}.chartCanvas{height:205px}.categoryLayout{grid-template-columns:minmax(130px,.8fr) minmax(0,1.2fr);gap:.2rem;min-height:190px}.donutCanvas{height:185px}.categoryLegend{gap:.42rem}.categoryLegend li{font-size:.64rem}.websitePanel{min-height:205px}.paidAdsGrid{grid-template-columns:1fr;gap:.65rem}}
 @media(max-width:370px){.metricGrid{grid-template-columns:1fr}.metricCard{min-height:115px}.categoryLayout{grid-template-columns:1fr;justify-items:center}.donutCanvas{height:175px;max-width:220px}.categoryLegend{width:100%}.websiteFoot{align-items:flex-start;flex-direction:column}}
+
+.costTrendGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:.75rem}
+.costManager{display:grid;gap:.8rem;margin-top:1.1rem;padding-top:1rem;border-top:1px solid #e8eeeb}
+.costSectionHead{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
+.costSectionHead h3{margin:.2rem 0;color:#15304d;font-size:1rem}
+.costSectionHead p{max-width:680px;margin:.2rem 0 0;color:#6c7d8c;font-size:.72rem;line-height:1.5}
+.costEyebrow{color:#16867a;font-size:.6rem;font-weight:950;letter-spacing:.11em}
+.costPrimaryButton,.costSecondaryButton{display:inline-flex;min-height:42px;align-items:center;justify-content:center;gap:.35rem;padding:.58rem .8rem;border:1px solid #0f7775;border-radius:11px;background:#0f7775;color:#fff;font:inherit;font-size:.75rem;font-weight:850;cursor:pointer;transition:background .15s ease,transform .15s ease}
+.costPrimaryButton:hover:not(:disabled){background:#0a625f;transform:translateY(-1px)}
+.costPrimaryButton:disabled,.costSecondaryButton:disabled{opacity:.6;cursor:not-allowed}
+.costSecondaryButton{border-color:#d5dfdd;background:#fff;color:#52677c}
+.costSecondaryButton:hover:not(:disabled){background:#f1f6f4}
+.costManagerLayout{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:.8rem;min-width:0}
+.costManagerLayoutWithForm{grid-template-columns:minmax(0,1fr) minmax(290px,340px)}
+.costMainColumn{display:grid;min-width:0;gap:.75rem}
+.costSummaryGrid{display:flex;flex-wrap:wrap;gap:.55rem}
+.costSummaryCard{display:grid;min-width:190px;gap:.25rem;padding:.7rem .85rem;border:1px solid #d6e7e0;border-radius:13px;background:linear-gradient(135deg,#f0faf5,#fff);box-shadow:0 5px 16px rgba(21,47,67,.035)}
+.costSummaryCard span{color:#5d7184;font-size:.65rem;font-weight:800}
+.costSummaryCard strong{color:#173a4f;font-size:1.16rem;font-weight:900;font-variant-numeric:tabular-nums}
+.costNoTotals,.costEmptyState{padding:.8rem 1rem;border:1px dashed #d6e0df;border-radius:12px;background:#f8faf9;color:#708194;font-size:.74rem;line-height:1.5}
+.costTableHeading{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;margin-bottom:.45rem}
+.costTableHeading h4{margin:0;color:#183451;font-size:.83rem}
+.costTableHeading p{margin:.2rem 0 0;color:#788897;font-size:.65rem;line-height:1.4}
+.costSourceBadge{flex:0 0 auto;padding:.23rem .45rem;border:1px solid #f0d89c;border-radius:999px;background:#fff7e5;color:#805809;font-size:.6rem;font-weight:900;white-space:nowrap}
+.costTableWrap{overflow:auto}
+.costTable{width:100%;min-width:680px;border-collapse:collapse}
+.costTable th{padding:.55rem .48rem;border-bottom:1px solid #e8edeb;color:#748395;font-size:.59rem;font-weight:900;letter-spacing:.06em;text-align:left;text-transform:uppercase;white-space:nowrap}
+.costTable td{padding:.62rem .48rem;border-bottom:1px solid #eef2f0;color:#465c70;font-size:.68rem;vertical-align:middle}
+.costTable tbody tr:last-child td{border-bottom:0}
+.costTable td strong{display:block;color:#203d56;font-size:.7rem}
+.costTable td small{display:block;margin-top:.15rem;color:#7c8b98;font-size:.6rem;line-height:1.35}
+.costAmount{font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
+.costAmount small{font-weight:500}
+.costStatus{display:inline-flex;padding:.22rem .4rem;border-radius:7px;background:#f0f2f3;color:#667788;font-size:.58rem;font-weight:900;white-space:nowrap}
+.costStatusCurrent{background:#e8f6ee;color:#207349}
+.costStatusUpcoming{background:#eaf2fb;color:#316eaa}
+.costStatusEnding{background:#fff6de;color:#805809}
+.costRowActions{display:flex;gap:.35rem;justify-content:flex-end}
+.costRowActions button{min-height:32px;padding:.32rem .45rem;border:1px solid #d7e2e0;border-radius:8px;background:#fff;color:#176f70;font:inherit;font-size:.61rem;font-weight:850;cursor:pointer;white-space:nowrap}
+.costRowActions button:hover:not(:disabled){background:#eef8f5}
+.costRowActions button:disabled{opacity:.55;cursor:not-allowed}
+.costFormPanel{display:grid;align-content:start;gap:.72rem;padding:.95rem;border:1px solid #dbe5e2;border-radius:16px;background:#fff;box-shadow:0 12px 28px rgba(21,47,67,.07)}
+.costFormHead{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}
+.costFormHead h4{margin:.15rem 0 0;color:#15304d;font-size:.95rem}
+.costCloseButton{display:grid;width:34px;height:34px;place-items:center;border:0;border-radius:9px;background:#f2f6f4;color:#50687a;font-size:1.2rem;cursor:pointer}
+.costFormPanel label{display:grid;gap:.32rem;color:#52697e;font-size:.65rem;font-weight:850}
+.costFormPanel input,.costFormPanel select,.costFormPanel textarea{width:100%;min-height:42px;padding:.58rem .65rem;border:1px solid #d5dfdd;border-radius:9px;background:#fff;color:#183451;font:inherit;font-size:16px;font-weight:500;letter-spacing:normal;text-transform:none}
+.costFormPanel textarea{min-height:86px;resize:vertical;line-height:1.45}
+.costFormPanel input:focus,.costFormPanel select:focus,.costFormPanel textarea:focus{outline:3px solid rgba(39,148,139,.17);border-color:#18877e}
+.costFormRow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(90px,.8fr);gap:.55rem}
+.costOptional{color:#85929d;font-weight:600}
+.costFormHint{margin:0;color:#758596;font-size:.63rem;line-height:1.5}
+.costFormActions{display:flex;justify-content:flex-end;gap:.45rem;padding-top:.1rem}
+.costError{padding:.62rem .78rem;border:1px solid #f0c8c2;border-radius:10px;background:#fff2f0;color:#9d3a35;font-size:.72rem;line-height:1.45}
+
+@media(max-width:900px){.costManagerLayoutWithForm{grid-template-columns:minmax(0,1fr)}.costFormPanel{order:-1}}
+@media(max-width:650px){.costSectionHead{align-items:stretch;flex-direction:column}.costSectionHead>.costPrimaryButton{width:100%}.costSummaryCard{flex:1 1 155px;min-width:0}.costTableHeading{align-items:flex-start}.costFormPanel{padding:.8rem}.costFormActions>*{flex:1}}
