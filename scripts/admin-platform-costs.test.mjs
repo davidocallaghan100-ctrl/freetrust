@@ -18,6 +18,7 @@ const endRoute = readFileSync(new URL('../app/api/admin/platform-costs/[subscrip
 const migration = readFileSync(new URL('../supabase/migrations/20261209204153_admin_platform_subscription_costs.sql', import.meta.url), 'utf8')
 const idempotencyMigration = readFileSync(new URL('../supabase/migrations/20261209220000_admin_platform_subscription_cost_idempotency.sql', import.meta.url), 'utf8')
 const operationGuardMigration = readFileSync(new URL('../supabase/migrations/20261209223000_admin_platform_subscription_cost_operation_guard.sql', import.meta.url), 'utf8')
+const endIdempotencyMigration = readFileSync(new URL('../supabase/migrations/20261209230000_admin_platform_subscription_cost_end_idempotency.sql', import.meta.url), 'utf8')
 const costForm = readFileSync(new URL('../app/admin/PlatformSubscriptionCosts.tsx', import.meta.url), 'utf8')
 
 function period(overrides = {}) {
@@ -149,6 +150,17 @@ test('new-entry form keeps one request reference for safe server retries', () =>
   assert.match(operationGuardMigration, /if p_is_initial_create then[\s\S]*Initial create request reference already belongs to another rate/)
 })
 
+test('ending a subscription is idempotent for a repeated inclusive end month', () => {
+  assert.match(endIdempotencyMigration, /pg_advisory_xact_lock\(hashtextextended\(p_subscription_id::text, 0\)\)/)
+  assert.match(endIdempotencyMigration, /where c\.subscription_id = p_subscription_id[\s\S]*and c\.effective_to_month = p_effective_to_month[\s\S]*for update[\s\S]*if found then[\s\S]*return v_ended_id/)
+  assert.ok(
+    endIdempotencyMigration.indexOf('and c.effective_to_month = p_effective_to_month')
+      < endIdempotencyMigration.indexOf('and c.effective_to_month is null'),
+    'already-ended periods must be recognized before looking for an open period',
+  )
+  assert.match(endRoute, /return NextResponse\.json\(\{ ended: true, periodId: data, effectiveToMonth \}/)
+})
+
 test('migration limits table and RPC access to service_role and records changes transactionally', () => {
   assert.match(migration, /begin;[\s\S]*create table public\.admin_platform_subscription_costs/)
   assert.match(migration, /enable row level security/)
@@ -169,4 +181,8 @@ test('migration limits table and RPC access to service_role and records changes 
   assert.match(operationGuardMigration, /revoke all on function public\.record_admin_platform_subscription_cost_rate[\s\S]*from public, anon, authenticated/)
   assert.match(operationGuardMigration, /grant execute on function public\.record_admin_platform_subscription_cost_rate[\s\S]*to service_role/)
   assert.match(operationGuardMigration, /commit;\s*$/)
+  assert.match(endIdempotencyMigration, /create or replace function public\.end_admin_platform_subscription_cost/)
+  assert.match(endIdempotencyMigration, /revoke all on function public\.end_admin_platform_subscription_cost[\s\S]*from public, anon, authenticated/)
+  assert.match(endIdempotencyMigration, /grant execute on function public\.end_admin_platform_subscription_cost[\s\S]*to service_role/)
+  assert.match(endIdempotencyMigration, /commit;\s*$/)
 })
