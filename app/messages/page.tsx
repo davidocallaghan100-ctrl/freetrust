@@ -1018,6 +1018,8 @@ function MessagesPageInner() {
         .msg-root {
           height: calc(100vh - 58px);
           height: calc(100dvh - 58px);
+          width: 100%;
+          min-width: 0;
           background:
             radial-gradient(circle at 20% 10%, rgba(45,212,191,0.08), transparent 28%),
             radial-gradient(circle at 80% 0%, rgba(56,189,248,0.07), transparent 24%),
@@ -1028,14 +1030,14 @@ function MessagesPageInner() {
           overflow: hidden;
         }
         .msg-sidebar { width: 320px; flex-shrink: 0; border-right: 1px solid rgba(56,189,248,0.1); display: flex; flex-direction: column; background: rgba(10,20,35,0.94); }
-        .msg-thread { flex: 1; display: flex; flex-direction: column; min-height: 0; background: linear-gradient(180deg, rgba(7,17,31,0.98), rgba(5,15,28,0.98)); }
+        .msg-thread { flex: 1 1 0%; min-width: 0; display: flex; flex-direction: column; min-height: 0; background: linear-gradient(180deg, rgba(7,17,31,0.98), rgba(5,15,28,0.98)); }
         .msg-conv-item { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.9rem 1rem; cursor: pointer; border-bottom: 1px solid rgba(56,189,248,0.05); transition: background 0.12s; }
         .msg-conv-item:hover { background: rgba(56,189,248,0.04); }
         .msg-conv-item.active { background: rgba(56,189,248,0.08); border-left: 2px solid #38bdf8; }
-        .msg-bubble-wrap { display: flex; margin-bottom: 0.4rem; }
+        .msg-bubble-wrap { display: flex; min-width: 0; max-width: 100%; margin-bottom: 0.4rem; }
         .msg-bubble-wrap.sent { justify-content: flex-end; }
         .msg-bubble-wrap.recv { justify-content: flex-start; }
-        .msg-bubble { max-width: 72%; padding: 0.7rem 0.9rem 0.45rem; border-radius: 20px; font-size: 0.92rem; line-height: 1.5; word-break: break-word; box-shadow: 0 10px 28px rgba(0,0,0,0.18); }
+        .msg-bubble { min-width: 0; max-width: 72%; padding: 0.7rem 0.9rem 0.45rem; border-radius: 20px; font-size: 0.92rem; line-height: 1.5; word-break: break-word; overflow-wrap: anywhere; box-shadow: 0 10px 28px rgba(0,0,0,0.18); }
         .msg-bubble.sent { background: linear-gradient(135deg,#22d3ee,#0ea5e9); color: #effcff; border-bottom-right-radius: 6px; }
         .msg-bubble.recv { background: rgba(30,41,59,0.96); color: #e2e8f0; border-bottom-left-radius: 6px; border: 1px solid rgba(148,163,184,0.1); }
         .msg-bubble.gif-only { padding: 0; background: transparent; border: none; box-shadow: none; max-width: min(72%, 280px); }
@@ -1067,8 +1069,11 @@ function MessagesPageInner() {
         .msg-reply-preview-main { flex: 1; min-width: 0; }
         .msg-reply-cancel { border: none; background: transparent; color: #94a3b8; font-size: 1.2rem; cursor: pointer; }
         .msg-safety-chip { align-self: center; margin: 0.85rem 1rem 0; padding: 0.45rem 0.7rem; border: 1px solid rgba(45,212,191,0.22); border-radius: 999px; background: rgba(20,184,166,0.08); color: #8ff7e5; font-size: 0.76rem; font-weight: 650; }
-        .msg-thread-scroll { flex: 1; overflow-y: auto; padding: 1rem 1.25rem 1.25rem; background-image: radial-gradient(rgba(45,212,191,0.08) 1px, transparent 1px); background-size: 34px 34px; }
+        .msg-thread-scroll { flex: 1 1 0%; min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 1rem 1.25rem 1.25rem; background-image: radial-gradient(rgba(45,212,191,0.08) 1px, transparent 1px); background-size: 34px 34px; }
         .msg-input-area {
+          box-sizing: border-box;
+          width: 100%;
+          min-width: 0;
           padding: 0.8rem 1rem;
           border-top: 1px solid rgba(56,189,248,0.1);
           display: flex;
@@ -1078,6 +1083,9 @@ function MessagesPageInner() {
           flex-shrink: 0;
         }
         .msg-input-stack {
+          box-sizing: border-box;
+          width: 100%;
+          min-width: 0;
           border-top: 1px solid rgba(56,189,248,0.1);
           background: rgba(10,20,35,0.96);
           flex-shrink: 0;
@@ -1109,9 +1117,9 @@ function MessagesPageInner() {
           height: 22px;
           cursor: pointer;
         }
-        .msg-textarea { flex: 1; box-sizing: border-box; min-height: 46px; background: rgba(30,41,59,0.95); border: 1px solid rgba(148,163,184,0.18); border-radius: 24px; color: #f1f5f9; font-family: inherit; font-size: 16px; line-height: 1.4; padding: 0.65rem 1rem; resize: none; outline: none; max-height: ${MESSAGE_COMPOSER_MAX_HEIGHT}px; overflow-y: hidden; }
+        .msg-textarea { flex: 1 1 0%; min-width: 0; box-sizing: border-box; min-height: 46px; background: rgba(30,41,59,0.95); border: 1px solid rgba(148,163,184,0.18); border-radius: 24px; color: #f1f5f9; font-family: inherit; font-size: 16px; line-height: 1.4; padding: 0.65rem 1rem; resize: none; outline: none; max-height: ${MESSAGE_COMPOSER_MAX_HEIGHT}px; overflow-y: hidden; }
         .msg-textarea:focus { border-color: rgba(56,189,248,0.35); }
-        .msg-send-btn { background: linear-gradient(135deg,#2dd4bf,#38bdf8); border: none; border-radius: 999px; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: opacity 0.15s, transform 0.15s; box-shadow: 0 10px 24px rgba(34,211,238,0.18); }
+        .msg-send-btn { background: linear-gradient(135deg,#2dd4bf,#38bdf8); border: none; border-radius: 999px; width: 46px; min-width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex: 0 0 46px; transition: opacity 0.15s, transform 0.15s; box-shadow: 0 10px 24px rgba(34,211,238,0.18); }
         .msg-send-btn:hover { opacity: 0.88; }
         .msg-send-btn:active { transform: scale(0.97); }
         .msg-send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -1532,7 +1540,7 @@ function MessagesPageInner() {
                 rows={1}
                 aria-label="Message input. Press Enter for a new line; Control or Command plus Enter to send."
               />
-              <button type="button" className="msg-send-btn" onClick={sendMessage} disabled={(!input.trim() && attachedFiles.length === 0 && !selectedGif) || sending} title="Send">
+              <button type="button" className="msg-send-btn" onClick={sendMessage} disabled={(!input.trim() && attachedFiles.length === 0 && !selectedGif) || sending} title="Send" aria-label="Send message">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
                 </svg>

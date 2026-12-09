@@ -466,6 +466,7 @@ export default function MessageDrawer({
           top: 0; right: 0; bottom: 0;
           width: 100%;
           max-width: 440px;
+          min-width: 0;
           background: var(--ft-bg);
           color: var(--ft-text);
           box-shadow: -8px 0 32px rgba(0, 0, 0, 0.4);
@@ -490,11 +491,17 @@ export default function MessageDrawer({
         }
         .drawer-body {
           flex: 1;
+          min-width: 0;
+          min-height: 0;
+          overflow-x: hidden;
           overflow-y: auto;
           padding: 1rem;
           -webkit-overflow-scrolling: touch;
         }
          .drawer-input-row {
+          box-sizing: border-box;
+          width: 100%;
+          min-width: 0;
           flex-shrink: 0;
           display: flex;
           gap: 0.5rem;
@@ -507,6 +514,9 @@ export default function MessageDrawer({
           z-index: 10001;
         }
         .drawer-input-stack {
+          box-sizing: border-box;
+          width: 100%;
+          min-width: 0;
           flex-shrink: 0;
           border-top: 1px solid rgba(56,189,248,0.1);
           background: #111827;
@@ -552,7 +562,8 @@ export default function MessageDrawer({
           font-size: 1.35rem;
         }
         .drawer-textarea {
-          flex: 1;
+          flex: 1 1 0%;
+          min-width: 0;
           background: var(--ft-surface);
           border: 1px solid rgba(56,189,248,0.3);
           border-radius: 10px;
@@ -575,20 +586,23 @@ export default function MessageDrawer({
         }
         .drawer-send {
           width: 44px; height: 44px;
+          min-width: 44px;
           border: none; border-radius: 10px;
           background: #34d399; color: var(--ft-bg);
           display: inline-flex; align-items: center; justify-content: center;
           cursor: pointer;
-          flex-shrink: 0;
+          flex: 0 0 44px;
         }
         .drawer-send:disabled { opacity: 0.4; cursor: not-allowed; }
         .drawer-bubble {
+          min-width: 0;
           max-width: 80%;
           padding: 0.55rem 0.85rem;
           border-radius: 14px;
           font-size: 0.88rem;
           line-height: 1.5;
           word-break: break-word;
+          overflow-wrap: anywhere;
         }
         .drawer-bubble.sent { background: #34d399; color: var(--ft-bg); border-bottom-right-radius: 4px; }
         .drawer-bubble.recv { background: var(--ft-surface); color: #e2e8f0; border-bottom-left-radius: 4px; border: 1px solid rgba(56,189,248,0.1); }
