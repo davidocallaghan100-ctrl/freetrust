@@ -8,13 +8,18 @@
  * 2. For profiles with only country → use country centroid with jitter
  * 3. For profiles with nothing → infer from email domain TLD or skip
  *
+ * Requires SUPABASE_SERVICE_ROLE_KEY in the environment.
  * Run with: npx tsx scripts/backfill-member-locations.ts
  */
 
 import { createClient } from '@supabase/supabase-js'
 
 const SUPABASE_URL = 'https://tioqakxnqjxyuzgnwhrb.supabase.co'
-const SUPABASE_SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRpb3Fha3hucWp4eXV6Z253aHJiIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3NTUwNzc5OCwiZXhwIjoyMDkxMDgzNzk4fQ.gn5-rMINbSUKJEiNa733DIG8QK68jb7lUg0OPIz8efg'
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+if (!SUPABASE_SERVICE_KEY) {
+  throw new Error('Set SUPABASE_SERVICE_ROLE_KEY before running this backfill.')
+}
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY)
 
