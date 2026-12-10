@@ -1,7 +1,6 @@
 export const dynamic = 'force-dynamic'
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { TRUST_REWARDS, DELIVERY_TRUST_REWARDS } from '@/lib/trust/rewards'
 
 // Qualifying actions and their Trust rewards.
@@ -41,103 +40,14 @@ const TRUST_ACTIONS: Record<string, { amount: number; label: string; repeatable?
   tracking_used:     { amount: DELIVERY_TRUST_REWARDS.TRACKING_USED,     label: '📍 Used live delivery tracking', repeatable: true },
 }
 
-// POST /api/trust/action — award trust for a qualifying action
-//
-// Previously did a non-atomic idempotency-check → insert-ledger →
-// read-balance → update-balance pattern that silently failed on the
-// final UPDATE because trust_balances has no UPDATE RLS policy.
-// See /api/trust/spend/route.ts for the full bug history and the
-// companion fix in 20260414000006_wallet_rls.sql.
-//
-// Fixed to use the issue_trust() SECURITY DEFINER RPC with the
-// admin client — same pattern as wallet/transfer, auth/callback,
-// signup-bonus, etc.
-export async function POST(req: NextRequest) {
-  try {
-    const supabase = await createClient()
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const body = await req.json().catch(() => null) as { action?: string; ref?: string } | null
-    const action = body?.action
-    const ref = body?.ref
-
-    if (!action) {
-      return NextResponse.json({ error: 'action is required' }, { status: 400 })
-    }
-
-    const actionDef = TRUST_ACTIONS[action]
-    if (!actionDef) {
-      return NextResponse.json({ error: `Unknown action: ${action}` }, { status: 400 })
-    }
-
-    const { amount, label, repeatable } = actionDef
-
-    // Idempotency check for non-repeatable actions — look up any
-    // existing ledger entry with the same type. Uses the user-session
-    // client so RLS scopes the query to this user's own rows.
-    if (!repeatable) {
-      const { data: existing } = await supabase
-        .from('trust_ledger')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('type', action)
-        .maybeSingle()
-      if (existing) {
-        return NextResponse.json({ awarded: false, reason: 'already_awarded', action })
-      }
-    }
-
-    // Atomic award via the SECURITY DEFINER RPC — bypasses the
-    // trust_balances UPDATE policy problem entirely.
-    const admin = createAdminClient()
-    const { error: rpcError } = await admin.rpc('issue_trust', {
-      p_user_id: user.id,
-      p_amount:  amount,
-      p_type:    action,
-      p_ref:     ref ?? null,
-      p_desc:    label,
-    })
-
-    if (rpcError) {
-      console.error('[POST /api/trust/action] issue_trust RPC failed:', {
-        message: rpcError.message,
-        code:    rpcError.code,
-        details: rpcError.details,
-        hint:    rpcError.hint,
-        action,
-      })
-      return NextResponse.json(
-        { error: rpcError.message || 'Could not award trust' },
-        { status: 500 },
-      )
-    }
-
-    // Read the new balance to echo back to the client so the UI can
-    // update without a separate /api/wallet round-trip. This is a
-    // SELECT which is allowed by the public-read RLS policy on
-    // trust_balances (added by 20260411_trust_balances_public_read.sql).
-    const { data: newBal } = await admin
-      .from('trust_balances')
-      .select('balance, lifetime')
-      .eq('user_id', user.id)
-      .maybeSingle()
-
-    return NextResponse.json({
-      awarded: true,
-      amount,
-      action,
-      label,
-      newBalance:  newBal?.balance  ?? amount,
-      newLifetime: newBal?.lifetime ?? amount,
-    })
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    console.error('[POST /api/trust/action] unexpected error:', msg, err)
-    return NextResponse.json({ error: `Unexpected error: ${msg}` }, { status: 500 })
-  }
+// Awards are issued only by server-verified event handlers. This legacy
+// client-facing endpoint accepts arbitrary action identifiers and references,
+// so keep it closed until a specific action has a dedicated verifier.
+export async function POST() {
+  return NextResponse.json(
+    { error: 'Trust awards are issued only for server-verified actions.' },
+    { status: 403 },
+  )
 }
 
 // GET /api/trust/action — list available actions and which ones this user has completed

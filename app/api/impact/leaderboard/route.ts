@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { isExcludedPublicProfileId } from '@/lib/profile/completion'
 
 export async function GET() {
   try {
@@ -22,7 +23,10 @@ export async function GET() {
       totals[d.user_id] = (totals[d.user_id] ?? 0) + Number(d.amount)
     }
 
-    const userIds = Object.keys(totals)
+    const userIds = Object.keys(totals).filter((userId) => !isExcludedPublicProfileId(userId))
+    if (userIds.length === 0) {
+      return NextResponse.json({ leaderboard: [] })
+    }
     const { data: profiles } = await supabase
       .from('profiles')
       .select('id, full_name, avatar_url, created_at')

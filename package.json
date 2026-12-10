@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "NODE_OPTIONS='--max-old-space-size=4096' next build --webpack",
+    "build": "if [ \"${STAGE_A_NULL_CUTOFF_SMOKE:-0}\" = \"1\" ]; then npm run test:trust-awards-runtime; fi && NODE_OPTIONS='--max-old-space-size=4096' next build --webpack",
     "start": "next start",
     "lint": "eslint .",
     "check": "NODE_OPTIONS='--max-old-space-size=4096' tsc --noEmit",
@@ -18,6 +18,9 @@
     "test:admin-csv": "node --experimental-strip-types --test scripts/admin-csv.test.mjs",
     "test:admin-dashboard-visuals": "node --experimental-strip-types --test scripts/admin-dashboard-visuals.test.mjs",
     "test:admin-website-analytics": "node --experimental-strip-types --test scripts/admin-website-analytics.test.mjs",
+    "test:trust-awards": "node --experimental-strip-types --test scripts/trust-award-stage-a.test.mjs",
+    "test:trust-awards-runtime": "node scripts/trust-award-stage-a-runtime-smoke.mjs",
+    "test:public-profile-exclusions": "node --experimental-strip-types --test scripts/public-profile-exclusions.test.mjs",
     "test:search": "node --experimental-strip-types --test scripts/search-core.test.mjs scripts/search-ranking.test.mjs scripts/search-route-contract.test.mjs scripts/search-external-catalog.test.mjs",
     "test:held-payout": "node --experimental-strip-types --test scripts/held-payout-policy.test.mjs scripts/held-payout-migrations.test.mjs scripts/stripe-account-updated.test.mjs scripts/held-payout-runtime.test.mjs scripts/held-payout-connect-webhook-runtime.test.mjs scripts/held-payout-stripe-webhook-runtime.test.mjs",
     "test:developer-api": "node --experimental-strip-types --test lib/developer-api/developer-api-core.test.mjs",

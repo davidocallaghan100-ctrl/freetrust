@@ -19,7 +19,7 @@ PERSONALITY:
 PLATFORM KNOWLEDGE:
 
 Trust Economy:
-- Trust (₮) is earned by: completing orders ₮5-20, getting 5-star reviews ₮10, completing profile ₮10, posting articles ₮5, joining communities ₮2, inviting friends ₮15, first listing ₮25
+- Trust (₮) is earned by: completing orders ₮5-20, getting 5-star reviews ₮10, completing profile ₮50, posting articles ₮5, joining communities ₮2, inviting friends ₮15, first listing ₮25
 - Trust can be spent on: boosting listings, premium features, donating to impact projects
 - Trust milestones: ₮100 = Trusted Member, ₮500 = Active Pro, ₮1000 = FreeTrust Elite
 - Trust score affects search ranking and buyer confidence
@@ -56,7 +56,7 @@ Platform fees:
 
 Account & Profile:
 - Verify with email, then optionally with ID for higher Trust
-- Complete profile earns ₮10 Trust bonus
+- Complete profile earns ₮50 Trust bonus
 - Connect social accounts to boost Trust score
 
 Support:
@@ -209,7 +209,7 @@ function getFallbackReply(message: string, page: string, user: { name?: string; 
   const greet = name ? `${name}, ` : ''
 
   if (msg.includes('trust') && (msg.includes('earn') || msg.includes('how') || msg.includes('more'))) {
-    return `Great question, ${greet}here are the fastest ways to earn Trust:\n\n1. **Complete your profile** → ₮10\n2. **Create your first listing** → ₮25\n3. **Complete an order** → ₮5–20\n4. **Get a 5-star review** → ₮10\n5. **Invite a friend** → ₮15 each\n\nWhich would you like to start with?`
+    return `Great question, ${greet}here are the fastest ways to earn Trust:\n\n1. **Complete your profile** → ₮50\n2. **Create your first listing** → ₮25\n3. **Complete an order** → ₮5–20\n4. **Get a 5-star review** → ₮10\n5. **Invite a friend** → ₮15 each\n\nWhich would you like to start with?`
   }
   if (msg.includes('escrow') || msg.includes('payment') || msg.includes('pay')) {
     return `FreeTrust uses **escrow protection** on all orders 🛡️\n\nHere's how it works:\n1. You pay → money is held securely by FreeTrust\n2. Seller delivers → you confirm receipt\n3. Payment released to seller\n\nIf anything goes wrong, raise a dispute and we step in. Your money is always protected.`
@@ -227,7 +227,7 @@ function getFallbackReply(message: string, page: string, user: { name?: string; 
     return `FreeTrust fees are straightforward:\n\n- **Products:** 5% platform fee\n- **Services:** 8% platform fee\n- **Creating listings:** Free ✅\n- **Joining communities:** Free (unless paid tier)\n- **AI writing tools:** 1 credit per use\n\nAll payments go through Stripe — Apple Pay and Google Pay supported 🍎`
   }
   if (page?.startsWith('/wallet')) {
-    return `${greet}your Trust wallet shows everything in one place — your balance, transaction history, and pending payouts.\n\nTo earn more Trust quickly: complete your profile, create a listing, or complete your first order. Each earns you ₮10–25!\n\nWhat would you like to know more about?`
+    return `${greet}your Trust wallet shows everything in one place — your balance, transaction history, and pending payouts.\n\nTo earn more Trust quickly: complete your profile, create a listing, or complete your first order. Each earns you ₮25–50!\n\nWhat would you like to know more about?`
   }
   return `Hi ${greet}I'm your Trust Assistant! I can help with:\n\n- **How Trust works** and how to earn more\n- **Payments & escrow** explained simply\n- **Creating listings** and growing your presence\n- **Disputes** and getting issues resolved\n- **Platform navigation** — anything you can't find\n\nWhat can I help you with today?`
 }

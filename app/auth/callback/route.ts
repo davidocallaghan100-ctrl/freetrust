@@ -129,71 +129,76 @@ export async function GET(request: NextRequest) {
           // Determine "new user" by whether a signup bonus has already been issued.
           // Time-based checks (e.g. 60s) fail for email signups — users typically
           // take 1–5+ minutes to confirm their email, blowing past any short window.
-          const { data: existingBalance } = await admin
+          const { data: existingBalance, error: existingBalanceError } = await admin
             .from('trust_balances')
             .select('user_id')
             .eq('user_id', user.id)
             .maybeSingle()
-          const isNewUser = !existingBalance
+          const { data: signupEligible, error: signupEligibilityError } = await admin.rpc(
+            'signup_bonus_is_eligible',
+            { p_user_id: user.id },
+          )
+          if (signupEligibilityError) {
+            console.error('[auth/callback] Could not verify signup eligibility; no automatic award:', {
+              code: signupEligibilityError.code,
+              message: signupEligibilityError.message,
+            })
+          }
+          const isNewUser = !existingBalance && !existingBalanceError
+          const mayIssueSignupBonus = !signupEligibilityError && signupEligible === true
+          if (!signupEligibilityError && signupEligible !== true) {
+            console.info('[auth/callback] Account predates the signup-bonus rollout; no signup award:', user.id)
+          }
 
           if (isNewUser) {
-            // Award the founding member signup bonus (idempotent — only
-            // reached when no trust_balances row exists yet, confirmed by
-            // the isNewUser check above). Amount is read from
-            // TRUST_REWARDS.SIGNUP_BONUS; this file previously hardcoded
-            // `25` in three places, which is why new users received ₮25
-            // even though the catalogue said ₮200.
-            //
-            // NEVER silently swallow errors here — the original bug burned
-            // production signups for months because the catch block was
-            // empty. Every failure path now logs the full Supabase error
-            // object so the next investigation can see exactly what broke.
-            const signupAmount = TRUST_REWARDS.SIGNUP_BONUS
-            const signupDescription = `Welcome to FreeTrust! Founding Member bonus (₮${signupAmount}).`
-            try {
-              const { error: rpcError } = await admin.rpc('issue_trust', {
-                p_user_id: user.id,
-                p_amount:  signupAmount,
-                p_type:    TRUST_LEDGER_TYPES.SIGNUP_BONUS,
-                p_ref:     null,
-                p_desc:    signupDescription,
-              })
-              if (rpcError) {
-                console.error('[auth/callback] issue_trust RPC failed, falling back to direct insert:', {
-                  code:    rpcError.code,
-                  message: rpcError.message,
-                  details: rpcError.details,
-                  hint:    rpcError.hint,
-                })
+            // Keep onboarding side effects independent of Trust eligibility:
+            // older accounts can still finish referral/badge/welcome handling,
+            // but the database cutoff must approve any automatic ₮200 grant.
+            if (mayIssueSignupBonus) {
+              // The stable claim key is authoritative when this callback races
+              // /api/auth/signup-bonus. Amount comes from the shared schedule.
+              const signupAmount = TRUST_REWARDS.SIGNUP_BONUS
+              const signupDescription = `Welcome to FreeTrust! Founding Member bonus (₮${signupAmount}).`
+              const { data: priorSignupGrants, error: priorSignupGrantsError } = await admin
+                .from('trust_ledger')
+                .select('id')
+                .eq('user_id', user.id)
+                .in('type', [TRUST_LEDGER_TYPES.SIGNUP_BONUS, 'signup_bonus_topup'])
+                .limit(1)
 
-                // Fallback: admin-client direct insert. Balance is the
-                // source of truth the UI reads, so we insert it first
-                // and flag a ledger failure as non-fatal.
-                const { error: balanceErr } = await admin
-                  .from('trust_balances')
-                  .insert({ user_id: user.id, balance: signupAmount, lifetime: signupAmount })
-                if (balanceErr) {
-                  console.error('[auth/callback] trust_balances insert failed:', {
-                    code:    balanceErr.code,
-                    message: balanceErr.message,
-                    details: balanceErr.details,
-                    hint:    balanceErr.hint,
+              if (priorSignupGrantsError) {
+                console.error('[auth/callback] Could not verify historical signup grant; no automatic award:', {
+                  ledgerReadFailed: true,
+                })
+              } else if (priorSignupGrants?.length) {
+                console.warn('[auth/callback] Historical signup grant exists without a balance row; reconciliation required:', user.id)
+              } else {
+                try {
+                  const { data: signupIssued, error: rpcError } = await admin.rpc('issue_trust_once', {
+                    p_claim_key: `signup-bonus:v1:${user.id}:${signupAmount}`,
+                    p_user_id:   user.id,
+                    p_amount:    signupAmount,
+                    p_type:      TRUST_LEDGER_TYPES.SIGNUP_BONUS,
+                    p_ref:       null,
+                    p_desc:      signupDescription,
                   })
-                } else {
-                  const { error: ledgerErr } = await admin.from('trust_ledger').insert({
-                    user_id:     user.id,
-                    amount:      signupAmount,
-                    type:        TRUST_LEDGER_TYPES.SIGNUP_BONUS,
-                    description: signupDescription,
-                  })
-                  if (ledgerErr) {
-                    console.error('[auth/callback] trust_ledger insert failed (non-fatal):', ledgerErr.message)
+                  if (rpcError) {
+                    // Do not fall back to split direct writes: the signup-bonus
+                    // endpoint can retry this same stable claim after sign-in.
+                    console.error('[auth/callback] issue_trust_once RPC failed; signup bonus can be retried:', {
+                      code:    rpcError.code,
+                      message: rpcError.message,
+                      details: rpcError.details,
+                      hint:    rpcError.hint,
+                    })
+                  } else if (signupIssued !== true && signupIssued !== false) {
+                    console.error('[auth/callback] issue_trust_once returned unexpected result:', signupIssued)
                   }
+                } catch (err) {
+                  const message = err instanceof Error ? err.message : String(err)
+                  console.error('[auth/callback] Trust bonus unexpected error — continuing:', message)
                 }
               }
-            } catch (err) {
-              const message = err instanceof Error ? err.message : String(err)
-              console.error('[auth/callback] Trust bonus unexpected error — continuing:', message)
             }
 
             // Award founding member badge

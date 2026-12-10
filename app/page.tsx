@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import HomeClient from '@/components/marketing/HomeClient'
 import { FAQS } from '@/lib/faq'
 import { createClient } from '@/lib/supabase/server'
+import { EXCLUDED_PUBLIC_PROFILE_ID } from '@/lib/profile/completion'
 
 // Always fetch fresh counts on every request so the hero shows the real
 // community size. The root layout does not set per-route revalidate so
@@ -64,7 +65,7 @@ async function getLandingCounts() {
       externalProductsRes,
       communitiesRes,
     ] = await Promise.all([
-      supabase.from('profiles').select('id', { count: 'exact', head: true }).is('deleted_at', null),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }).is('deleted_at', null).neq('id', EXCLUDED_PUBLIC_PROFILE_ID),
       supabase.from('listings').select('id', { count: 'exact', head: true }).eq('product_type', 'service').eq('status', 'active'),
       supabase.from('listings').select('id', { count: 'exact', head: true }).neq('product_type', 'service').eq('status', 'active'),
       supabase.from('external_service_listings').select('id', { count: 'exact', head: true }),

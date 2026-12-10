@@ -326,12 +326,12 @@ function timeAgo(ts: string) {
 function calcCompleteness(profile: Profile | null, email: string | null): { pct: number; missing: string[] } {
   if (!profile) return { pct: 0, missing: ['Full name', 'Bio', 'Avatar', 'Location', 'Website'] }
   const checks = [
-    { label: 'Full name', done: !!profile.full_name },
-    { label: 'Bio', done: !!profile.bio },
-    { label: 'Profile photo', done: !!profile.avatar_url },
-    { label: 'Cover photo', done: !!profile.cover_url },
-    { label: 'Location', done: !!profile.location },
-    { label: 'Website', done: !!profile.website },
+    { label: 'Full name', done: !!profile.full_name?.trim() },
+    { label: 'Bio', done: !!profile.bio?.trim() },
+    { label: 'Profile photo', done: !!profile.avatar_url?.trim() },
+    { label: 'Cover photo', done: !!profile.cover_url?.trim() },
+    { label: 'Location', done: !!profile.location?.trim() },
+    { label: 'Website', done: !!profile.website?.trim() },
   ]
   const done = checks.filter(c => c.done).length
   const missing = checks.filter(c => !c.done).map(c => c.label)
@@ -1246,7 +1246,7 @@ export default function ProfilePage() {
     if ((activeTab === 'followers' || activeTab === 'following')) void loadConnections(displayedProfileId)
   }, [activeTab, displayedProfileId, services.length, products.length, grassroots.length, activity.length, loadServices, loadProducts, loadGrassroots, loadProfilePosts, loadProfilePhotoGrid, loadActivity, loadConnections])
 
-  // Award ₮10 bonus when profile hits 100%
+  // Award the central ₮50 profile bonus when all six fields are complete.
   useEffect(() => {
     const { pct } = calcCompleteness(profile, user?.email ?? null)
     if (pct === 100 && !bonusAwarded && user) {
@@ -1255,12 +1255,12 @@ export default function ProfilePage() {
         try {
           const r = await fetch('/api/trust/award', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ amount: 10, reason: 'Profile 100% complete' }),
           })
-          if (r.ok) {
-            showToast('🎉 +₮10 Trust awarded for completing your profile!')
-            setTrustBalance(prev => prev + 10)
+          const result = await r.json().catch(() => null) as { awarded?: boolean; amount?: number } | null
+          const amount = Number(result?.amount)
+          if (r.ok && result?.awarded === true && Number.isSafeInteger(amount) && amount > 0) {
+            showToast(`🎉 +₮${amount} Trust awarded for completing your profile!`)
+            setTrustBalance(prev => prev + amount)
           }
         } catch { /* silent */ }
       })()
@@ -2421,7 +2421,7 @@ export default function ProfilePage() {
                   <div style={{ width: `${completeness}%`, height: '100%', background: 'linear-gradient(90deg, var(--ft-accent), #818cf8)', borderRadius: 3, transition: 'width 0.5s ease' }} />
                 </div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--ft-text-tertiary)' }}>
-                  Complete your profile to earn <strong style={{ color: 'var(--ft-accent)' }}>₮10 bonus</strong>. Missing:&nbsp;
+                  Complete your profile to earn <strong style={{ color: 'var(--ft-accent)' }}>₮50 bonus</strong>. Missing:&nbsp;
                   {missing.map((m, i) => (
                     <span key={m}>
                       <span style={{ color: 'var(--ft-text-secondary)' }}>{m}</span>
@@ -2437,7 +2437,7 @@ export default function ProfilePage() {
                   <span style={{ fontSize: '1.5rem' }}>✅</span>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--ft-text)' }}>Profile 100% complete!</div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--ft-text-tertiary)' }}>You earned ₮10 Trust for completing your profile.</div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--ft-text-tertiary)' }}>You earned ₮50 Trust for completing your profile.</div>
                   </div>
                 </div>
               </div>

@@ -12,7 +12,7 @@ interface Message {
 const KB: { patterns: RegExp[]; answer: string; links?: { label: string; href: string }[] }[] = [
   {
     patterns: [/trust score|trust point|trust token|₮|earn trust|how.*trust work/i],
-    answer: `**Trust Score (₮)** is FreeTrust's reputation currency — you earn it by doing good things on the platform:\n\n• ✅ Complete your profile → ₮10\n• 🛒 Make or receive a sale → ₮25\n• ⭐ Get a 5-star review → ₮20\n• 📝 Post content → ₮5 per post\n• 💼 Apply for a job → ₮5\n• 👥 Get 10 followers → ₮20\n• 🎉 Join a community → ₮5\n\nHigher Trust = lower fees, better visibility, and access to exclusive features. Founding members start with a bonus.`,
+    answer: `**Trust Score (₮)** is FreeTrust's reputation currency — you earn it by doing good things on the platform:\n\n• ✅ Complete your profile → ₮50\n• 🛒 Make or receive a sale → ₮25\n• ⭐ Get a 5-star review → ₮20\n• 📝 Post content → ₮5 per post\n• 💼 Apply for a job → ₮5\n• 👥 Get 10 followers → ₮20\n• 🎉 Join a community → ₮5\n\nHigher Trust = lower fees, better visibility, and access to exclusive features. Founding members start with a bonus.`,
     links: [{ label: 'View your Trust Score', href: '/analytics' }],
   },
   {
@@ -32,7 +32,7 @@ const KB: { patterns: RegExp[]; answer: string; links?: { label: string; href: s
   },
   {
     patterns: [/how.*join|sign up|register|create.*account|get started|founding member/i],
-    answer: `**Welcome! Here's how to get started on FreeTrust:**\n\n1. 👤 Create your account (free)\n2. ✅ Complete your profile to earn ₮10 straight away\n3. 🌟 You're a **Founding Member** — this gives you early access perks and a head start on Trust\n4. 🛍 Browse the marketplace, services, jobs or events\n5. 💼 List your own service or product to start earning\n\nAs a founding member, your Trust Score will give you advantages that later members won't have.`,
+    answer: `**Welcome! Here's how to get started on FreeTrust:**\n\n1. 👤 Create your account (free)\n2. ✅ Complete your profile to earn ₮50 straight away\n3. 🌟 You're a **Founding Member** — this gives you early access perks and a head start on Trust\n4. 🛍 Browse the marketplace, services, jobs or events\n5. 💼 List your own service or product to start earning\n\nAs a founding member, your Trust Score will give you advantages that later members won't have.`,
     links: [{ label: 'Create Account', href: '/register' }, { label: 'Complete Profile', href: '/profile' }],
   },
   {
@@ -67,7 +67,7 @@ const KB: { patterns: RegExp[]; answer: string; links?: { label: string; href: s
   },
   {
     patterns: [/profile|bio|avatar|complete.*profile/i],
-    answer: `**Your FreeTrust profile** is your trust identity on the platform.\n\n• Add a photo, bio, location and website\n• Completing it earns you ₮10 immediately\n• Your Trust Score is displayed prominently\n• Clients, buyers and employers check it before engaging\n• You can showcase your services, products and reviews\n\nA complete profile gets 3× more enquiries.`,
+    answer: `**Your FreeTrust profile** is your trust identity on the platform.\n\n• Add your name, bio, profile photo, cover photo, location and website\n• Completing all six fields earns you ₮50\n• Your Trust Score is displayed prominently\n• Clients, buyers and employers check it before engaging\n• You can showcase your services, products and reviews\n\nA complete profile gets 3× more enquiries.`,
     links: [{ label: 'Edit Profile', href: '/profile' }],
   },
   {
