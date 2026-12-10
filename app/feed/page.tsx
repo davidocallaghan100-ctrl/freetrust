@@ -14,7 +14,7 @@ import { isFreeTrustAdminEmail } from '@/lib/admin/emails'
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 type FeedScope = 'discover' | 'following'
-type Filter = 'all' | 'photos' | 'videos' | 'articles' | 'services' | 'jobs' | 'events' | 'trending'
+type Filter = 'all' | 'photos' | 'videos' | 'articles' | 'services' | 'products' | 'jobs' | 'events' | 'trending'
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all',      label: 'All'      },
@@ -22,6 +22,7 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'videos',   label: 'Videos'   },
   { key: 'articles', label: 'Articles' },
   { key: 'services', label: 'Services' },
+  { key: 'products', label: 'Products' },
   { key: 'jobs',     label: 'Jobs'     },
   { key: 'events',   label: 'Events'   },
   { key: 'trending', label: 'Trending' },
@@ -47,6 +48,7 @@ const EMPTY_META: Record<Filter, { icon: string; title: string; sub: string }> =
   videos:   { icon: '🎬', title: 'No videos yet',        sub: 'Upload a video to be the first.' },
   articles: { icon: '📰', title: 'No articles yet',      sub: 'Publish an article to get featured here.' },
   services: { icon: '🛠',  title: 'No services yet',      sub: 'List a service to get discovered.' },
+  products: { icon: '📦', title: 'No products yet',      sub: 'List a product to get discovered.' },
   jobs:     { icon: '💼', title: 'No active jobs',       sub: 'Post a job to find collaborators.' },
   events:   { icon: '📅', title: 'No upcoming events',   sub: 'Create an event to bring people together.' },
   trending: { icon: '🔥', title: 'Nothing trending yet', sub: 'Posts from the last 24 hours will appear here once they get likes and comments.' },
@@ -114,7 +116,7 @@ function ComposerCard() {
 // Read initial filter from URL once on mount. Server-rendered first paint
 // always sees `all` to avoid hydration mismatches; the effect below restores
 // the URL filter on the client.
-const VALID_FILTERS: Filter[] = ['all', 'photos', 'videos', 'articles', 'services', 'jobs', 'events', 'trending']
+const VALID_FILTERS: Filter[] = ['all', 'photos', 'videos', 'articles', 'services', 'products', 'jobs', 'events', 'trending']
 
 type PaidAdRequestContext = {
   key: string
@@ -526,7 +528,7 @@ export default function FeedPage() {
         .feed-scroll-root { min-height: 100vh; min-height: 100dvh; }
         .feed-grid { display: grid; grid-template-columns: 1fr 272px; gap: 1.5rem; max-width: 1080px; margin: 0 auto; padding: 1.5rem; align-items: start; }
         .feed-main-col { min-width: 0; width: 100%; overflow: hidden; }
-        .feed-sidebar-col { position: sticky; top: 110px; display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+        .feed-sidebar-col { position: sticky; top: 110px; display: flex; flex-direction: column; gap: 1rem; }
         .feed-content-ad { margin: 0 0 0.85rem; }
         @media (max-width: 800px) {
           .feed-grid { grid-template-columns: 1fr !important; padding: 0 !important; gap: 0; max-width: none !important; }
@@ -721,7 +723,7 @@ export default function FeedPage() {
           <AdsRightRailPlacement refreshKey={paidAdRefreshKey} />
           <div style={{ background: 'rgba(56,189,248,0.05)', border: '1px solid rgba(56,189,248,0.15)', borderRadius: '12px', padding: '1.25rem' }}>
             <div style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--ft-text)' }}>✨ Discover</div>
-            <p style={{ fontSize: '0.82rem', color: 'var(--ft-text-tertiary)', lineHeight: 1.5, marginBottom: '0.75rem' }}>The Discover feed shows the latest real FreeTrust activity, including posts, hosted activities, member services, and published articles, in one continuous feed.</p>
+            <p style={{ fontSize: '0.82rem', color: 'var(--ft-text-tertiary)', lineHeight: 1.5, marginBottom: '0.75rem' }}>The Discover feed shows the latest real FreeTrust activity, including posts, hosted activities, member services and products, and published articles, in one continuous feed.</p>
             <button onClick={() => { setScope('discover'); setActiveFilter('all') }} style={{ display: 'block', width: '100%', padding: '0.5rem', borderRadius: 7, border: '1px solid rgba(56,189,248,0.2)', background: 'transparent', color: 'var(--ft-accent)', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Open All</button>
           </div>
         </aside>

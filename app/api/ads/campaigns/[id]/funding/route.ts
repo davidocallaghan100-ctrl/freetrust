@@ -15,7 +15,8 @@ import {
   persistAdFundingCheckoutSession,
 } from '@/lib/ads/stripe-funding'
 import { validateAdFundingCheckoutSession } from '@/lib/ads/funding-validation'
-import { assertAdFundingEnvironment, getAdFundingBaseUrl, getConfiguredStripeLivemode } from '@/lib/ads/stripe-mode'
+import { assertAdFundingEnvironment, getConfiguredStripeLivemode } from '@/lib/ads/stripe-mode'
+import { getFreeTrustBaseUrl } from '@/lib/monetization/stripe'
 
 const FUNDING_FIELDS = 'id, campaign_id, amount_cents, livemode, status, stripe_checkout_session_id'
 const CHECKOUT_LIFETIME_SECONDS = 30 * 60
@@ -77,7 +78,7 @@ export async function POST(
   try {
     livemode = getConfiguredStripeLivemode(secretKey)
     assertAdFundingEnvironment(livemode)
-    baseUrl = getAdFundingBaseUrl()
+    baseUrl = getFreeTrustBaseUrl()
     stripe = new Stripe(secretKey, { apiVersion: '2024-04-10' })
   } catch {
     return privateJson({ error: 'Stripe funding is not configured safely' }, 503)

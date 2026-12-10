@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { verifyCjSellerIdentity } from '@/lib/fulfillment/cj-seller-identity'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy | FreeTrust',
-  description: 'Privacy Policy for FreeTrust, a registered business in Ireland.',
+  description: 'Privacy Policy for Airpal Technology Limited, company no. 772361, trading as FreeTrust.',
 }
 
 const sections = [
@@ -13,9 +14,9 @@ const sections = [
     content: (
       <>
         <p>
-          FreeTrust (&ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo;) is a trust-based platform for
+          Airpal Technology Limited (company number 772361), trading as FreeTrust (&ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo;), is the Irish company operating this trust-based platform for
           freelancers, gig workers, and community members to connect, sell services and products, attend
-          events, and manage their work. FreeTrust is a registered business in Ireland.
+          events, and manage their work.
         </p>
         <p className="mt-3">
           If you have any questions about this Privacy Policy, please contact us at{' '}
@@ -37,7 +38,7 @@ const sections = [
           {[
             ['Account & Profile Information', 'Your name, email address, profile photo, bio, location, and any other information you provide when creating or updating your FreeTrust profile.'],
             ['Gig & Listing Data', 'Details of services, products, or gigs you list on the platform, including descriptions, pricing, and availability.'],
-            ['Order & Transaction Data', 'Records of purchases, bookings, and transactions made on or through FreeTrust.'],
+            ['Order & Transaction Data', 'Records of purchases, bookings, and transactions made on or through FreeTrust, including the delivery name, address, contact details, and customs information needed to fulfil an order.'],
             ['Event Data', 'Events you create, attend, or express interest in on the platform.'],
             ['Calendar Data', 'If you connect your Google Calendar, we access your calendar to sync your FreeTrust gigs, events, and reminders. See Section 4 for full details.'],
             ['Usage Data', 'Information about how you use FreeTrust, including pages visited, features used, and interactions with other users.'],
@@ -61,6 +62,7 @@ const sections = [
         <ul className="mt-3 space-y-2 list-disc list-inside text-[var(--ft-text-secondary)]">
           <li>Provide, operate, and improve the FreeTrust platform</li>
           <li>Process transactions and fulfil orders</li>
+          <li>Share the minimum order and delivery details needed with suppliers and carriers to dispatch and deliver supplier-fulfilled products</li>
           <li>Display your profile and listings to other members</li>
           <li>Send you notifications about your account, orders, and events</li>
           <li>Sync your FreeTrust activities with your connected Google Calendar (if enabled)</li>
@@ -151,15 +153,23 @@ const sections = [
     title: '6. Cookies & Analytics',
     content: (
       <>
-        <p>We use cookies and similar technologies to:</p>
+        <p>FreeTrust uses essential cookies and optional analytics:</p>
         <ul className="mt-3 space-y-2 list-disc list-inside text-[var(--ft-text-secondary)]">
-          <li>Keep you logged in to your FreeTrust account (essential cookies)</li>
-          <li>Remember your preferences and settings</li>
-          <li>Understand how users interact with our platform (analytics)</li>
+          <li>Essential cookies keep you signed in, protect the platform, and remember required preferences.</li>
+          <li>Optional analytics measure profile, service, product, and post views and interactions so we can understand usage and provide insights.</li>
         </ul>
         <p className="mt-3">
-          Essential cookies are required for the platform to function and cannot be disabled. You may
-          control non-essential cookies through your browser settings.
+          Optional analytics are off unless you choose to allow them. Signed-in members&apos; choice is
+          saved to their account; signed-out visitors&apos; choice is saved in this browser. You can change
+          or withdraw your choice at any time from <strong className="text-white">Settings → Privacy</strong>
+          {' '}or the <strong className="text-white">Cookie preferences</strong> link in the site footer.
+          A withdrawal stops future optional analytics writes; it does not automatically delete records
+          collected before the change.
+        </p>
+        <p className="mt-3">
+          Profile visitor identity is a separate preference: the &ldquo;Keep my profile visits anonymous&rdquo;
+          setting controls whether your name is attached to eligible profile-visitor history. It does not
+          enable or disable optional analytics. Profile visitor identity history is retained for up to 90 days.
         </p>
       </>
     ),
@@ -174,6 +184,16 @@ const sections = [
           <li>
             <strong className="text-white">Service providers</strong> who help us operate the platform
             (e.g. hosting, payment processing, email delivery) — under strict data processing agreements.
+          </li>
+          <li>
+            <strong className="text-white">Fulfilment suppliers and carriers</strong> — when you buy a
+            product identified as supplier-fulfilled, FreeTrust may share your name, delivery address,
+            contact details, order reference, item and quantity, and any delivery or customs information
+            required for dispatch. This can include CJ Dropshipping and the carrier or logistics partners
+            used for that order. Payment-card details are handled by our payment processor and are not
+            sent to the fulfilment supplier. Depending on the fulfilment route, delivery details may be
+            processed outside Ireland or the EEA; where applicable, FreeTrust will use the transfer
+            safeguards required by data-protection law.
           </li>
           <li>
             <strong className="text-white">Other FreeTrust members</strong> — profile information and
@@ -255,8 +275,8 @@ const sections = [
       <>
         <p>If you have any questions, concerns, or requests regarding this Privacy Policy, please contact:</p>
         <div className="mt-3 p-4 rounded-xl bg-[var(--ft-surface)] border border-[var(--ft-surface)]">
-          <p className="text-white font-semibold">FreeTrust</p>
-          <p className="text-[var(--ft-text-secondary)]">Registered business in Ireland</p>
+          <p className="text-white font-semibold">Airpal Technology Limited trading as FreeTrust</p>
+          <p className="text-[var(--ft-text-secondary)]">Company number 772361</p>
           <p className="mt-2">
             <a href="mailto:hello@freetrust.co" className="text-[var(--ft-accent)] hover:underline">
               hello@freetrust.co
@@ -269,7 +289,9 @@ const sections = [
   },
 ]
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const verifiedSellerIdentity = await verifyCjSellerIdentity()
+
   return (
     <div className="ft-policy-page">
       <div className="ft-policy-wrap">
@@ -283,7 +305,7 @@ export default function PrivacyPage() {
             How FreeTrust collects, uses and protects personal data while you use the community economy platform.
           </p>
           <p className="ft-policy-meta">
-            Last updated: April 2026 &nbsp;·&nbsp; Registered business in Ireland
+            Last updated: November 2026 &nbsp;·&nbsp; Airpal Technology Limited trading as FreeTrust
           </p>
           <div className="ft-policy-actions">
             <Link href="/safety" className="ft-policy-btn">Trust &amp; Safety</Link>
@@ -293,7 +315,7 @@ export default function PrivacyPage() {
         </section>
 
         <p className="ft-policy-intro">
-          This Privacy Policy explains how FreeTrust, a registered business in Ireland, collects,
+          This Privacy Policy explains how Airpal Technology Limited (company number 772361), trading as FreeTrust, collects,
           uses, and protects your personal data when you use our platform at{' '}
           <a href="https://freetrust.co" className="ft-policy-link">
             freetrust.co
@@ -306,12 +328,19 @@ export default function PrivacyPage() {
             <article key={section.id} id={section.id} className="ft-policy-card">
               <h2>{section.title}</h2>
               <div className="ft-policy-content">{section.content}</div>
+              {section.id === 'contact' ? (
+                <p className="ft-policy-content mt-3">
+                  <strong className="text-white">Registered office:</strong>{' '}
+                  {verifiedSellerIdentity?.registeredAddress
+                    ?? 'The current registered office could not be verified against the official CRO record. Please contact hello@freetrust.co.'}
+                </p>
+              ) : null}
             </article>
           ))}
         </section>
 
         <footer className="ft-policy-footer">
-          <p>© 2026 FreeTrust · Registered business in Ireland</p>
+          <p>© 2026 FreeTrust · Airpal Technology Limited (company no. 772361)</p>
           <div className="ft-policy-footer-links">
             <Link href="/terms" className="ft-policy-link">Terms of Service</Link>
             <Link href="/safety" className="ft-policy-link">Trust &amp; Safety</Link>

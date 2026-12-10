@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
         .maybeSingle(),
       supabase
         .from('analytics_events')
-        .select('id,user_id,actor_id,event_type,entity_type,entity_id,metadata,created_at')
+        .select('id,user_id,event_type,entity_type,entity_id,metadata,created_at')
         .eq('user_id', user.id)
         .gte('created_at', since)
         .order('created_at', { ascending: false })

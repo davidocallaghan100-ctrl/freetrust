@@ -9,6 +9,8 @@ import InvestmentSection from "@/components/organisation/InvestmentSection";
 import Avatar from "@/components/Avatar";
 import PostCard, { type FeedPost } from "@/components/PostCard";
 import { createClient } from "@/lib/supabase/client";
+import ProfileVisitorsPanel from "@/components/profile/ProfileVisitorsPanel";
+import { trackProfileViewOnce } from "@/lib/analytics";
 import type { InvestmentIntent } from "@/types/organisation";
 import {
   UserGroupIcon,
@@ -31,7 +33,7 @@ import {
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
-type OrgTab = "overview" | "services" | "products" | "posts" | "members" | "followers" | "reviews" | "jobs" | "activity";
+type OrgTab = "overview" | "services" | "products" | "posts" | "members" | "followers" | "reviews" | "jobs" | "activity" | "analytics";
 
 interface Organisation {
   id: string;
@@ -337,6 +339,7 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
   const [reviewContent, setReviewContent] = useState("");
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [authResolved, setAuthResolved] = useState(false);
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
   const [deletingOrg, setDeletingOrg] = useState(false);
   // Role of the current user within this org, if any. Used to
@@ -350,7 +353,10 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
 
   useEffect(() => {
     const sb = createClient();
-    sb.auth.getUser().then(({ data }) => setCurrentUserId(data.user?.id || null));
+    sb.auth.getUser()
+      .then(({ data }) => setCurrentUserId(data.user?.id || null))
+      .catch(() => setCurrentUserId(null))
+      .finally(() => setAuthResolved(true));
     fetch("/api/profile")
       .then(r => r.ok ? r.json() : null)
       .then(data => setIsPlatformAdmin(data?.profile?.role === "admin"))
@@ -450,6 +456,11 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));
   }, [id]);
+
+  useEffect(() => {
+    if (!authResolved || !org) return;
+    trackProfileViewOnce("organisation", org.id);
+  }, [authResolved, org?.id]);
 
   useEffect(() => {
     if (!org) return;
@@ -628,6 +639,7 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
     { key: "members", label: "Members", count: org.members_count },
     { key: "followers", label: "Followers", count: followerCount || undefined },
     { key: "reviews", label: "Reviews", count: reviews.length || undefined },
+    ...(canManageOrg ? [{ key: "analytics" as const, label: "Analytics" }] : []),
   ];
 
   return (
@@ -1357,6 +1369,12 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {activeTab === "analytics" && canManageOrg && (
+          <div style={{ maxWidth: 900, margin: "0 auto" }}>
+            <ProfileVisitorsPanel ownerType="organisation" ownerId={org.id} variant="dark" />
           </div>
         )}
       </div>

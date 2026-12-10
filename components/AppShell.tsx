@@ -15,6 +15,7 @@ import { canReceivePush, getPushCapabilities } from '@/lib/push/capabilities'
 import { usePushSubscription } from '@/lib/push/usePushSubscription'
 import { createClient } from '@/lib/supabase/client'
 import { needsSignupProfileSetup } from '@/lib/profile/completion'
+import { ANALYTICS_CONSENT_OPEN_EVENT } from '@/lib/analytics-consent'
 
 const AUTH_PATHS = ['/login', '/register', '/auth/reset-password', '/auth/callback', '/auth/session', '/login', '/register', '/onboarding']
 
@@ -287,7 +288,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             color: 'var(--ft-text-faint)',
             marginTop: '2rem',
           }}>
-            {tCommon('copyright')}
+            <div>{tCommon('copyright')}</div>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event(ANALYTICS_CONSENT_OPEN_EVENT))}
+              style={{ marginTop: 6, padding: 4, border: 0, background: 'transparent', color: 'var(--ft-accent)', textDecoration: 'underline', font: 'inherit', cursor: 'pointer' }}
+            >
+              Cookie preferences
+            </button>
           </footer>
         </main>
       </div>

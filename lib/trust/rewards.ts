@@ -22,7 +22,7 @@
 export const TRUST_REWARDS = {
   // ── Signup + profile ─────────────────────────────────────────────
   SIGNUP_BONUS:      200,  // Welcome grant on first signup
-  COMPLETE_PROFILE:  50,   // Profile hits 100% completeness
+  COMPLETE_PROFILE:  50,   // Stage C-approved reward when the six-field profile hits 100%
   REFER_USER:        150,  // Successful referral (new user signs up via link)
 
   // ── Creation (marketplace) ───────────────────────────────────────

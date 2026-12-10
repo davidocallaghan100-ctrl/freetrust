@@ -4,10 +4,20 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireFreeTrustAdmin } from '@/lib/admin/access'
 import { FREETRUST_ADMIN_EMAILS } from '@/lib/admin/emails'
+import {
+  buildDailyCounts,
+  isCompleteOverviewSeries,
+  percentageChange,
+  resolveAdminOverviewPeriod,
+  type AdminOverviewPeriod,
+} from '@/lib/admin/analytics/overview'
 
 type Row = Record<string, unknown>
 type ChartPoint = { label: string; value: number }
 type NamedCount = { name: string; count: number }
+type ExactCount = { value: number | null; error: string | null }
+
+const OVERVIEW_CHART_ROW_LIMIT = 10000
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -81,14 +91,108 @@ function pct(part: number, whole: number): number {
   return whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0
 }
 
-async function safeRows(table: string, select: string, options?: { since?: string; order?: string; ascending?: boolean; limit?: number }) {
+async function safeRows(table: string, select: string, options?: { since?: string; until?: string; order?: string; ascending?: boolean; limit?: number }) {
   const admin = createAdminClient()
   let query = admin.from(table).select(select)
   if (options?.since) query = query.gte(options.order ?? 'created_at', options.since)
+  if (options?.until) query = query.lt(options.order ?? 'created_at', options.until)
   if (options?.order) query = query.order(options.order, { ascending: options.ascending ?? false })
   query = query.limit(options?.limit ?? 10000)
   const { data, error } = await query
   return { rows: (data ?? []) as unknown as Row[], error: error?.message ?? null }
+}
+
+async function exactCount(table: string, options: {
+  since?: string
+  until?: string
+  activeOnly?: boolean
+  verifiedOnly?: boolean
+  includeDeleted?: boolean
+} = {}): Promise<ExactCount> {
+  const admin = createAdminClient()
+  let query = admin.from(table).select('id', { count: 'exact', head: true })
+
+  if (table === 'profiles' && !options.includeDeleted) query = query.is('deleted_at', null)
+  if (options.since) query = query.gte('created_at', options.since)
+  if (options.until) query = query.lt('created_at', options.until)
+  if (options.activeOnly) query = query.eq('status', 'active')
+  if (options.verifiedOnly) query = query.or('is_verified.eq.true,verification_status.eq.verified')
+
+  const { count, error } = await query
+  return { value: error || count == null ? null : count, error: error?.message ?? null }
+}
+
+async function dateRowsForSeries(table: 'profiles' | 'listings', start: string, end: string, includeDeleted = false) {
+  const admin = createAdminClient()
+  let query = admin.from(table).select('created_at').gte('created_at', start).lt('created_at', end)
+  if (table === 'profiles' && !includeDeleted) query = query.is('deleted_at', null)
+  query = query.order('created_at', { ascending: true }).limit(OVERVIEW_CHART_ROW_LIMIT + 1)
+  const { data, error } = await query
+  return { rows: (data ?? []) as unknown as Row[], error: error?.message ?? null }
+}
+
+function rangeOverview(period: AdminOverviewPeriod, input: {
+  membersTotal: ExactCount
+  membersVerified: ExactCount
+  registrations: ExactCount
+  registrationsPrevious: ExactCount
+  activeListings: ExactCount
+  listingsCreated: ExactCount
+  listingsCreatedPrevious: ExactCount
+  memberRows: { rows: Row[]; error: string | null }
+  listingRows: { rows: Row[]; error: string | null }
+}) {
+  const memberSeriesComplete = isCompleteOverviewSeries(input.registrations.value, input.memberRows.rows.length, input.memberRows.error, OVERVIEW_CHART_ROW_LIMIT)
+  const listingSeriesComplete = isCompleteOverviewSeries(input.listingsCreated.value, input.listingRows.rows.length, input.listingRows.error, OVERVIEW_CHART_ROW_LIMIT)
+
+  const memberGrowth = percentageChange(input.registrations.value, input.registrationsPrevious.value)
+  const listingGrowth = percentageChange(input.listingsCreated.value, input.listingsCreatedPrevious.value)
+  const verifiedRate = input.membersTotal.value != null && input.membersVerified.value != null && input.membersTotal.value > 0
+    ? Math.round((input.membersVerified.value / input.membersTotal.value) * 1000) / 10
+    : input.membersTotal.value === 0 && input.membersVerified.value === 0 ? 0 : null
+
+  return {
+    period,
+    members: {
+      total: input.membersTotal.value,
+      verified: input.membersVerified.value,
+      verifiedRate,
+      newRegistrations: input.registrations.value,
+      previousRegistrations: input.registrationsPrevious.value,
+      growthPercent: memberGrowth,
+      seriesAvailable: memberSeriesComplete,
+      seriesNote: memberSeriesComplete ? null : input.registrations.value != null && input.registrations.value > OVERVIEW_CHART_ROW_LIMIT
+        ? 'The selected window exceeds the safe chart row limit; the trend is withheld rather than truncated.'
+        : 'The complete registration trend is unavailable for this window.',
+      series: memberSeriesComplete ? buildDailyCounts(input.memberRows.rows, period) : [],
+    },
+    listings: {
+      active: input.activeListings.value,
+      created: input.listingsCreated.value,
+      previousCreated: input.listingsCreatedPrevious.value,
+      growthPercent: listingGrowth,
+      seriesAvailable: listingSeriesComplete,
+      seriesNote: listingSeriesComplete ? null : input.listingsCreated.value != null && input.listingsCreated.value > OVERVIEW_CHART_ROW_LIMIT
+        ? 'The selected window exceeds the safe chart row limit; the trend is withheld rather than truncated.'
+        : 'The complete listing trend is unavailable for this window.',
+      series: listingSeriesComplete ? buildDailyCounts(input.listingRows.rows, period) : [],
+    },
+    unavailable: {
+      activeUsers: 'Not measured: analytics_events records interactions, not verified sessions or logins.',
+      organisations: 'Not available: this production snapshot does not establish a canonical organisation-count source.',
+      orders: 'Not available: order currency, completion, refund, and payout semantics are not verified for executive totals.',
+      revenue: 'Not available: a verified production revenue summary is not present in this source snapshot.',
+      costs: 'Not available: verified operating-cost data is not connected.',
+      websiteTraffic: 'Not available: the Vercel token check does not provide measured visitor or session counts.',
+    },
+    coverage: [
+      { label: 'Member totals', available: input.membersTotal.value != null && input.membersVerified.value != null, detail: input.membersTotal.value != null && input.membersVerified.value != null ? 'Exact profile counts; soft-deleted profiles excluded.' : 'Exact count query failed; values are withheld.' },
+      { label: 'Registration trend', available: memberSeriesComplete, detail: memberSeriesComplete ? 'Complete within the selected period; includes later soft-deleted profiles.' : 'Withheld when incomplete or outside the safe row limit.' },
+      { label: 'Active listings', available: input.activeListings.value != null, detail: input.activeListings.value != null ? 'Exact count of listings where status is active.' : 'Exact count query failed; the value is withheld.' },
+      { label: 'Active users', available: false, detail: 'Interaction events are not a verified session/login measure.' },
+      { label: 'Financial totals', available: false, detail: 'Revenue, GMV, liabilities, refunds, and costs are not combined or inferred.' },
+    ],
+  }
 }
 
 async function safeCount(table: string, idColumn = 'id') {
@@ -97,11 +201,25 @@ async function safeCount(table: string, idColumn = 'id') {
   return { count: count ?? 0, error: error?.message ?? null }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireFreeTrustAdmin()
   if (!auth.ok) return auth.response
 
-  const queriedAt = new Date().toISOString()
+  const requestNow = new Date()
+  const queriedAt = requestNow.toISOString()
+  const searchParams = new URL(request.url).searchParams
+  let overviewPeriod: AdminOverviewPeriod
+  try {
+    overviewPeriod = resolveAdminOverviewPeriod(
+      searchParams.get('range'),
+      searchParams.get('from'),
+      searchParams.get('to'),
+      requestNow,
+    )
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Invalid overview range' }, { status: 400 })
+  }
+
   const since7 = isoDaysAgo(6)
   const since30 = isoDaysAgo(29)
   const since90 = isoDaysAgo(89)
@@ -135,6 +253,40 @@ export async function GET() {
       safeRows('feed_comments', 'id,user_id,post_id,created_at', { order: 'created_at' }),
     ])
 
+    const [
+      membersTotal,
+      membersVerified,
+      registrations,
+      registrationsPrevious,
+      activeListingsCount,
+      listingsCreated,
+      listingsCreatedPrevious,
+      memberRows,
+      listingRows,
+    ] = await Promise.all([
+      exactCount('profiles'),
+      exactCount('profiles', { verifiedOnly: true }),
+      exactCount('profiles', { since: overviewPeriod.start, until: overviewPeriod.end, includeDeleted: true }),
+      exactCount('profiles', { since: overviewPeriod.previousStart, until: overviewPeriod.previousEnd, includeDeleted: true }),
+      exactCount('listings', { activeOnly: true }),
+      exactCount('listings', { since: overviewPeriod.start, until: overviewPeriod.end }),
+      exactCount('listings', { since: overviewPeriod.previousStart, until: overviewPeriod.previousEnd }),
+      dateRowsForSeries('profiles', overviewPeriod.start, overviewPeriod.end, true),
+      dateRowsForSeries('listings', overviewPeriod.start, overviewPeriod.end),
+    ])
+
+    const overview = rangeOverview(overviewPeriod, {
+      membersTotal,
+      membersVerified,
+      registrations,
+      registrationsPrevious,
+      activeListings: activeListingsCount,
+      listingsCreated,
+      listingsCreatedPrevious,
+      memberRows,
+      listingRows,
+    })
+
     const profiles = profilesRes.rows.filter(row => !row.deleted_at)
     const listings = listingsRes.rows
     const messages = messagesRes.rows
@@ -151,10 +303,9 @@ export async function GET() {
     const profileMap = new Map(profiles.map(row => [String(row.id), row]))
     const newUsers7 = profiles.filter(row => String(row.created_at) >= since7).length
     const newUsers30 = profiles.filter(row => String(row.created_at) >= since30).length
-    const verifiedUsers = profiles.filter(row => row.is_verified === true || row.verification_status === 'verified').length
+    const verifiedUsers = membersVerified.value
     const usersWithTrustCoin = profiles.filter(row => num(row.trust_balance) > 0).length
 
-    const activeListings = listings.filter(row => row.status === 'active')
     const newListings7 = listings.filter(row => String(row.created_at) >= since7).length
     const newListings30 = listings.filter(row => String(row.created_at) >= since30).length
 
@@ -171,13 +322,6 @@ export async function GET() {
       else acc.enabled += 1
       return acc
     }, { enabled: 0, disabled: 0 })
-
-    const activeUserIds = (days: number) => new Set(
-      analyticsEvents
-        .filter(row => String(row.created_at) >= isoDaysAgo(days - 1))
-        .map(row => String(row.user_id ?? row.actor_id ?? ''))
-        .filter(Boolean)
-    ).size
 
     const lastLoginBuckets = [
       { label: '24h', count: profiles.filter(row => String(row.last_seen_at ?? '') >= isoDaysAgo(0)).length },
@@ -208,11 +352,78 @@ export async function GET() {
     const majorTables = ['profiles', 'listings', 'messages', 'notifications', 'analytics_events', 'trust_balances', 'trust_ledger', 'orders']
       .map((table, index) => ({ table, ...tableCounts[index] }))
 
+    const overviewQueryErrors = [
+      { source: 'overview_profiles_total', error: membersTotal.error },
+      { source: 'overview_profiles_verified', error: membersVerified.error },
+      { source: 'overview_registrations_current', error: registrations.error },
+      { source: 'overview_registrations_previous', error: registrationsPrevious.error },
+      { source: 'overview_active_listings', error: activeListingsCount.error },
+      { source: 'overview_listings_current', error: listingsCreated.error },
+      { source: 'overview_listings_previous', error: listingsCreatedPrevious.error },
+      { source: 'overview_profile_series', error: memberRows.error },
+      { source: 'overview_listing_series', error: listingRows.error },
+    ].flatMap(item => item.error ? [{ source: item.source, error: item.error }] : [])
+
     const errors = [profilesRes, listingsRes, messagesRes, notificationsRes, campaignSendsRes, analyticsEventsRes, trustBalancesRes, trustLedgerRes, ordersRes, externalClicksRes, feedPostsRes, feedCommentsRes]
       .flatMap((result, index) => result.error ? [{ source: ['profiles', 'listings', 'messages', 'notifications', 'campaign_sends', 'analytics_events', 'trust_balances', 'trust_ledger', 'orders', 'external_product_clicks', 'feed_posts', 'feed_comments'][index], error: result.error }] : [])
 
+    let paidAds: Record<string, unknown> = {
+      available: false,
+      note: 'Paid-ad reporting is unavailable. No values are estimated.',
+    }
+    const paidAdsErrors: { source: string; error: string }[] = []
+    try {
+      const { data: paidAdsData, error: paidAdsError } = await createAdminClient().rpc(
+        'get_freetrust_admin_paid_ad_summary',
+        {
+          p_period_start: overviewPeriod.start,
+          p_period_end: overviewPeriod.end,
+          p_start_date: overviewPeriod.startDate,
+          p_end_date_exclusive: overviewPeriod.endDateExclusive,
+        },
+      )
+      if (paidAdsError) {
+        console.warn('[admin/analytics] paid-ad summary unavailable:', paidAdsError.message)
+        paidAds = {
+          available: false,
+          note: 'The paid-ad aggregate could not be loaded. No values are estimated.',
+        }
+        paidAdsErrors.push({ source: 'paid_ad_summary', error: paidAdsError.message })
+      } else if (paidAdsData && typeof paidAdsData === 'object' && !Array.isArray(paidAdsData)) {
+        paidAds = paidAdsData as Record<string, unknown>
+      }
+    } catch (paidAdsError) {
+      console.warn('[admin/analytics] paid-ad summary unavailable:', paidAdsError)
+      paidAds = {
+        available: false,
+        note: 'The paid-ad aggregate could not be loaded. No values are estimated.',
+      }
+      paidAdsErrors.push({
+        source: 'paid_ad_summary',
+        error: paidAdsError instanceof Error ? paidAdsError.message : 'Unknown aggregate RPC failure',
+      })
+    }
+
+    let monetization: Record<string, unknown> = {
+      available: false,
+      note: 'Revenue reporting is unavailable until the monetisation reporting migration is installed. No values are estimated.',
+    }
+    try {
+      const { data: monetizationData, error: monetizationError } = await createAdminClient()
+        .rpc('get_freetrust_admin_monetization_summary')
+      if (monetizationError) {
+        console.warn('[admin/analytics] monetisation report unavailable:', monetizationError.message)
+      } else if (monetizationData && typeof monetizationData === 'object' && !Array.isArray(monetizationData)) {
+        monetization = monetizationData as Record<string, unknown>
+      }
+    } catch (monetizationError) {
+      console.warn('[admin/analytics] monetisation report unavailable:', monetizationError)
+    }
+
     return NextResponse.json({
       queriedAt,
+      overview,
+      paidAds,
       adminEmail: auth.user.email,
       adminAccess: {
         owner: 'David O Callaghan',
@@ -238,7 +449,7 @@ export async function GET() {
           notification_logs: false,
         },
         emailDeliveryQuery: "from('campaign_sends').select('id,user_id,email,status,error,sent_at,created_at').order('created_at', { ascending: false })",
-        errors,
+        errors: [...errors, ...overviewQueryErrors, ...paidAdsErrors],
       },
       website: {
         tokenConfigured: Boolean(process.env.VERCEL_ANALYTICS_TOKEN),
@@ -254,14 +465,14 @@ export async function GET() {
         bounceIndicators: [],
       },
       users: {
-        total: profiles.length,
+        total: membersTotal.value,
         new7: newUsers7,
         new30: newUsers30,
         byCountry: countBy(profiles, 'country', 'Not set'),
         byRegion: countBy(profiles, 'region', 'Not set'),
         signupSeries: dailySeries(profiles, 30),
         verified: verifiedUsers,
-        unverified: Math.max(profiles.length - verifiedUsers, 0),
+        unverified: membersTotal.value != null && verifiedUsers != null ? Math.max(membersTotal.value - verifiedUsers, 0) : null,
         withTrustCoin: usersWithTrustCoin,
         withoutTrustCoin: Math.max(profiles.length - usersWithTrustCoin, 0),
       },
@@ -275,7 +486,7 @@ export async function GET() {
         trend: [],
       },
       marketplace: {
-        totalActive: activeListings.length,
+        totalActive: activeListingsCount.value,
         new7: newListings7,
         new30: newListings30,
         byCategory: countBy(listings, 'category', 'Uncategorised'),
@@ -311,13 +522,15 @@ export async function GET() {
         emptyStateSchema: "create table email_logs (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id), email text, notification_type text, status text, created_at timestamptz default now());",
       },
       engagement: {
-        dau: activeUserIds(1),
-        wau: activeUserIds(7),
-        mau: activeUserIds(30),
+        dau: null,
+        wau: null,
+        mau: null,
         eventSeries: dailySeries(analyticsEvents, 30),
         eventsByType: countBy(analyticsEvents, 'event_type', 'Unknown'),
         lastLoginBuckets,
-        averageSessionCountPerUser: profiles.length ? Math.round((analyticsEvents.length / profiles.length) * 10) / 10 : 0,
+        averageSessionCountPerUser: null,
+        sessionMetricsAvailable: false,
+        sessionMetricsNote: 'analytics_events records interactions, not verified sessions or logins.',
       },
       trustCoin: {
         inCirculation: trustCoinInCirculation,
@@ -340,8 +553,8 @@ export async function GET() {
           .slice(0, 10),
       },
       platformHealth: {
-        databaseConnected: true,
-        authActive: true,
+        databaseConnected: profilesRes.error == null,
+        authActive: Boolean(auth.user.id),
         majorTables,
         recentAuthErrors: [],
         failedSignups: [],
@@ -356,6 +569,7 @@ export async function GET() {
         last30: orders.filter(row => String(row.created_at) >= since30).length,
         byStatus: countBy(orders, 'status', 'Unknown'),
       },
+      monetization,
     })
   } catch (error) {
     console.error('[admin/analytics]', error)

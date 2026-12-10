@@ -40,6 +40,8 @@ type StatsData = {
 const FREETRUST_SOCIAL_LINKS = {
   instagram: 'https://www.instagram.com/freetrust.co',
   linkedin: 'https://www.linkedin.com/company/freetrust/',
+  facebook: 'https://www.facebook.com/people/FreeTrust/61591519675750/',
+  x: 'https://x.com/FreeTrustCo',
 } as const
 
 type FeaturedService = {
@@ -308,6 +310,7 @@ function LegacyTopDesign({
   trustHolders: number | null
 }) {
   const t = useTranslations('landing')
+  const searchT = useTranslations('search')
 
   return (
     <>
@@ -351,6 +354,70 @@ function LegacyTopDesign({
               <p style={{ fontSize: '1.05rem', color: 'var(--ft-text-secondary)', margin: 0, lineHeight: 1.65, maxWidth: 480 }}>
                 {t('subtitle')}
               </p>
+
+              <form
+                action="/search"
+                method="get"
+                role="search"
+                aria-label="Search FreeTrust"
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+                  alignItems: 'center',
+                  gap: 10,
+                  width: '100%',
+                  maxWidth: 640,
+                  padding: '6px 6px 6px 16px',
+                  border: '1px solid var(--ft-border-strong)',
+                  borderRadius: 16,
+                  background: 'var(--ft-surface)',
+                  boxShadow: '0 16px 44px rgba(2, 6, 23, .24)',
+                }}
+              >
+                <span aria-hidden="true" style={{ fontSize: 20, lineHeight: 1, color: 'var(--ft-accent)' }}>⌕</span>
+                <input
+                  name="q"
+                  type="search"
+                  minLength={2}
+                  required
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  enterKeyHint="search"
+                  aria-label={searchT('placeholder')}
+                  placeholder={searchT('placeholder')}
+                  style={{
+                    width: '100%',
+                    minWidth: 0,
+                    minHeight: 48,
+                    border: 0,
+                    outline: 'none',
+                    background: 'transparent',
+                    color: 'var(--ft-text)',
+                    fontFamily: 'inherit',
+                    fontSize: 16,
+                  }}
+                />
+                <button
+                  type="submit"
+                  style={{
+                    minWidth: 96,
+                    minHeight: 48,
+                    border: 0,
+                    borderRadius: 12,
+                    padding: '0 18px',
+                    background: 'linear-gradient(135deg,var(--ft-accent),#0284c7)',
+                    color: '#fff',
+                    fontFamily: 'inherit',
+                    fontSize: 15,
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Search
+                </button>
+              </form>
 
               <div className="hero-cta" style={{ display: 'flex', flexDirection: 'row', gap: '0.75rem', flexWrap: 'wrap' }}>
                 <Link href="/register" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg,var(--ft-accent),#0284c7)', color: '#fff', padding: '0.9rem 2rem', borderRadius: 10, fontWeight: 800, fontSize: '0.95rem', textDecoration: 'none', boxShadow: '0 4px 20px rgba(56,189,248,0.35)' }}>
@@ -1069,7 +1136,10 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
             <button type="button" className={`ft-footer-link-button${footerStory === 'vision' ? ' is-active' : ''}`} onClick={() => setFooterStory(footerStory === 'vision' ? null : 'vision')} aria-expanded={footerStory === 'vision'}>{t('footer.vision.label')}</button>
             <button type="button" className={`ft-footer-link-button${footerStory === 'mission' ? ' is-active' : ''}`} onClick={() => setFooterStory(footerStory === 'mission' ? null : 'mission')} aria-expanded={footerStory === 'mission'}>{t('footer.mission.label')}</button>
             <Link href="/register" style={{ color: TEAL, textDecoration: 'none', fontWeight: 750 }}>{t('footer.joinFree')}</Link>
-            <a href={FREETRUST_SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" style={{ color: '#94a3b8', textDecoration: 'none', fontWeight: 750 }}>Instagram</a><span style={{ color: '#64748b' }}>X</span><a href={FREETRUST_SOCIAL_LINKS.linkedin} target="_blank" rel="noopener noreferrer" style={{ color: '#94a3b8', textDecoration: 'none', fontWeight: 750 }}>LinkedIn</a>
+            <a href={FREETRUST_SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" style={{ color: '#94a3b8', textDecoration: 'none', fontWeight: 750 }}>Instagram</a>
+            <a href={FREETRUST_SOCIAL_LINKS.facebook} target="_blank" rel="noopener noreferrer" style={{ color: '#94a3b8', textDecoration: 'none', fontWeight: 750 }}>Facebook</a>
+            <a href={FREETRUST_SOCIAL_LINKS.x} target="_blank" rel="noopener noreferrer" style={{ color: '#94a3b8', textDecoration: 'none', fontWeight: 750 }}>X</a>
+            <a href={FREETRUST_SOCIAL_LINKS.linkedin} target="_blank" rel="noopener noreferrer" style={{ color: '#94a3b8', textDecoration: 'none', fontWeight: 750 }}>LinkedIn</a>
           </div>
             {footerStory === 'vision' && (
               <div className="ft-footer-story-body">

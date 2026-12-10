@@ -14,28 +14,20 @@ import { insertNotification } from '@/lib/notifications/insert'
 // is fixed here — every amount is read from the single source of
 // truth in lib/trust/rewards.ts.
 //
-// Three idempotency / correction cases:
+// Grant policy:
 //
-//   CASE A — user already has a trust_balances row AND their signup
-//            grant total is >= TRUST_REWARDS.SIGNUP_BONUS. The bonus
-//            has already been fully issued. Return issued=false with
-//            the current balance.
+//   CASE A — existing signup grants already total the canonical amount.
+//            Return issued=false with the current balance.
 //
-//   CASE B — user has a trust_balances row but their signup grant
-//            total is < TRUST_REWARDS.SIGNUP_BONUS. They received the
-//            old ₮25 bonus (or partial amount). Issue a top-up for
-//            the difference via a 'signup_bonus_topup' ledger type
-//            so the audit trail shows what happened, and return
-//            issued=true with the corrected balance.
+//   CASE B — existing or partial wallet state needs reconciliation. Never
+//            top up historical grants from a member-callable endpoint.
 //
-//   CASE C — user has no trust_balances row (first signup). Issue
-//            the full TRUST_REWARDS.SIGNUP_BONUS amount and return
-//            issued=true.
+//   CASE C — a rollout-eligible account with no wallet or signup grant gets
+//            the full canonical amount through the atomic claim RPC.
 //
 // In every success path the response includes `amount` so the frontend
 // toast can render the correct number instead of a hardcoded string.
-// Every write uses the admin (service-role) client so RLS can't block
-// the insert. Every failure path logs the full Supabase error object.
+// Every write uses the service-role-only atomic claim RPC.
 export async function POST() {
   const expectedAmount = TRUST_REWARDS.SIGNUP_BONUS
   try {
@@ -47,9 +39,31 @@ export async function POST() {
 
     const admin = createAdminClient()
 
-    // Look up the current balance + sum of all signup_bonus AND
-    // signup_bonus_topup ledger rows so we know whether the user is
-    // in Case A, B or C.
+    // The database owns the cutoff and verifies auth.users.created_at. Do not
+    // let a browser-supplied timestamp or metadata field decide eligibility.
+    const { data: signupEligible, error: eligibilityError } = await admin.rpc(
+      'signup_bonus_is_eligible',
+      { p_user_id: user.id },
+    )
+    if (eligibilityError) {
+      console.error('[signup-bonus] could not verify rollout eligibility:', {
+        code: eligibilityError.code,
+        message: eligibilityError.message,
+      })
+      return NextResponse.json(
+        { error: 'Could not verify signup bonus eligibility', issued: false },
+        { status: 503 },
+      )
+    }
+    if (signupEligible !== true) {
+      return NextResponse.json(
+        { error: 'This account is not eligible for the signup bonus', issued: false, reason: 'ineligible' },
+        { status: 403 },
+      )
+    }
+
+    // Look up the current balance and all historical signup grants so
+    // incomplete or inconsistent state fails closed for manual review.
     const [balanceRes, grantsRes] = await Promise.all([
       admin
         .from('trust_balances')
@@ -66,11 +80,33 @@ export async function POST() {
         ]),
     ])
 
+    if (balanceRes.error || grantsRes.error) {
+      console.error('[signup-bonus] could not verify existing grant state:', {
+        balanceError: balanceRes.error,
+        grantsError: grantsRes.error,
+      })
+      return NextResponse.json(
+        { error: 'Could not verify signup bonus status' },
+        { status: 503 },
+      )
+    }
+
     const existingBalance = balanceRes.data
     const grantTotal = (grantsRes.data ?? []).reduce(
       (sum, row) => sum + Number(row.amount ?? 0),
       0,
     )
+
+    if (!existingBalance && (grantsRes.data?.length ?? 0) > 0) {
+      console.error('[signup-bonus] signup ledger rows exist without a balance; reconciliation required', {
+        userId: user.id,
+        grantTotal,
+      })
+      return NextResponse.json(
+        { error: 'Signup bonus state needs reconciliation' },
+        { status: 503 },
+      )
+    }
 
     // ── CASE A: already fully granted ──────────────────────────────────
     if (existingBalance && grantTotal >= expectedAmount) {
@@ -84,65 +120,31 @@ export async function POST() {
       })
     }
 
-    // ── CASE B: partial grant — issue the top-up ──────────────────────
-    if (existingBalance && grantTotal > 0 && grantTotal < expectedAmount) {
-      const topUp = expectedAmount - grantTotal
-      const { error: topupErr } = await admin.rpc('issue_trust', {
-        p_user_id: user.id,
-        p_amount:  topUp,
-        p_type:    'signup_bonus_topup',
-        p_ref:     null,
-        p_desc:    `Signup bonus top-up — corrected from ₮${grantTotal} to ₮${expectedAmount}`,
+    // Any other existing-wallet state needs manual review. Never top up or
+    // repair historical signup grants through this member-callable endpoint.
+    if (existingBalance) {
+      console.warn('[signup-bonus] existing wallet has no verified full signup grant; manual review required', {
+        userId: user.id,
+        grantTotal,
       })
-      if (topupErr) {
-        console.error('[signup-bonus] top-up RPC failed:', {
-          code:    topupErr.code,
-          message: topupErr.message,
-          details: topupErr.details,
-          hint:    topupErr.hint,
-        })
-        return NextResponse.json(
-          {
-            error:  'Could not apply signup bonus top-up',
-            detail: {
-              code:    topupErr.code    ?? null,
-              message: topupErr.message ?? null,
-              hint:    topupErr.hint    ?? null,
-            },
-          },
-          { status: 500 },
-        )
-      }
-      const { data: newBal } = await admin
-        .from('trust_balances')
-        .select('balance, lifetime')
-        .eq('user_id', user.id)
-        .maybeSingle()
-      console.log(
-        `[signup-bonus] topped up user ${user.id}: +₮${topUp} ` +
-        `(was ₮${grantTotal}, now ₮${expectedAmount})`,
+      return NextResponse.json(
+        { error: 'Signup bonus status requires review', issued: false, reason: 'manual_review' },
+        { status: 409 },
       )
-      return NextResponse.json({
-        issued:   true,
-        amount:   expectedAmount,
-        topup:    topUp,
-        balance:  newBal?.balance  ?? expectedAmount,
-        lifetime: newBal?.lifetime ?? expectedAmount,
-        message:  `Welcome to FreeTrust! You've received ₮${expectedAmount} to get started (corrected from ₮${grantTotal})`,
-      })
     }
 
-    // ── CASE C: first-time grant ──────────────────────────────────────
+    // ── CASE C: first-time, rollout-eligible grant ─────────────────────
     const description = `Welcome to FreeTrust! Here are your first ₮${expectedAmount} Trust tokens.`
-    const { error: rpcError } = await admin.rpc('issue_trust', {
-      p_user_id: user.id,
-      p_amount:  expectedAmount,
-      p_type:    TRUST_LEDGER_TYPES.SIGNUP_BONUS,
-      p_ref:     null,
-      p_desc:    description,
+    const { data: signupIssued, error: rpcError } = await admin.rpc('issue_trust_once', {
+      p_claim_key: `signup-bonus:v1:${user.id}:${expectedAmount}`,
+      p_user_id:   user.id,
+      p_amount:    expectedAmount,
+      p_type:      TRUST_LEDGER_TYPES.SIGNUP_BONUS,
+      p_ref:       null,
+      p_desc:      description,
     })
 
-    if (!rpcError) {
+    if (!rpcError && signupIssued === true) {
       // Verify the ledger entry was actually written with the correct
       // amount. If it isn't, log a loud warning — the next bug report
       // can grep Vercel logs for '[signup-bonus] AMOUNT MISMATCH' and
@@ -171,9 +173,7 @@ export async function POST() {
       // Fire the welcome email (non-blocking). sendEmail swallows
       // its own errors so a Resend outage can't crash the signup
       // flow — the bonus has already been credited, email is a
-      // nice-to-have on top. Only fires on the first-time-grant
-      // path (CASE C) so users don't get a fresh "Welcome!" email
-      // every time they revisit the site.
+      // nice-to-have on top. Only fires for the successful atomic grant.
       void sendEmail({
         type:    'welcome',
         userId:  user.id,
@@ -200,62 +200,50 @@ export async function POST() {
       })
     }
 
-    // RPC failed — log and fall back to a direct admin insert.
-    console.error('[signup-bonus] issue_trust RPC failed, trying direct insert:', {
-      code:    rpcError.code,
-      message: rpcError.message,
-      details: rpcError.details,
-      hint:    rpcError.hint,
-    })
-
-    const { error: balanceInsertErr } = await admin
-      .from('trust_balances')
-      .insert({
-        user_id:  user.id,
-        balance:  expectedAmount,
-        lifetime: expectedAmount,
-      })
-
-    if (balanceInsertErr) {
-      console.error('[signup-bonus] direct balance insert error:', {
-        code:    balanceInsertErr.code,
-        message: balanceInsertErr.message,
-        details: balanceInsertErr.details,
-        hint:    balanceInsertErr.hint,
+    if (rpcError) {
+      console.error('[signup-bonus] issue_trust_once RPC failed:', {
+        code: rpcError.code,
+        message: rpcError.message,
+        details: rpcError.details,
+        hint: rpcError.hint,
       })
       return NextResponse.json(
-        {
-          error:   'Could not award bonus',
-          issued:  false,
-          balance: 0,
-          amount:  expectedAmount,
-          detail: {
-            code:    balanceInsertErr.code    ?? null,
-            message: balanceInsertErr.message ?? null,
-            hint:    balanceInsertErr.hint    ?? null,
-          },
-        },
+        { error: 'Could not award signup bonus', issued: false },
         { status: 500 },
       )
     }
 
-    const { error: ledgerErr } = await admin.from('trust_ledger').insert({
-      user_id:     user.id,
-      amount:      expectedAmount,
-      type:        TRUST_LEDGER_TYPES.SIGNUP_BONUS,
-      description,
-    })
-    if (ledgerErr) {
-      console.error('[signup-bonus] ledger insert error (non-fatal):', ledgerErr.message)
+    if (signupIssued === false) {
+      const { data: currentBalance, error: currentBalanceError } = await admin
+        .from('trust_balances')
+        .select('balance, lifetime')
+        .eq('user_id', user.id)
+        .maybeSingle()
+      if (currentBalanceError) {
+        console.error('[signup-bonus] could not verify balance after duplicate claim:', currentBalanceError)
+        return NextResponse.json(
+          { error: 'Could not verify signup bonus status', issued: false },
+          { status: 503 },
+        )
+      }
+      return NextResponse.json({
+        issued: false,
+        amount: 0,
+        balance: currentBalance?.balance ?? 0,
+        lifetime: currentBalance?.lifetime ?? 0,
+        already_issued: true,
+        message: 'Signup bonus already issued',
+      })
     }
 
-    return NextResponse.json({
-      issued:   true,
-      amount:   expectedAmount,
-      balance:  expectedAmount,
-      lifetime: expectedAmount,
-      message:  `Welcome to FreeTrust! You've received ₮${expectedAmount} to get started`,
+    console.error('[signup-bonus] issue_trust_once returned an unexpected result', {
+      userId: user.id,
+      signupIssued,
     })
+    return NextResponse.json(
+      { error: 'Could not confirm signup bonus result', issued: false },
+      { status: 500 },
+    )
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     const stack   = err instanceof Error ? err.stack   : undefined

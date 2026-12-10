@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireFreeTrustAdmin } from '@/lib/admin/access'
-import { CjApiError, CjDropshippingClient, verifiedStockByVariant } from '@/lib/fulfillment/cj-client'
+import { CjApiError, CjDropshippingClient, normalizeCjProductId, verifiedStockByVariant } from '@/lib/fulfillment/cj-client'
 import type { CjFreightQuote, CjProductDetails, CjProductVariant, CjProductSummary } from '@/lib/fulfillment/cj-client'
 
 export const dynamic = 'force-dynamic'
@@ -11,7 +11,9 @@ const noStore = { headers: { 'Cache-Control': 'no-store, private' } }
 
 function safeSummary(product: CjProductSummary) {
   return {
-    id: typeof product.id === 'string' ? product.id : null,
+    id: normalizeCjProductId(product.id)
+      ?? normalizeCjProductId(product.pid)
+      ?? normalizeCjProductId(product.productId),
     title: typeof product.nameEn === 'string' ? product.nameEn : null,
     sku: typeof product.sku === 'string' ? product.sku : null,
     imageUrl: typeof product.bigImage === 'string' ? product.bigImage : null,

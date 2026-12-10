@@ -9,6 +9,7 @@ import { canManageCampaignOwner } from '@/lib/ads/access'
 import { canManageAdminFreePersonalCampaign } from '@/lib/ads/admin-placements'
 import {
   AD_CAMPAIGN_SELECT,
+  draftInputFromCampaign,
   isAdOwnerType,
   listingBelongsToCampaignOwner,
   validateAdCampaignForPublication,
@@ -25,8 +26,8 @@ export async function POST(_request: NextRequest, { params }: { params: { id: st
     const { data: { user }, error: authError } = await supabase.auth.getUser()
     if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const isFreeTrustAdmin = isFreeTrustAdminEmail(user.email)
     const admin = createAdminClient()
+    const isFreeTrustAdmin = isFreeTrustAdminEmail(user.email)
     let campaignQuery = admin
       .from('ad_campaigns')
       .select(AD_CAMPAIGN_SELECT)

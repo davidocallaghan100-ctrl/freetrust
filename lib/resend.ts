@@ -183,6 +183,56 @@ export async function sendOrderPlacedEmail(
   return getResend().emails.send({ from: FROM, to, subject, html })
 }
 
+function escapeEmailHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character] ?? character)
+}
+
+/** Transactional CJ full-refund notice with a stable provider idempotency key. */
+export async function sendCjRefundNoticeEmail(
+  to: string,
+  name: string,
+  orderTitle: string,
+  amountCents: number,
+  orderId: string,
+) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)
+    || !Number.isSafeInteger(amountCents)
+    || amountCents <= 0) {
+    throw new Error('CJ refund notice details are invalid')
+  }
+  const safeName = escapeEmailHtml(name.slice(0, 120) || 'there')
+  const safeTitle = escapeEmailHtml(orderTitle.slice(0, 200) || 'CJ supplier product')
+  const amount = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' }).format(amountCents / 100)
+  const orderUrl = `${BASE_URL}/orders/cj/${orderId}`
+  const html = wrap('CJ order refund processed', `
+    ${h1('Your FreeTrust refund has been processed')}
+    ${p(`Hi ${safeName}, we could not complete supplier fulfilment for your order, so a full refund has been issued to your original payment method.`)}
+    <div style="background:rgba(56,189,248,0.07);border:1px solid rgba(56,189,248,0.15);border-radius:10px;padding:16px;margin:0 0 20px;">
+      <div style="font-size:13px;color:#64748b;margin-bottom:4px;">REFUND DETAILS</div>
+      <div style="font-size:16px;font-weight:700;color:#f1f5f9;">${safeTitle}</div>
+      <div style="font-size:18px;font-weight:800;color:#38bdf8;margin-top:4px;">${amount}</div>
+    </div>
+    ${p('Your bank or card issuer may take additional time to show the returned funds.')}
+    <div style="text-align:center;">${btn('View Order', orderUrl)}</div>
+    ${p('If you have questions, contact hello@freetrust.co.')}
+  `)
+  const response = await getResend().emails.send({
+    from: FROM,
+    to,
+    subject: 'Your FreeTrust supplier order refund has been processed',
+    html,
+    text: `Hi ${name.slice(0, 120) || 'there'}, a full refund of ${amount} for ${orderTitle.slice(0, 200) || 'your CJ supplier product'} has been issued to your original payment method. Your bank or card issuer may take additional time to show the returned funds. View your order: ${orderUrl}. Questions: hello@freetrust.co.`,
+  }, { idempotencyKey: `cj-refund-notice-${orderId}` })
+  if (response.error) throw new Error('CJ refund notice provider rejected the email')
+  return response
+}
+
 export async function sendOrderDeliveredEmail(to: string, name: string, orderTitle: string, orderId: string) {
   const html = wrap('Order delivered', `
     ${h1('Your order has been delivered 📦')}

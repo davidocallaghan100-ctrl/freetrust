@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import ProfileVisitorsPanel from '@/components/profile/ProfileVisitorsPanel'
 
 interface Business {
   id: string
@@ -263,6 +264,11 @@ export default function BusinessDashboardPage() {
                 </div>
               ))}
             </div>
+            {selected && (
+              <div style={{ marginBottom: '1.25rem' }}>
+                <ProfileVisitorsPanel ownerType="business" ownerId={selected} variant="dark" />
+              </div>
+            )}
             <Link href="/analytics" style={{ display: 'inline-block', color: 'var(--ft-accent)', fontSize: '0.85rem', textDecoration: 'none' }}>
               View full analytics →
             </Link>

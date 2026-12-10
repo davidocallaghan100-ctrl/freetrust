@@ -1,0 +1,370 @@
+.catalog {
+  width: min(100%, 1260px);
+  margin: 0 auto;
+  padding: 24px 18px 56px;
+  color: var(--ft-text);
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ft-accent);
+  font-size: 14px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.header {
+  margin: 12px 0 20px;
+}
+
+.eyebrow {
+  margin: 0 0 5px;
+  color: var(--ft-accent);
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .11em;
+}
+
+.heading {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 2.7rem);
+  line-height: 1.08;
+  letter-spacing: -.035em;
+}
+
+.subtitle {
+  max-width: 620px;
+  margin: 9px 0 0;
+  color: var(--ft-text-secondary);
+  line-height: 1.55;
+}
+
+.searchBox {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 54px;
+  padding: 0 15px;
+  border: 1px solid rgba(0, 194, 203, .42);
+  border-radius: 999px;
+  background: linear-gradient(110deg, rgba(0, 194, 203, .075), rgba(56, 189, 248, .035));
+  box-shadow: 0 6px 24px rgba(2, 6, 23, .12);
+}
+
+.searchIcon {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 auto;
+  color: var(--ft-text-secondary);
+}
+
+.searchInput {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ft-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.searchInput::placeholder {
+  color: var(--ft-text-secondary);
+  opacity: .9;
+}
+
+.searchInput::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clearSearch {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border: 1px solid var(--ft-border-strong);
+  border-radius: 50%;
+  color: var(--ft-text-secondary);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.categoryRail {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  margin: 14px -2px 0;
+  padding: 2px 2px 8px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.categoryRail::-webkit-scrollbar {
+  display: none;
+}
+
+.categoryChip {
+  min-height: 44px;
+  flex: 0 0 auto;
+  padding: 0 17px;
+  border: 1px solid rgba(56, 189, 248, .32);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ft-text);
+  font-size: 14px;
+  font-weight: 750;
+  white-space: nowrap;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.categoryChipActive {
+  border-color: var(--ft-accent);
+  background: var(--ft-accent);
+  color: #03131b;
+}
+
+.resultCount {
+  margin: 13px 0 11px;
+  color: var(--ft-text-tertiary);
+  font-size: 13px;
+}
+
+.productGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.card {
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(56, 189, 248, .14);
+  border-radius: 15px;
+  background: var(--ft-surface);
+  box-shadow: 0 8px 28px rgba(2, 6, 23, .12);
+}
+
+.imageLink {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.imageFrame {
+  position: relative;
+  display: flex;
+  height: 176px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--ft-bg);
+}
+
+.productImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .2s ease;
+}
+
+.imageLink:hover .productImage {
+  transform: scale(1.025);
+}
+
+.imageFallback {
+  color: var(--ft-text-tertiary);
+  font-size: 42px;
+}
+
+.sellerBadge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--ft-accent);
+  color: #03131b;
+  font-size: 11px;
+  font-weight: 850;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardBody {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px;
+}
+
+.cardCategory {
+  overflow: hidden;
+  color: var(--ft-accent);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .055em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cardTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ft-text);
+  font-size: 14px;
+  font-weight: 850;
+  line-height: 1.35;
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.variantLabel {
+  overflow: hidden;
+  color: var(--ft-text-tertiary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 3px;
+}
+
+.price {
+  min-width: 0;
+  color: var(--ft-text);
+  font-size: 16px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.viewLink {
+  display: inline-flex;
+  min-height: 40px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px solid var(--ft-accent);
+  border-radius: 9px;
+  color: var(--ft-accent);
+  font-size: 12px;
+  font-weight: 850;
+  text-decoration: none;
+}
+
+.deliveryInfo {
+  color: var(--ft-text-tertiary);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.emptyState {
+  margin-top: 18px;
+  padding: 38px 20px;
+  border: 1px dashed var(--ft-border-strong);
+  border-radius: 18px;
+  color: var(--ft-text-secondary);
+  text-align: center;
+}
+
+.emptyState h2 {
+  margin: 0 0 8px;
+  color: var(--ft-text);
+  font-size: 18px;
+}
+
+.emptyState p {
+  max-width: 540px;
+  margin: 0 auto;
+  line-height: 1.55;
+}
+
+.emptyState button {
+  min-height: 44px;
+  margin-top: 15px;
+  padding: 0 15px;
+  border: 1px solid var(--ft-accent);
+  border-radius: 10px;
+  color: var(--ft-accent);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.emptyIcon {
+  margin-bottom: 8px;
+  color: var(--ft-text-tertiary);
+  font-size: 40px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (min-width: 720px) {
+  .header {
+    margin-top: 19px;
+    margin-bottom: 24px;
+  }
+
+  .productGrid {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+
+  .imageFrame {
+    height: 205px;
+  }
+
+  .cardBody {
+    padding: 15px;
+  }
+
+  .cardTitle {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 360px) {
+  .catalog {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .productGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .imageFrame {
+    height: 190px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .categoryChip,
+  .productImage {
+    transition: none;
+  }
+}

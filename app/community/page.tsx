@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCurrency } from '@/context/CurrencyContext'
 import { createClient } from '@/lib/supabase/client'
+import { EXCLUDED_PUBLIC_PROFILE_ID } from '@/lib/profile/completion'
 
 const categories = ['All', 'Business', 'Technology', 'Sustainability', 'Creative', 'Finance', 'Health', 'Education', 'General']
 
@@ -81,6 +82,7 @@ export default function CommunityPage() {
         const { data } = await supabase
           .from('trust_balances')
           .select('user_id, balance, profiles!user_id(full_name, avatar_url)')
+          .neq('user_id', EXCLUDED_PUBLIC_PROFILE_ID)
           .order('balance', { ascending: false })
           .limit(10)
         if (data) {

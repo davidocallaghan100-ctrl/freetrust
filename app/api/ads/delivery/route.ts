@@ -6,9 +6,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { adTargetingMatches, isUuid } from '@/lib/ads/policy'
 import { AD_CAMPAIGN_SELECT, type AdCampaignRow } from '@/lib/ads/campaigns'
+import { isSafeAdMediaUrl } from '@/lib/ads/api-contracts'
 import { createAdCampaignMediaPreviewUrl } from '@/lib/ads/media-server'
 import { adMediaKindFromStoragePath } from '@/lib/ads/media'
-import { isSafeAdMediaUrl } from '@/lib/ads/api-contracts'
 
 type DeliveryBody = { category?: unknown }
 

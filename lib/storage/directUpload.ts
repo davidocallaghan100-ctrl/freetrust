@@ -130,6 +130,7 @@ export async function uploadToSupabaseStorageDirect(params: {
   signal?: AbortSignal
   onProgress?: (snapshot: UploadProgressSnapshot) => void
 }): Promise<DirectStorageUploadResult> {
+  if (params.signal?.aborted) throw new Error('Upload cancelled.')
   const { supabaseUrl, anonKey } = getSupabaseConfig()
 
   const encodedPath = encodeStoragePath(params.storagePath)
@@ -142,14 +143,18 @@ export async function uploadToSupabaseStorageDirect(params: {
   return new Promise<DirectStorageUploadResult>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     let timedOut = false
-    let signalAbortHandler: (() => void) | null = null
+    let settled = false
     const timeout = window.setTimeout(() => {
       timedOut = true
       xhr.abort()
     }, params.timeoutMs)
-    const cleanup = () => {
+    const abort = () => xhr.abort()
+    const finish = (callback: () => void) => {
+      if (settled) return
+      settled = true
       window.clearTimeout(timeout)
-      if (signalAbortHandler) params.signal?.removeEventListener('abort', signalAbortHandler)
+      params.signal?.removeEventListener('abort', abort)
+      callback()
     }
 
     xhr.upload.onprogress = (e) => {
@@ -157,12 +162,11 @@ export async function uploadToSupabaseStorageDirect(params: {
     }
 
     xhr.onload = () => {
-      cleanup()
       if (xhr.status >= 200 && xhr.status < 300) {
-        resolve({
+        finish(() => resolve({
           publicUrl: `${supabaseUrl}/storage/v1/object/public/${params.bucket}/${encodedPath}`,
           storagePath: params.storagePath,
-        })
+        }))
         return
       }
       let detail = `${xhr.status} ${xhr.statusText}`.trim()
@@ -172,21 +176,19 @@ export async function uploadToSupabaseStorageDirect(params: {
       } catch {
         if (xhr.responseText?.trim()) detail = xhr.responseText.slice(0, 180)
       }
-      reject(new Error(detail))
+      finish(() => reject(new Error(detail)))
     }
 
     xhr.onerror = () => {
-      cleanup()
-      reject(new Error('Network error during upload. Please check your connection and try again.'))
+      finish(() => reject(new Error('Network error during upload. Please check your connection and try again.')))
     }
 
     xhr.onabort = () => {
-      cleanup()
       if (timedOut) {
         const seconds = Math.round(params.timeoutMs / 1000)
-        reject(new Error(`Upload timed out after ${seconds}s. Please try again on Wi‑Fi or choose a smaller file.`))
+        finish(() => reject(new Error(`Upload timed out after ${seconds}s. Please try again on Wi‑Fi or choose a smaller file.`)))
       } else {
-        reject(new Error('Upload cancelled.'))
+        finish(() => reject(new Error('Upload cancelled.')))
       }
     }
 
@@ -196,13 +198,13 @@ export async function uploadToSupabaseStorageDirect(params: {
     xhr.setRequestHeader('cache-control', '31536000')
     xhr.setRequestHeader('content-type', params.contentType)
     xhr.setRequestHeader('x-upsert', 'false')
+    params.signal?.addEventListener('abort', abort, { once: true })
     if (params.signal?.aborted) {
-      cleanup()
+      params.signal.removeEventListener('abort', abort)
+      window.clearTimeout(timeout)
       reject(new Error('Upload cancelled.'))
       return
     }
-    signalAbortHandler = () => xhr.abort()
-    params.signal?.addEventListener('abort', signalAbortHandler, { once: true })
     xhr.send(params.file)
   })
 }
@@ -308,6 +310,7 @@ export async function uploadVideoResumable(params: {
   signal?: AbortSignal
   onProgress?: (snapshot: UploadProgressSnapshot) => void
 }): Promise<DirectStorageUploadResult> {
+  if (params.signal?.aborted) throw new Error('Upload cancelled.')
   const { supabaseUrl, anonKey } = getSupabaseConfig()
   const { Upload } = await import('tus-js-client')
 
@@ -322,14 +325,14 @@ export async function uploadVideoResumable(params: {
     let overallTimeout: number | null = null
     let lookupTimeout: number | null = null
     let started = false
-    let abortHandler: (() => void) | null = null
+    let removeAbortListener: (() => void) | null = null
 
     const finish = (fn: () => void) => {
       if (settled) return
       settled = true
       if (overallTimeout != null) window.clearTimeout(overallTimeout)
       if (lookupTimeout != null) window.clearTimeout(lookupTimeout)
-      if (abortHandler) params.signal?.removeEventListener('abort', abortHandler)
+      removeAbortListener?.()
       fn()
     }
 
@@ -379,17 +382,19 @@ export async function uploadVideoResumable(params: {
       },
     })
 
-    abortHandler = () => {
-      finish(() => {
+    if (params.signal) {
+      const abortUpload = () => {
+        if (settled) return
         upload.abort(true).catch(() => { /* best-effort */ })
-        reject(new Error('Upload cancelled.'))
-      })
+        finish(() => reject(new Error('Upload cancelled.')))
+      }
+      params.signal.addEventListener('abort', abortUpload, { once: true })
+      removeAbortListener = () => params.signal?.removeEventListener('abort', abortUpload)
+      if (params.signal.aborted) {
+        abortUpload()
+        return
+      }
     }
-    if (params.signal?.aborted) {
-      abortHandler()
-      return
-    }
-    params.signal?.addEventListener('abort', abortHandler, { once: true })
 
     // Overall wall-clock timeout so a stalled upload (e.g. server never
     // responding, retries exhausted) doesn't leave the UI stuck forever —

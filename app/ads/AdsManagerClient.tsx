@@ -632,11 +632,9 @@ export default function AdsManagerClient({
                           <span className={`${styles.status} ${styles[`status_${campaign.status}`] ?? ''}`}><span />{statusLabel(campaign.status)}</span>
                           {statusHint(campaign) ? <small className={styles.statusHint}>{statusHint(campaign)}</small> : null}
                         </td>
-                        <td data-label="Budget">
-                          {campaign.billing_mode === 'admin_free'
-                            ? <><strong>Free to place</strong><small className={styles.statusHint}>€0 advertiser charge</small></>
-                            : <><strong>{euro(campaign.spent_cents)} <span className={styles.muted}>of {euro(campaign.lifetime_budget_cents)}</span></strong><div className={styles.progressTrack} role="progressbar" aria-label={`${campaign.campaign_name} lifetime budget used`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: `${progress}%` }} /></div><small className={styles.statusHint}>Daily limit {euro(campaign.daily_budget_cents)}</small></>}
-                        </td>
+                        <td data-label="Budget">{campaign.billing_mode === 'admin_free'
+                          ? <><strong>Free to place</strong><small className={styles.statusHint}>€0 advertiser charge</small></>
+                          : <><strong>{euro(campaign.spent_cents)} <span className={styles.muted}>of {euro(campaign.lifetime_budget_cents)}</span></strong><div className={styles.progressTrack} role="progressbar" aria-label={`${campaign.campaign_name} lifetime budget used`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: `${progress}%` }} /></div><small className={styles.statusHint}>Daily limit {euro(campaign.daily_budget_cents)}</small></>}</td>
                         <td data-label="Results">
                           {campaign.metrics ? <><strong>{count(campaign.metrics.impressions)}</strong><span className={styles.resultUnit}> impressions</span><small className={styles.statusHint}>{count(campaign.metrics.clicks)} clicks</small></> : <span className={styles.muted}>Unavailable</span>}
                         </td>

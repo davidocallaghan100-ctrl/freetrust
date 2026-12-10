@@ -3,6 +3,7 @@ export const revalidate = 0
 
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { EXCLUDED_PUBLIC_PROFILE_ID } from '@/lib/profile/completion'
 
 // GET /api/impact/stats — aggregate stats for the /impact page hero.
 //
@@ -31,7 +32,8 @@ export async function GET() {
         .maybeSingle(),
       supabase
         .from('profiles')
-        .select('id', { count: 'exact', head: true }),
+        .select('id', { count: 'exact', head: true })
+        .neq('id', EXCLUDED_PUBLIC_PROFILE_ID),
       supabase
         .from('impact_donations')
         .select('amount, created_at'),

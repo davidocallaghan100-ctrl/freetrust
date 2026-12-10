@@ -168,6 +168,7 @@ export function campaignInsertValues(
     created_by: createdBy,
     owner_type: draft.ownerType,
     owner_id: draft.ownerId,
+    billing_mode: 'prepaid',
     livemode,
     status: 'draft',
   }

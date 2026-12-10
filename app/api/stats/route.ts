@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { EXCLUDED_PUBLIC_PROFILE_ID } from '@/lib/profile/completion'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -24,6 +25,7 @@ async function fetchActiveProfileIds(admin: ReturnType<typeof createAdminClient>
       .from('profiles')
       .select('id')
       .is('deleted_at', null)
+      .neq('id', EXCLUDED_PUBLIC_PROFILE_ID)
       .order('id', { ascending: true })
       .limit(PUBLIC_TRUST_STATS_PAGE_SIZE)
     if (lastId) query = query.gt('id', lastId)
@@ -173,11 +175,11 @@ export async function GET() {
       growthRes,
     ] = await Promise.allSettled([
       // Total members
-      supabase.from('profiles').select('id', { count: 'exact', head: true }).is('deleted_at', null),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }).is('deleted_at', null).neq('id', EXCLUDED_PUBLIC_PROFILE_ID),
       // Members this week
-      supabase.from('profiles').select('id', { count: 'exact', head: true }).is('deleted_at', null).gte('created_at', weekAgo),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }).is('deleted_at', null).neq('id', EXCLUDED_PUBLIC_PROFILE_ID).gte('created_at', weekAgo),
       // Members this month
-      supabase.from('profiles').select('id', { count: 'exact', head: true }).is('deleted_at', null).gte('created_at', monthAgo),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }).is('deleted_at', null).neq('id', EXCLUDED_PUBLIC_PROFILE_ID).gte('created_at', monthAgo),
       // Services listed (from listings table)
       supabase.from('listings').select('id', { count: 'exact', head: true }).eq('product_type', 'service').eq('status', 'active'),
       // Products listed (from listings table) — physical/digital/everything non-service
@@ -193,13 +195,13 @@ export async function GET() {
       // Communities
       supabase.from('communities').select('id', { count: 'exact', head: true }),
       // Recent member joins (for ticker)
-      supabase.from('profiles').select('id, full_name, location, created_at').is('deleted_at', null).order('created_at', { ascending: false }).limit(10),
+      supabase.from('profiles').select('id, full_name, location, created_at').is('deleted_at', null).neq('id', EXCLUDED_PUBLIC_PROFILE_ID).order('created_at', { ascending: false }).limit(10),
       // Recent trust events — pull from trust_balances (fallback: no ledger table)
       supabase.from('trust_balances').select('user_id, lifetime, updated_at').order('updated_at', { ascending: false }).limit(10),
       // Recent articles (for ticker)
       supabase.from('articles').select('id, title, created_at').eq('status', 'published').order('created_at', { ascending: false }).limit(5),
       // Growth: last 30 profiles with created_at for sparkline
-      supabase.from('profiles').select('created_at').is('deleted_at', null).order('created_at', { ascending: true }).limit(200),
+      supabase.from('profiles').select('created_at').is('deleted_at', null).neq('id', EXCLUDED_PUBLIC_PROFILE_ID).order('created_at', { ascending: true }).limit(200),
     ])
 
     // Helper to safely get count

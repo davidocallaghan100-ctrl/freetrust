@@ -1,4 +1,5 @@
 export type ProfileCompletionRecord = {
+  id?: string | null
   email?: string | null
   first_name?: string | null
   last_name?: string | null
@@ -10,6 +11,15 @@ export type ProfileCompletionRecord = {
   onboarding_complete?: boolean | null
   created_at?: string | null
   deleted_at?: string | null
+}
+
+// This internal account is retained for verification but must not appear in
+// public member discovery or public member totals. Keep its exclusion central
+// so API and client-side visibility checks use the same identity.
+export const EXCLUDED_PUBLIC_PROFILE_ID = '81cc4cfc-0242-4fdd-9192-16e9b830b2f9'
+
+export function isExcludedPublicProfileId(profileId: unknown) {
+  return profileId === EXCLUDED_PUBLIC_PROFILE_ID
 }
 
 // This is a private, non-member account reserved for App Store review. It
@@ -106,6 +116,7 @@ export function needsSignupProfileSetup(profile: ProfileCompletionRecord | null 
 }
 
 export function isCommunityVisibleProfile(profile: ProfileCompletionRecord | null | undefined) {
+  if (isExcludedPublicProfileId(profile?.id)) return false
   if (isAppReviewAccount(profile)) return false
   return getProfileCompletionIssues(profile).length === 0
 }

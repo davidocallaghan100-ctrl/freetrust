@@ -78,7 +78,11 @@ export async function POST(
           .eq('id', user.id)
           .maybeSingle()
         const likerName = likerProfile?.full_name ?? likerProfile?.username ?? 'Someone'
-        const itemType = sideComment.item_type === 'article' ? 'article' : 'service'
+        const itemType = sideComment.item_type === 'article'
+          ? 'article'
+          : sideComment.item_type === 'product'
+            ? 'product'
+            : 'service'
 
         await admin.from('notifications').insert({
           user_id: sideComment.user_id,

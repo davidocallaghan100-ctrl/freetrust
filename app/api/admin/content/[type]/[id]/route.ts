@@ -60,7 +60,10 @@ export async function DELETE(
         console.error('[DELETE /api/admin/content/listing] lookup failed:', error.message)
         return NextResponse.json({ error: 'Could not verify listing' }, { status: 500 })
       }
-      if (!data || (params.type === 'service') !== (data.product_type === 'service')) {
+      const isExpectedListingType = params.type === 'service'
+        ? data?.product_type === 'service'
+        : ['physical', 'digital', 'product'].includes(data?.product_type ?? '')
+      if (!data || !isExpectedListingType) {
         return NextResponse.json({ error: 'Listing not found' }, { status: 404 })
       }
       ownerId = data.seller_id

@@ -1,4 +1,4 @@
-/** Server-only, read-only CJ Dropshipping client for catalogue discovery. */
+/** Server-only CJ Dropshipping client for catalogue discovery and gated order fulfilment. */
 import 'server-only'
 
 const CJ_API_BASE = 'https://developers.cjdropshipping.com/api2.0/v1'
@@ -71,7 +71,9 @@ export class CjApiError extends Error {
 }
 
 export type CjProductSummary = {
-  id?: string
+  id?: string | number
+  pid?: string | number
+  productId?: string | number
   nameEn?: string
   sku?: string
   bigImage?: string
@@ -82,6 +84,19 @@ export type CjProductSummary = {
   productType?: string
   totalVerifiedInventory?: number | string
   verifiedWarehouse?: number | string
+}
+
+/** Normalize a supplier product identifier without accepting rounded/unsafe numeric IDs. */
+export function normalizeCjProductId(value: unknown): string | null {
+  let id: string
+  if (typeof value === 'string') {
+    id = value.trim()
+  } else if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) {
+    id = String(value)
+  } else {
+    return null
+  }
+  return /^[A-Za-z0-9-]{1,64}$/.test(id) ? id : null
 }
 
 type ProductSearchPage = {
@@ -168,6 +183,46 @@ export type CjFreightQuote = {
   errorEn?: string | null
 }
 
+export type CjCreateOrderInput = {
+  orderNumber: string
+  shippingZip?: string
+  shippingProvince?: string
+  shippingCity: string
+  shippingCounty?: string
+  shippingPhone: string
+  shippingCustomerName: string
+  shippingAddress: string
+  shippingAddress2?: string
+  email?: string
+  fromCountryCode: string
+  logisticName: string
+  variantId: string
+  quantity: number
+}
+
+export type CjCreatedOrder = {
+  orderId?: string
+  orderNumber?: string
+  shipmentOrderId?: string
+  orderStatus?: string
+  actualPayment?: number | string
+}
+
+export type CjOrderDetail = {
+  orderId?: string
+  orderNum?: string
+  orderNumber?: string
+  isSandbox?: boolean | number | string
+  cjOrderId?: string | null
+  cjOrderCode?: string | null
+  orderStatus?: string
+  subStatus?: string | null
+  shipmentOrderId?: string | null
+  trackNumber?: string | null
+  trackingProvider?: string | null
+  trackingUrl?: string | null
+}
+
 type ClientOptions = {
   apiKey?: string
   fetchImpl?: typeof fetch
@@ -194,6 +249,23 @@ export function verifiedStockByVariant(data: CjProductInventory): VerifiedVarian
       totalVerifiedQuantity: warehouses.reduce((sum, warehouse) => sum + warehouse.quantity, 0),
     }]
   })
+}
+
+/** Returns CJ-managed verified warehouse quantity, including an explicit zero; missing data stays unknown. */
+export function verifiedWarehouseQuantity(
+  data: CjProductInventory,
+  variantId: string,
+  countryCode: string,
+): number | null {
+  const variant = (Array.isArray(data?.variantInventories) ? data.variantInventories : [])
+    .find((candidate) => candidate?.vid === variantId)
+  const warehouse = (Array.isArray(variant?.inventory) ? variant.inventory : [])
+    .find((candidate) => Number(candidate?.verifiedWarehouse) === 1
+      && typeof candidate.countryCode === 'string'
+      && candidate.countryCode.toUpperCase() === countryCode.toUpperCase())
+  if (!warehouse) return null
+  const quantity = typeof warehouse.cjInventory === 'number' ? warehouse.cjInventory : Number(warehouse.cjInventory)
+  return Number.isSafeInteger(quantity) && quantity >= 0 ? quantity : null
 }
 
 export class CjDropshippingClient {
@@ -363,5 +435,145 @@ export class CjDropshippingClient {
       }),
     })
     return Array.isArray(data) ? data.filter(isObject) as CjFreightQuote[] : []
+  }
+
+  /** Create one normal CJ-variant dropshipping order without initiating payment. */
+  async createOrderV3(input: CjCreateOrderInput): Promise<CjCreatedOrder> {
+    return this.createOrderV3WithSandboxMode(input, false)
+  }
+
+  /**
+   * Create a CJ sandbox order for an explicitly enabled smoke test.
+   * CJ documents that sandbox orders use simulated payment and generate no
+   * real logistics/fulfilment; keep this separate from the live order path.
+   */
+  async createSandboxOrderV3(input: CjCreateOrderInput): Promise<CjCreatedOrder> {
+    if (process.env.CJ_SANDBOX_TEST_ENABLED !== 'true') {
+      throw new CjApiError('CJ sandbox order creation is not enabled')
+    }
+    return this.createOrderV3WithSandboxMode(input, true)
+  }
+
+  private async createOrderV3WithSandboxMode(
+    input: CjCreateOrderInput,
+    sandbox: boolean,
+  ): Promise<CjCreatedOrder> {
+    assertCjId(input.orderNumber, 'FreeTrust order number')
+    if (input.orderNumber.length > 50) throw new Error('FreeTrust order number is too long')
+    assertCjId(input.variantId, 'Variant ID')
+    if (input.fromCountryCode !== input.fromCountryCode.toUpperCase() || !/^[A-Z]{2}$/.test(input.fromCountryCode)) {
+      throw new Error('CJ shipping origin country is invalid')
+    }
+    if (!input.logisticName.trim() || input.logisticName.length > 50) throw new Error('CJ logistics service is invalid')
+    if (!Number.isInteger(input.quantity) || input.quantity !== 1) throw new Error('CJ supplier order quantity must be one')
+
+    const requiredFields = [input.shippingCustomerName, input.shippingAddress, input.shippingCity, input.shippingPhone]
+    if (requiredFields.some((value) => !value.trim())) throw new Error('CJ shipping recipient is incomplete')
+    const data = await this.request<CjCreatedOrder>('/shopping/order/createOrderV3', {
+      method: 'POST',
+      body: JSON.stringify({
+        orderNumber: input.orderNumber,
+        shippingZip: input.shippingZip ?? '',
+        shippingCountry: 'Ireland',
+        shippingCountryCode: 'IE',
+        shippingProvince: input.shippingProvince ?? '',
+        shippingCity: input.shippingCity,
+        shippingCounty: input.shippingCounty ?? '',
+        shippingPhone: input.shippingPhone,
+        shippingCustomerName: input.shippingCustomerName,
+        shippingAddress: input.shippingAddress,
+        shippingAddress2: input.shippingAddress2 ?? '',
+        email: input.email ?? '',
+        logisticName: input.logisticName,
+        fromCountryCode: input.fromCountryCode,
+        // CJ documents iossType 1 as No IOSS; the recipient pays import VAT and related fees.
+        // This is deliberately fixed and cannot be changed by a product or environment setting.
+        iossType: 1,
+        orderFlow: 1,
+        shopLogisticsType: 2,
+        isSandbox: sandbox ? 1 : 0,
+        products: [{ vid: input.variantId, quantity: 1, storeLineItemId: `${input.orderNumber}-1` }],
+      }),
+    })
+    if (!data || typeof data.orderId !== 'string' || !data.orderId.trim()) {
+      throw new CjApiError('CJ order creation returned no order ID')
+    }
+    return data
+  }
+
+  /** CJ Add Cart is a state transition; callers persist the started step before invoking it. */
+  async addOrderToCart(orderId: string): Promise<{ successCount?: number; addSuccessOrders?: string[] }> {
+    assertCjId(orderId, 'CJ order ID')
+    const data = await this.request<{ successCount?: number; addSuccessOrders?: string[] }>('/shopping/order/addCart', {
+      method: 'POST',
+      body: JSON.stringify({ cjOrderIdList: [orderId] }),
+    })
+    if (data?.successCount !== 1 || !data.addSuccessOrders?.includes(orderId)) {
+      throw new CjApiError('CJ did not confirm that the order was added to its cart')
+    }
+    return data
+  }
+
+  /** Confirm the cart and require CJ's parent shipment ID before proceeding. */
+  async confirmOrderCart(orderId: string): Promise<{ shipmentsId: string; submitSuccess: true }> {
+    assertCjId(orderId, 'CJ order ID')
+    const data = await this.request<{ shipmentsId?: string | null; submitSuccess?: boolean; result?: number }>(
+      '/shopping/order/addCartConfirm',
+      { method: 'POST', body: JSON.stringify({ cjOrderIdList: [orderId] }) },
+    )
+    if (data?.result !== 0 || data.submitSuccess !== true || typeof data.shipmentsId !== 'string' || !data.shipmentsId.trim()) {
+      throw new CjApiError('CJ did not confirm the order cart')
+    }
+    return { shipmentsId: data.shipmentsId, submitSuccess: true }
+  }
+
+  /** Generate the CJ parent order and payment ID; no payment is made here. */
+  async saveGenerateParentOrder(shipmentOrderId: string): Promise<{
+    payId: string
+    parentOrderId?: string
+    payableAmountUsdCents: number | null
+  }> {
+    assertCjId(shipmentOrderId, 'CJ shipment order ID')
+    const data = await this.request<{
+      payId?: string
+      parentOrderId?: string | null
+      orderMoney?: number | string
+      paymentInformation?: { payableAmount?: number | string | null; actualPayment?: number | string | null }
+    }>('/shopping/order/saveGenerateParentOrder', {
+      method: 'POST',
+      body: JSON.stringify({ shipmentOrderId }),
+    })
+    if (typeof data?.payId !== 'string' || !data.payId.trim()) {
+      throw new CjApiError('CJ parent order returned no payment ID')
+    }
+    const amount = data.paymentInformation?.payableAmount ?? data.paymentInformation?.actualPayment
+    const parsedAmount = amount === null || amount === undefined ? Number.NaN : Number(amount)
+    const payableAmountUsdCents = Number.isFinite(parsedAmount) && parsedAmount >= 0
+      ? Math.round(parsedAmount * 100)
+      : null
+    return {
+      payId: data.payId,
+      ...(typeof data.parentOrderId === 'string' && data.parentOrderId.trim() ? { parentOrderId: data.parentOrderId } : {}),
+      payableAmountUsdCents,
+    }
+  }
+
+  /** The only method that deducts CJ account balance; caller must enforce caps and gates. */
+  async payBalanceV2(shipmentOrderId: string, payId: string): Promise<void> {
+    assertCjId(shipmentOrderId, 'CJ shipment order ID')
+    assertCjId(payId, 'CJ payment ID')
+    await this.request<unknown>('/shopping/pay/payBalanceV2', {
+      method: 'POST',
+      body: JSON.stringify({ shipmentOrderId, payId }),
+    })
+  }
+
+  /** Read one CJ order; the official endpoint accepts the original custom order number. */
+  async getOrderDetail(orderIdOrNumber: string): Promise<CjOrderDetail> {
+    assertCjId(orderIdOrNumber, 'CJ order reference')
+    const params = new URLSearchParams({ orderId: orderIdOrNumber })
+    const data = await this.request<CjOrderDetail>(`/shopping/order/getOrderDetail?${params.toString()}`)
+    if (!data || typeof data !== 'object') throw new CjApiError('CJ order lookup returned no order')
+    return data
   }
 }

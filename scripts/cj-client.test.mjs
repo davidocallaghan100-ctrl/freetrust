@@ -9,7 +9,8 @@ registerHooks({
   },
 })
 
-const { CjDropshippingClient, verifiedStockByVariant } = await import('../lib/fulfillment/cj-client.ts')
+const { CjDropshippingClient, normalizeCjProductId, verifiedStockByVariant } = await import('../lib/fulfillment/cj-client.ts')
+const { sandboxPayableWithinApprovedMaximum } = await import('../lib/fulfillment/cj-pricing.ts')
 
 function cjResponse(data) {
   return new Response(JSON.stringify({ code: 200, result: true, success: true, data }), {
@@ -37,6 +38,27 @@ test('stock summary includes only positive CJ-managed verified warehouse units',
     { vid: 'variant-2', inventory: [{ countryCode: 'IE', verifiedWarehouse: 1, cjInventory: 0 }] },
   ] })
   assert.deepEqual(result, [{ variantId: 'variant-1', warehouses: [{ countryCode: 'DE', quantity: 5 }], totalVerifiedQuantity: 5 }])
+})
+
+test('CJ product identifiers normalize string and safe numeric response shapes without rounding', () => {
+  assert.equal(normalizeCjProductId(' product-123 '), 'product-123')
+  assert.equal(normalizeCjProductId(123456), '123456')
+  assert.equal(normalizeCjProductId(Number.MAX_SAFE_INTEGER), String(Number.MAX_SAFE_INTEGER))
+  assert.equal(normalizeCjProductId(Number.MAX_SAFE_INTEGER + 1), null)
+  assert.equal(normalizeCjProductId(12.5), null)
+  assert.equal(normalizeCjProductId('bad/id'), null)
+  assert.equal(normalizeCjProductId(null), null)
+})
+
+test('sandbox simulated payment requires a positive payable within an explicit per-test maximum', () => {
+  assert.equal(sandboxPayableWithinApprovedMaximum(1000, 1000), true)
+  assert.equal(sandboxPayableWithinApprovedMaximum(999, 1000), true)
+  assert.equal(sandboxPayableWithinApprovedMaximum(1001, 1000), false)
+  assert.equal(sandboxPayableWithinApprovedMaximum(0, 1000), false)
+  assert.equal(sandboxPayableWithinApprovedMaximum(1000, 0), false)
+  assert.equal(sandboxPayableWithinApprovedMaximum(1000.5, 2000), false)
+  assert.equal(sandboxPayableWithinApprovedMaximum(Number.MAX_SAFE_INTEGER + 1, Number.MAX_SAFE_INTEGER), false)
+  assert.equal(sandboxPayableWithinApprovedMaximum(null, 2000), false)
 })
 
 test('search is restricted to active CJ supplier products with verified inventory filters', async () => {
@@ -145,4 +167,111 @@ test('freight rejects missing CJ logistics properties before any API request', a
     weightGrams: 100, wrapWeightGrams: 120, volumeMm3: 60000, productProperties: [],
   }), /logistics properties are required/i)
   assert.equal(calls, 0)
+})
+
+test('CJ supplier order endpoints enforce the create-cart-confirm-parent-payment sequence', async () => {
+  const calls = []
+  const client = new CjDropshippingClient(clientOptions('test-order-sequence', async (input, init = {}) => {
+    const url = new URL(String(input))
+    if (url.pathname.endsWith('/authentication/getAccessToken')) return tokenResponse()
+    const body = init.body ? JSON.parse(String(init.body)) : null
+    calls.push({ path: url.pathname, query: url.searchParams.toString(), method: init.method, body })
+    if (url.pathname.endsWith('/shopping/order/createOrderV3')) return cjResponse({ orderId: 'cj-order-1', orderNumber: 'FTCJ123' })
+    if (url.pathname.endsWith('/shopping/order/addCart')) return cjResponse({ successCount: 1, addSuccessOrders: ['cj-order-1'] })
+    if (url.pathname.endsWith('/shopping/order/addCartConfirm')) return cjResponse({ result: 0, submitSuccess: true, shipmentsId: 'shipment-1' })
+    if (url.pathname.endsWith('/shopping/order/saveGenerateParentOrder')) {
+      return cjResponse({ payId: 'pay-1', parentOrderId: 'parent-1', paymentInformation: { payableAmount: '10.25' } })
+    }
+    if (url.pathname.endsWith('/shopping/pay/payBalanceV2')) return cjResponse({ success: true })
+    if (url.pathname.endsWith('/shopping/order/getOrderDetail')) {
+      return cjResponse({ orderId: 'cj-order-1', orderNumber: 'FTCJ123', shipmentOrderId: 'shipment-1', orderStatus: 'PROCESSING' })
+    }
+    throw new Error(`Unexpected CJ endpoint: ${url.pathname}`)
+  }))
+
+  const created = await client.createOrderV3({
+    orderNumber: 'FTCJ123', shippingZip: 'D02 X285', shippingCity: 'Dublin', shippingCounty: 'Dublin',
+    shippingPhone: '+353871234567', shippingCustomerName: 'Test Recipient', shippingAddress: '1 Test Street',
+    fromCountryCode: 'DE', logisticName: 'CJ Ireland service',
+    variantId: 'variant-1', quantity: 1,
+  })
+  await client.addOrderToCart(created.orderId)
+  const confirmed = await client.confirmOrderCart(created.orderId)
+  const parent = await client.saveGenerateParentOrder(confirmed.shipmentsId)
+  await client.payBalanceV2(confirmed.shipmentsId, parent.payId)
+  const detail = await client.getOrderDetail('FTCJ123')
+
+  assert.deepEqual(calls.map((call) => call.path.split('/').at(-1)?.split('?')[0]), [
+    'createOrderV3', 'addCart', 'addCartConfirm', 'saveGenerateParentOrder', 'payBalanceV2', 'getOrderDetail',
+  ])
+  assert.equal(calls[0].body.iossType, 1)
+  assert.equal('iossNumber' in calls[0].body, false)
+  assert.equal('shopAmount' in calls[0].body, false)
+  assert.equal(calls[0].body.shippingCountry, 'Ireland')
+  assert.equal(calls[0].body.shippingCountryCode, 'IE')
+  assert.equal(calls[0].body.isSandbox, 0)
+  assert.deepEqual(calls[0].body.products, [{ vid: 'variant-1', quantity: 1, storeLineItemId: 'FTCJ123-1' }])
+  assert.deepEqual(calls[1].body.cjOrderIdList, ['cj-order-1'])
+  assert.deepEqual(calls[2].body.cjOrderIdList, ['cj-order-1'])
+  assert.equal(calls[3].body.shipmentOrderId, 'shipment-1')
+  assert.equal(calls[4].body.payId, 'pay-1')
+  assert.equal(calls[5].query, 'orderId=FTCJ123')
+  assert.equal(parent.payableAmountUsdCents, 1025)
+  assert.equal(parent.parentOrderId, 'parent-1')
+  assert.equal(detail.shipmentOrderId, 'shipment-1')
+})
+
+test('CJ order creation fixes the supplier request to no-IOSS even if legacy override fields are supplied', async () => {
+  const calls = []
+  const client = new CjDropshippingClient(clientOptions('test-order-no-ioss', async (input, init = {}) => {
+    const url = new URL(String(input))
+    if (url.pathname.endsWith('/authentication/getAccessToken')) return tokenResponse()
+    calls.push(JSON.parse(String(init.body)))
+    return cjResponse({ orderId: 'cj-order-no-ioss' })
+  }))
+  await client.createOrderV3({
+    orderNumber: 'FTCJ123', shippingCity: 'Dublin', shippingPhone: '+353871234567',
+    shippingCustomerName: 'Test Recipient', shippingAddress: '1 Test Street', fromCountryCode: 'DE',
+    logisticName: 'CJ Ireland service', variantId: 'variant-1', quantity: 1,
+    iossType: 2, iossNumber: 'MUST-NOT-BE-SENT', shopAmountUsdCents: 1200,
+  })
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].iossType, 1)
+  assert.equal('iossNumber' in calls[0], false)
+  assert.equal('shopAmount' in calls[0], false)
+})
+
+test('CJ sandbox order creation requires an explicit gate and sends isSandbox=1', async () => {
+  const envKey = 'CJ_SANDBOX_TEST_ENABLED'
+  const previous = process.env[envKey]
+  const calls = []
+  const client = new CjDropshippingClient(clientOptions('test-sandbox-order', async (input, init = {}) => {
+    const url = new URL(String(input))
+    if (url.pathname.endsWith('/authentication/getAccessToken')) return tokenResponse()
+    calls.push({ path: url.pathname, body: JSON.parse(String(init.body)) })
+    return cjResponse({ orderId: 'sandbox-order-1', orderNumber: 'FTCJTEST123456' })
+  }))
+  const input = {
+    orderNumber: 'FTCJTEST123456', shippingCity: 'Dublin', shippingPhone: '+353870000000',
+    shippingCustomerName: 'FreeTrust CJ Sandbox Test', shippingAddress: '1 Sandbox Test Road',
+    fromCountryCode: 'DE', logisticName: 'Test logistics', variantId: 'variant-1', quantity: 1,
+  }
+
+  try {
+    delete process.env[envKey]
+    await assert.rejects(client.createSandboxOrderV3(input), /sandbox order creation is not enabled/i)
+    assert.equal(calls.length, 0)
+
+    process.env[envKey] = 'true'
+    const created = await client.createSandboxOrderV3(input)
+    assert.equal(created.orderId, 'sandbox-order-1')
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].path.endsWith('/shopping/order/createOrderV3'), true)
+    assert.equal(calls[0].body.isSandbox, 1)
+    assert.equal(calls[0].body.iossType, 1)
+    assert.equal(calls[0].body.shippingCountryCode, 'IE')
+  } finally {
+    if (previous === undefined) delete process.env[envKey]
+    else process.env[envKey] = previous
+  }
 })

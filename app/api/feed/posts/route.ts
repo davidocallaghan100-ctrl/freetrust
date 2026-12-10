@@ -1,8 +1,11 @@
 export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { notifyAllMembersNewPost } from '@/lib/notifications/new-post-fanout'
 import { REAL_EVENT_SOURCE_FILTER, REAL_JOB_SOURCE_FILTER } from '@/lib/dataIntegrity'
+import { buildListingFeedCard, mergeUnifiedFeedPage } from '@/lib/feed/listingItems'
+import { blockedUserIdsFromLookup, FeedBlockLookupError } from '@/lib/feed/blockLookup'
 
 // Shape returned to the client — matches FeedPost in components/PostCard
 type FeedItem = {
@@ -12,6 +15,7 @@ type FeedItem = {
   content: string | null
   media_url: string | null
   media_type: string | null
+  media_urls?: string[] | null
   music_background_url?: string | null
   music_waveform?: number[] | null
   title: string | null
@@ -56,10 +60,9 @@ async function getBlockedUserIds(supabase: SupabaseLike, userId: string | null):
     .select('blocked_id')
     .eq('blocker_id', userId)
   if (error) {
-    console.warn('[feed/posts] user block lookup skipped:', error.message)
-    return []
+    console.warn('[feed/posts] user block lookup failed:', error.message)
   }
-  return (data ?? []).map((row: { blocked_id: string }) => row.blocked_id).filter(Boolean)
+  return blockedUserIdsFromLookup(data, error)
 }
 
 function withoutBlockedAuthors<T extends { user_id: string | null }>(items: T[], blockedUserIds: string[]): T[] {
@@ -112,7 +115,7 @@ type ReactionSummary = { trust: number; love: number; insightful: number; collab
 async function withSideTableReactions(
   supabase: SupabaseLike,
   items: FeedItem[],
-  itemType: 'article' | 'service',
+  itemType: 'article' | 'service' | 'product',
   userId: string | null,
 ): Promise<FeedItem[]> {
   if (items.length === 0) return items
@@ -199,6 +202,9 @@ export async function GET(req: NextRequest) {
     if (filter === 'services') {
       return await fetchServices(supabase, offset, limit, user?.id ?? null, blockedUserIds)
     }
+    if (filter === 'products') {
+      return await fetchProducts(supabase, offset, limit, user?.id ?? null, blockedUserIds)
+    }
     if (filter === 'jobs') {
       return await fetchJobs(supabase, offset, limit, blockedUserIds)
     }
@@ -208,12 +214,12 @@ export async function GET(req: NextRequest) {
 
     // ── feed_posts query (all/discover / media / photos / videos / trending / following) ─────
     // All/Discover is the canonical newsfeed. Keep it complete and stable:
-    // fetch from the start of each source window, merge by created_at, then
-    // apply the global page slice once. The previous wider-candidate ranking
+    // fetch from the start of each source window, include one lookahead item,
+    // merge by created_at, then apply the global page slice once. The previous wider-candidate ranking
     // fetched 60 rows for page 1, sliced to 20, then page 2 started at row 60;
     // posts ranked 21–60 could therefore disappear entirely.
     const isUnifiedAll = !isProfileScoped && (filter === 'all' || filter === 'discover')
-    const fetchLimit = isUnifiedAll ? offset + limit : limit
+    const fetchLimit = isUnifiedAll ? offset + limit + 1 : limit
 
     // NOTE: keep this select list as a single template literal. Supabase's
     // typed client infers the row type from the literal argument; splitting
@@ -451,6 +457,9 @@ export async function GET(req: NextRequest) {
     })
   } catch (err) {
     console.error('[feed/posts GET]', err)
+    if (err instanceof FeedBlockLookupError) {
+      return NextResponse.json({ error: 'Feed privacy settings are temporarily unavailable' }, { status: 503 })
+    }
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
@@ -458,10 +467,6 @@ export async function GET(req: NextRequest) {
 // ── Side-table fetchers ────────────────────────────────────────────────────
 // Each one queries a different table and maps the result to the FeedItem shape
 // so PostCard can render them without changes.
-
-function byNewestCreatedAt(a: FeedItem, b: FeedItem): number {
-  return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-}
 
 async function buildUnifiedAllFeed(
   supabase: SupabaseLike,
@@ -472,20 +477,73 @@ async function buildUnifiedAllFeed(
   userId: string | null,
   blockedUserIds: string[],
 ): Promise<{ posts: FeedItem[]; hasMore: boolean }> {
-  const [articles, services] = await Promise.all([
+  const [articles, services, products] = await Promise.all([
     loadArticles(supabase, 0, sourceWindow, userId, blockedUserIds),
     loadServices(supabase, 0, sourceWindow, userId, blockedUserIds),
+    loadProducts(supabase, 0, sourceWindow, userId, blockedUserIds),
   ])
 
-  const merged = [...feedPosts, ...articles, ...services].sort(byNewestCreatedAt)
-  return {
-    posts: merged.slice(offset, offset + limit),
-    hasMore: merged.length > offset + limit,
+  return mergeUnifiedFeedPage([...feedPosts, ...articles, ...services, ...products], offset, limit)
+}
+
+type ListingBrands = {
+  businesses: Map<string, { id: string; name: string; logo_url: string | null }>
+  organisations: Map<string, { id: string; name: string; slug: string | null; logo_url: string | null }>
+}
+
+async function loadListingBrands(rows: Record<string, unknown>[]): Promise<ListingBrands> {
+  const businessIds = Array.from(new Set(rows
+    .map(row => typeof row.business_id === 'string' ? row.business_id : null)
+    .filter((id): id is string => Boolean(id))))
+  const organisationIds = Array.from(new Set(rows
+    .map(row => typeof row.organisation_id === 'string' ? row.organisation_id : null)
+    .filter((id): id is string => Boolean(id))))
+  const businesses: ListingBrands['businesses'] = new Map()
+  const organisations: ListingBrands['organisations'] = new Map()
+  if (businessIds.length === 0 && organisationIds.length === 0) return { businesses, organisations }
+
+  // `businesses` has no browser SELECT policy in the production schema. Read
+  // only public display columns with the server-only client, and only for
+  // associations on already-filtered active listings.
+  const admin = createAdminClient()
+  if (businessIds.length > 0) {
+    const { data, error } = await admin
+      .from('businesses')
+      .select('id, name, logo_url')
+      .eq('status', 'active')
+      .in('id', businessIds)
+    if (error) {
+      console.warn('[feed/posts] business listing attribution lookup skipped:', error.message)
+    } else {
+      for (const row of (data ?? []) as Array<{ id: string; name: string | null; logo_url: string | null }>) {
+        if (row.name?.trim()) businesses.set(row.id, { id: row.id, name: row.name.trim(), logo_url: row.logo_url ?? null })
+      }
+    }
   }
+  if (organisationIds.length > 0) {
+    const { data, error } = await admin
+      .from('organisations')
+      .select('id, name, slug, logo_url')
+      .eq('status', 'active')
+      .in('id', organisationIds)
+    if (error) {
+      console.warn('[feed/posts] organisation listing attribution lookup skipped:', error.message)
+    } else {
+      for (const row of (data ?? []) as Array<{ id: string; name: string | null; slug: string | null; logo_url: string | null }>) {
+        if (row.name?.trim()) organisations.set(row.id, { id: row.id, name: row.name.trim(), slug: row.slug ?? null, logo_url: row.logo_url ?? null })
+      }
+    }
+  }
+  return { businesses, organisations }
+}
+
+function listingNumber(value: unknown): number | null {
+  const number = typeof value === 'number' ? value : typeof value === 'string' && value.trim() ? Number(value) : NaN
+  return Number.isFinite(number) && number >= 0 ? number : null
 }
 
 async function loadArticles(supabase: SupabaseLike, offset: number, limit: number, userId: string | null = null, blockedUserIds: string[] = []): Promise<FeedItem[]> {
-  const { data, error } = await supabase
+  let query = supabase
     .from('articles')
     .select(`
       id, author_id, title, slug, excerpt, body, featured_image_url,
@@ -496,7 +554,13 @@ async function loadArticles(supabase: SupabaseLike, offset: number, limit: numbe
     `)
     .eq('status', 'published')
     .order('published_at', { ascending: false })
-    .range(offset, offset + limit - 1)
+
+  // Apply blocks before pagination so hidden authors do not consume source
+  // slots and silently reduce the visible organic feed window.
+  if (blockedUserIds.length > 0) {
+    query = query.not('author_id', 'in', `(${blockedUserIds.map(id => `"${id}"`).join(',')})`)
+  }
+  const { data, error } = await query.range(offset, offset + limit - 1)
 
   if (error) {
     console.error('[feed/posts articles]', error.message)
@@ -575,24 +639,32 @@ async function loadServices(supabase: SupabaseLike, offset: number, limit: numbe
   // Services live in the `listings` table with product_type='service'.
   // Same canonical pattern as app/services/page.tsx and
   // app/api/admin/content/route.ts. There is no separate `services` table.
-  const { data, error } = await supabase
+  let query = supabase
     .from('listings')
     .select(`
-      id, seller_id, title, description, category, price, currency, cover_image, created_at,
+      id, seller_id, title, description, category, price, currency, cover_image, images,
+      business_id, organisation_id, created_at,
       seller:profiles!seller_id(id, full_name, avatar_url, trust_balance, is_verified, verified_at, verification_status)
     `)
     .eq('product_type', 'service')
     .eq('status', 'active')
+    .lte('created_at', new Date().toISOString())
     .order('created_at', { ascending: false })
-    .range(offset, offset + limit - 1)
+
+  if (blockedUserIds.length > 0) {
+    query = query.not('seller_id', 'in', `(${blockedUserIds.map(id => `"${id}"`).join(',')})`)
+  }
+  const { data, error } = await query.range(offset, offset + limit - 1)
 
   if (error) {
     console.error('[feed/posts services]', error.message)
     return []
   }
 
-  const serviceIds = (data ?? []).map((s: Record<string, unknown>) => s.id as string)
+  const listingRows = (data ?? []) as Record<string, unknown>[]
+  const serviceIds = listingRows.map(s => s.id as string)
   const serviceCommentCounts: Record<string, number> = {}
+  const brands = await loadListingBrands(listingRows)
   if (serviceIds.length > 0) {
     const { data: comments, error: commentsError } = await supabase
       .from('feed_item_comments')
@@ -609,24 +681,100 @@ async function loadServices(supabase: SupabaseLike, offset: number, limit: numbe
     }
   }
 
-  const items: FeedItem[] = (data ?? []).map((s: Record<string, unknown>) => ({
-    id: `service-${s.id}`,
-    user_id: s.seller_id as string,
-    type: 'service',
-    content: (s.description as string) ?? null,
-    media_url: (s.cover_image as string) ?? null,
-    media_type: s.cover_image ? 'image' : null,
-    title: s.title as string,
-    link_url: `/services/${s.id}`,
-    likes_count: 0,
-    comments_count: serviceCommentCounts[s.id as string] ?? 0,
-    saves_count: 0,
-    views_count: 0,
-    created_at: s.created_at as string,
-    profiles: normaliseProfile(s.seller),
-  }))
+  const items: FeedItem[] = listingRows.map(s => {
+    const businessId = typeof s.business_id === 'string' ? s.business_id : null
+    const organisationId = typeof s.organisation_id === 'string' ? s.organisation_id : null
+    return buildListingFeedCard({
+      id: s.id as string,
+      kind: 'service',
+      sellerId: typeof s.seller_id === 'string' ? s.seller_id : null,
+      seller: normaliseProfile(s.seller),
+      title: s.title as string,
+      description: (s.description as string | null) ?? null,
+      category: (s.category as string | null) ?? null,
+      price: listingNumber(s.price),
+      currency: (s.currency as string | null) ?? null,
+      coverImage: (s.cover_image as string | null) ?? null,
+      images: s.images,
+      createdAt: s.created_at as string,
+      organisation: organisationId ? brands.organisations.get(organisationId) ?? null : null,
+      business: businessId ? brands.businesses.get(businessId) ?? null : null,
+      commentsCount: serviceCommentCounts[s.id as string] ?? 0,
+    })
+  })
 
   return withoutBlockedAuthors(await withProfileVerificationBadges(supabase, await withSideTableReactions(supabase, items, 'service', userId)), blockedUserIds)
+}
+
+async function loadProducts(supabase: SupabaseLike, offset: number, limit: number, userId: string | null = null, blockedUserIds: string[] = []): Promise<FeedItem[]> {
+  // Product listing values used by the marketplace are `physical` and
+  // `digital`; `product` is also allowed by a legacy NOT VALID constraint.
+  // Grassroots rows are intentionally excluded from this product feed.
+  let query = supabase
+    .from('listings')
+    .select(`
+      id, seller_id, title, description, category, price, currency, cover_image, images,
+      business_id, organisation_id, created_at,
+      seller:profiles!seller_id(id, full_name, avatar_url, trust_balance, is_verified, verified_at, verification_status)
+    `)
+    .in('product_type', ['physical', 'digital', 'product'])
+    .eq('status', 'active')
+    .lte('created_at', new Date().toISOString())
+    .order('created_at', { ascending: false })
+
+  if (blockedUserIds.length > 0) {
+    query = query.not('seller_id', 'in', `(${blockedUserIds.map(id => `"${id}"`).join(',')})`)
+  }
+  const { data, error } = await query.range(offset, offset + limit - 1)
+
+  if (error) {
+    console.error('[feed/posts products]', error.message)
+    return []
+  }
+
+  const listingRows = (data ?? []) as Record<string, unknown>[]
+  const productIds = listingRows.map(product => product.id as string)
+  const productCommentCounts: Record<string, number> = {}
+  const brands = await loadListingBrands(listingRows)
+  if (productIds.length > 0) {
+    const { data: comments, error: commentsError } = await supabase
+      .from('feed_item_comments')
+      .select('item_id')
+      .eq('item_type', 'product')
+      .in('item_id', productIds)
+    if (commentsError) {
+      console.warn('[feed/posts products] feed item comment count skipped:', commentsError.message)
+    } else {
+      for (const row of comments ?? []) {
+        const productId = (row as { item_id: string }).item_id
+        productCommentCounts[productId] = (productCommentCounts[productId] ?? 0) + 1
+      }
+    }
+  }
+
+  const items: FeedItem[] = listingRows.map(product => {
+    const businessId = typeof product.business_id === 'string' ? product.business_id : null
+    const organisationId = typeof product.organisation_id === 'string' ? product.organisation_id : null
+    return buildListingFeedCard({
+      id: product.id as string,
+      kind: 'product',
+      sellerId: typeof product.seller_id === 'string' ? product.seller_id : null,
+      seller: normaliseProfile(product.seller),
+      title: product.title as string,
+      description: (product.description as string | null) ?? null,
+      category: (product.category as string | null) ?? null,
+      price: listingNumber(product.price),
+      currency: (product.currency as string | null) ?? null,
+      coverImage: (product.cover_image as string | null) ?? null,
+      images: product.images,
+      createdAt: product.created_at as string,
+      organisation: organisationId ? brands.organisations.get(organisationId) ?? null : null,
+      business: businessId ? brands.businesses.get(businessId) ?? null : null,
+      commentsCount: productCommentCounts[product.id as string] ?? 0,
+    })
+  })
+
+  return withoutBlockedAuthors(await withProfileVerificationBadges(supabase, await withSideTableReactions(supabase, items, 'product', userId)), blockedUserIds)
 }
 
 async function fetchArticles(supabase: SupabaseLike, offset: number, limit: number, userId: string | null, blockedUserIds: string[]) {
@@ -635,8 +783,13 @@ async function fetchArticles(supabase: SupabaseLike, offset: number, limit: numb
 }
 
 async function fetchServices(supabase: SupabaseLike, offset: number, limit: number, userId: string | null, blockedUserIds: string[]) {
-  const items = await loadServices(supabase, offset, limit, userId, blockedUserIds)
-  return NextResponse.json({ posts: items, hasMore: items.length === limit })
+  const items = await loadServices(supabase, offset, limit + 1, userId, blockedUserIds)
+  return NextResponse.json({ posts: items.slice(0, limit), hasMore: items.length > limit })
+}
+
+async function fetchProducts(supabase: SupabaseLike, offset: number, limit: number, userId: string | null, blockedUserIds: string[]) {
+  const items = await loadProducts(supabase, offset, limit + 1, userId, blockedUserIds)
+  return NextResponse.json({ posts: items.slice(0, limit), hasMore: items.length > limit })
 }
 
 async function fetchJobs(supabase: SupabaseLike, offset: number, limit: number, blockedUserIds: string[] = []) {

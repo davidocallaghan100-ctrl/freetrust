@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { EXCLUDED_PUBLIC_PROFILE_ID } from '@/lib/profile/completion'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,7 +24,8 @@ export async function GET(request: NextRequest) {
         id, full_name, avatar_url, bio, location, last_seen_at, role, created_at,
         trust_balances!profiles_id_fkey(balance)
       `, { count: 'exact' })
-            .order('created_at', { ascending: false })
+      .neq('id', EXCLUDED_PUBLIC_PROFILE_ID)
+      .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1)
 
     if (search) {
@@ -44,7 +46,8 @@ export async function GET(request: NextRequest) {
       const { data: profiles2, error: error2, count: count2 } = await supabase
         .from('profiles')
         .select('id, full_name, avatar_url, bio, location, last_seen_at, role, created_at', { count: 'exact' })
-                .order('created_at', { ascending: false })
+        .neq('id', EXCLUDED_PUBLIC_PROFILE_ID)
+        .order('created_at', { ascending: false })
         .range(offset, offset + limit - 1)
 
       if (error2) {

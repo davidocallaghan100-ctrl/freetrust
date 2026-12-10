@@ -6,6 +6,18 @@ import { sendEmail } from "@/lib/email/send";
 import { sendBasketSellerOrderEmails } from "@/lib/orders/basketSellerEmails";
 import { insertNotification } from "@/lib/notifications/insert";
 import { logActivity } from "@/lib/activity/logActivity";
+import { CJ_CHECKOUT_TYPE, recordCjCheckoutCompleted, recordCjCheckoutExpired } from "@/lib/fulfillment/cj-webhook";
+import {
+  claimStripeWebhookEvent,
+  completeStripeWebhookEvent,
+  failStripeWebhookEvent,
+} from "@/lib/payments/stripeWebhookIdempotency";
+import { processFreeTrustSubscriptionEvent } from "@/lib/monetization/webhooks";
+import {
+  assertStripeEventLivemode,
+  isMonetizationInvoiceEventType,
+  isSubscriptionLifecycleEventType,
+} from "@/lib/monetization/stripeEventState";
 import { FREETRUST_AD_FUNDING_TYPE, handleAdFundingCheckoutSession } from "@/lib/ads/stripe-funding";
 
 const stripe = process.env.STRIPE_SECRET_KEY
@@ -13,6 +25,100 @@ const stripe = process.env.STRIPE_SECRET_KEY
   : null;
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET ?? "";
+const FREETRUST_SUBSCRIPTION_TYPE = "freetrust_account_subscription";
+
+function monetizationObjectId(value: string | { id: string } | null | undefined): string | null {
+  if (typeof value === "string") return value;
+  return value && typeof value.id === "string" ? value.id : null;
+}
+
+function invoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
+  const legacy = invoice as Stripe.Invoice & { subscription?: string | Stripe.Subscription | null };
+  if (legacy.subscription) return monetizationObjectId(legacy.subscription);
+  const parent = (invoice as unknown as {
+    parent?: { subscription_details?: { subscription?: string | Stripe.Subscription | null } } | null;
+  }).parent;
+  return monetizationObjectId(parent?.subscription_details?.subscription);
+}
+
+async function resolveMonetizationReceiptAdmin(
+  event: Stripe.Event,
+  stripeClient: Stripe,
+): Promise<ReturnType<typeof createAdminClient> | null> {
+  if (event.type === "checkout.session.completed" || event.type === "checkout.session.expired") {
+    const session = event.data.object as Stripe.Checkout.Session;
+    return session.metadata?.type === FREETRUST_SUBSCRIPTION_TYPE
+      || session.metadata?.type === FREETRUST_AD_FUNDING_TYPE
+      ? createAdminClient()
+      : null;
+  }
+
+  const disputeTypes = new Set(["charge.dispute.created", "charge.dispute.closed"]);
+  if (
+    !isSubscriptionLifecycleEventType(event.type)
+    && !isMonetizationInvoiceEventType(event.type)
+    && !disputeTypes.has(event.type)
+    && event.type !== "charge.refunded"
+  ) return null;
+
+  const admin = createAdminClient();
+  const hasSubscriptionRow = async (subscriptionId: string) => {
+    const { data, error } = await admin
+      .from("monetization_subscriptions")
+      .select("id")
+      .eq("stripe_subscription_id", subscriptionId)
+      .eq("livemode", event.livemode)
+      .maybeSingle();
+    if (error) throw error;
+    return Boolean(data);
+  };
+  const hasPaymentRow = async (column: "stripe_payment_intent_id" | "stripe_charge_id", id: string) => {
+    const { data, error } = await admin
+      .from("monetization_payments")
+      .select("id")
+      .eq(column, id)
+      .eq("livemode", event.livemode)
+      .maybeSingle();
+    if (error) throw error;
+    return Boolean(data);
+  };
+
+  if (isSubscriptionLifecycleEventType(event.type)) {
+    const subscription = event.data.object as Stripe.Subscription;
+    if (subscription.metadata?.type === FREETRUST_SUBSCRIPTION_TYPE) return admin;
+    return await hasSubscriptionRow(subscription.id) ? admin : null;
+  }
+
+  if (isMonetizationInvoiceEventType(event.type)) {
+    const subscriptionId = invoiceSubscriptionId(event.data.object as Stripe.Invoice);
+    if (!subscriptionId) return null;
+    if (await hasSubscriptionRow(subscriptionId)) return admin;
+    // The first invoice event can race the Checkout/subscription-created
+    // webhook. Read Stripe's subscription metadata before deciding whether to
+    // receipt this event; do not claim unrelated Stripe invoices.
+    const subscription = await stripeClient.subscriptions.retrieve(subscriptionId);
+    assertStripeEventLivemode(subscription, event.livemode, `Stripe subscription ${subscription.id}`);
+    return subscription.metadata?.type === FREETRUST_SUBSCRIPTION_TYPE ? admin : null;
+  }
+
+  if (event.type === "charge.refunded") {
+    const charge = event.data.object as Stripe.Charge;
+    const paymentIntentId = monetizationObjectId(charge.payment_intent as string | Stripe.PaymentIntent | null);
+    if (await hasPaymentRow("stripe_charge_id", charge.id)) return admin;
+    return paymentIntentId && await hasPaymentRow("stripe_payment_intent_id", paymentIntentId) ? admin : null;
+  }
+
+  const dispute = event.data.object as Stripe.Dispute;
+  const chargeId = monetizationObjectId(dispute.charge as string | Stripe.Charge | null);
+  if (!chargeId) return null;
+  if (await hasPaymentRow("stripe_charge_id", chargeId)) return admin;
+  const charge = typeof dispute.charge === "object" && dispute.charge
+    ? dispute.charge as Stripe.Charge
+    : await stripeClient.charges.retrieve(chargeId);
+  assertStripeEventLivemode(charge, event.livemode, `Stripe dispute charge ${charge.id}`);
+  const paymentIntentId = monetizationObjectId(charge.payment_intent as string | Stripe.PaymentIntent | null);
+  return paymentIntentId && await hasPaymentRow("stripe_payment_intent_id", paymentIntentId) ? admin : null;
+}
 
 export async function POST(req: NextRequest) {
   if (!stripe) {
@@ -33,6 +139,53 @@ export async function POST(req: NextRequest) {
     const message = err instanceof Error ? err.message : "Unknown error";
     console.error("[Stripe Webhook] Signature verification failed:", message);
     return NextResponse.json({ error: `Webhook Error: ${message}` }, { status: 400 });
+  }
+
+  let receiptAdmin: ReturnType<typeof createAdminClient> | null;
+  try {
+    receiptAdmin = await resolveMonetizationReceiptAdmin(event, stripe);
+  } catch (err) {
+    console.error(`[Stripe Webhook] Could not classify monetisation event ${event.type}:`, err);
+    return NextResponse.json({ error: "Webhook event could not be classified" }, { status: 500 });
+  }
+
+  if (receiptAdmin) {
+    const admin = receiptAdmin;
+    let leaseToken: string;
+    try {
+      const claim = await claimStripeWebhookEvent(admin, event);
+      if (claim.status === "processed") {
+        return NextResponse.json({ received: true, duplicate: true });
+      }
+      if (claim.status === "busy") {
+        return NextResponse.json({ error: "Webhook event is already being processed" }, { status: 503 });
+      }
+      leaseToken = claim.leaseToken;
+    } catch (err) {
+      console.error(`[Stripe Webhook] Could not claim monetization event ${event.type}:`, err);
+      return NextResponse.json({ error: "Webhook event could not be claimed" }, { status: 500 });
+    }
+
+    try {
+      const subscriptionHandled = await processFreeTrustSubscriptionEvent(event, stripe, admin);
+      let adFundingHandled = false;
+      if (event.type === "checkout.session.completed" || event.type === "checkout.session.expired") {
+        adFundingHandled = await handleAdFundingCheckoutSession(admin, event.data.object as Stripe.Checkout.Session);
+      }
+      if (!subscriptionHandled && !adFundingHandled) {
+        throw new Error(`FreeTrust monetisation handler did not consume classified event ${event.type}`);
+      }
+      await completeStripeWebhookEvent(admin, event.id, leaseToken);
+      return NextResponse.json({ received: true });
+    } catch (err) {
+      console.error(`[Stripe Webhook] Monetization handler failed for ${event.type}:`, err);
+      try {
+        await failStripeWebhookEvent(admin, event.id, leaseToken, err);
+      } catch (receiptError) {
+        console.error("[Stripe Webhook] Could not release monetization event receipt:", receiptError);
+      }
+      return NextResponse.json({ error: "Webhook handler failed" }, { status: 500 });
+    }
   }
 
   try {
@@ -93,11 +246,13 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
 
   const type = session.metadata?.type;
 
-  // Ad funding is settled only from the signature-verified Checkout Session;
-  // the ad funding RPC validates and idempotently credits the stored intent.
-  if (type === FREETRUST_AD_FUNDING_TYPE) {
-    const handled = await handleAdFundingCheckoutSession(createAdminClient(), session);
-    if (!handled) throw new Error('Ad funding Checkout was not consumed');
+  // CJ orders live in their own service-role-only tables and never enter the
+  // seller escrow, basket, or Stripe Connect settlement paths below.
+  if (type === CJ_CHECKOUT_TYPE) {
+    const result = await recordCjCheckoutCompleted(createAdminClient(), session);
+    if (result === 'refund_required') {
+      console.error('[Stripe Webhook] CJ payment needs refund/reconciliation:', session.id);
+    }
     return;
   }
 
@@ -358,9 +513,11 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
 }
 
 async function handleCheckoutExpired(session: Stripe.Checkout.Session) {
-  if (session.metadata?.type === FREETRUST_AD_FUNDING_TYPE) {
-    const handled = await handleAdFundingCheckoutSession(createAdminClient(), session);
-    if (!handled) throw new Error('Expired ad funding Checkout was not consumed');
+  if (session.metadata?.type === CJ_CHECKOUT_TYPE) {
+    const result = await recordCjCheckoutExpired(createAdminClient(), session);
+    if (result === 'refund_required') {
+      console.error('[Stripe Webhook] Paid CJ checkout arrived as expired; refund/reconciliation required:', session.id);
+    }
     return;
   }
 
@@ -464,6 +621,10 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
   const amountCents = paymentIntent.amount
   const type = meta.type
   const userId = meta.user_id
+
+  // Checkout Session completion is the sole CJ payment settlement path.
+  // Ignore the related PaymentIntent event so it cannot enter basket/seller logic.
+  if (type === CJ_CHECKOUT_TYPE) return;
 
   console.log("[PaymentIntent] succeeded:", { id: piId, amount: amountCents, type, userId })
 
@@ -994,6 +1155,8 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
 }
 
 async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
+  if (paymentIntent.metadata?.type === CJ_CHECKOUT_TYPE) return
+
   console.log("[Escrow] PaymentIntent failed:", {
     id: paymentIntent.id,
     orderId: paymentIntent.metadata?.order_id,

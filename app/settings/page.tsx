@@ -12,6 +12,7 @@ import { CURRENCIES, useCurrency, type CurrencyCode } from '@/context/CurrencyCo
 import { SOCIAL_PLATFORMS, isValidSocialUrl, normaliseSocialUrl } from '@/components/social/SocialLinks'
 import { loadStripe } from '@stripe/stripe-js'
 import IntegrationsTab from './IntegrationsTab'
+import { ANALYTICS_CONSENT_VERSION, resolveBrowserAnalyticsConsent, setAnalyticsConsentChoice } from '@/lib/analytics-consent'
 
 // Per-platform placeholder text shown in the social links form. Hardcoded
 // rather than embedded in the SocialLinks component so the public-facing
@@ -708,6 +709,12 @@ function PrivacyTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profi
   const [visibility, setVisibility] = useState<string>((priv.profile_visibility as string) ?? 'public')
   const [showTrust, setShowTrust] = useState<boolean>((priv.show_trust_score as boolean) ?? true)
   const [showOnline, setShowOnline] = useState<boolean>((priv.show_online_status as boolean) ?? true)
+  const [anonymousProfileViews, setAnonymousProfileViews] = useState<boolean>((priv.anonymous_profile_views as boolean) ?? true)
+  const [analyticsConsent, setAnalyticsConsent] = useState<boolean>(
+    Number(priv.analytics_consent_version) === ANALYTICS_CONSENT_VERSION && typeof priv.analytics_consent === 'boolean'
+      ? priv.analytics_consent
+      : false,
+  )
   const [showOnMap, setShowOnMap] = useState<boolean>(profile.show_on_map !== false)
   const [messageAutoDeleteDays, setMessageAutoDeleteDays] = useState<MessageAutoDeleteDays>(
     MESSAGE_AUTO_DELETE_OPTIONS.includes(profile.message_auto_delete_days as MessageAutoDeleteDays)
@@ -736,10 +743,26 @@ function PrivacyTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profi
           profile_visibility: visibility,
           show_trust_score: showTrust,
           show_online_status: showOnline,
+          anonymous_profile_views: anonymousProfileViews,
+          analytics_consent: analyticsConsent,
         }),
       })
       if (res.ok) {
-        onSaved({ ...profile, privacy_settings: { profile_visibility: visibility, show_trust_score: showTrust, show_online_status: showOnline } })
+        const saved = await res.json() as { privacy_settings?: Record<string, unknown> }
+        setAnalyticsConsentChoice(analyticsConsent)
+        resolveBrowserAnalyticsConsent(analyticsConsent)
+        onSaved({
+          ...profile,
+          privacy_settings: {
+            ...(profile.privacy_settings ?? {}),
+            ...(saved.privacy_settings ?? {}),
+            profile_visibility: visibility,
+            show_trust_score: showTrust,
+            show_online_status: showOnline,
+            anonymous_profile_views: anonymousProfileViews,
+            analytics_consent: analyticsConsent,
+          },
+        })
         showToast('Privacy settings saved!')
       } else {
         showToast('Failed to save.', 'error')
@@ -834,6 +857,42 @@ function PrivacyTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profi
           </div>
           <label className="toggle">
             <input type="checkbox" checked={showOnline} onChange={e => setShowOnline(e.target.checked)} />
+            <span className="toggle-slider" />
+          </label>
+        </div>
+
+        <div className="toggle-row">
+          <div style={{ paddingRight: 16 }}>
+            <div className="toggle-label">Keep my profile visits anonymous</div>
+            <div className="toggle-desc">
+              On by default. Turn this off to let public profile owners see your public name, username, and avatar when you visit. Identifiable visitor entries are retained for up to 90 days.
+            </div>
+          </div>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={anonymousProfileViews}
+              onChange={e => setAnonymousProfileViews(e.target.checked)}
+              aria-label="Keep my profile visits anonymous"
+            />
+            <span className="toggle-slider" />
+          </label>
+        </div>
+
+        <div className="toggle-row">
+          <div style={{ paddingRight: 16 }}>
+            <div className="toggle-label">Allow optional analytics</div>
+            <div className="toggle-desc">
+              Allow FreeTrust to record profile, service, product, and post views and interactions to provide usage insights. This does not change whether your name is shown in profile visitor history. You can change this choice at any time.
+            </div>
+          </div>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={analyticsConsent}
+              onChange={e => setAnalyticsConsent(e.target.checked)}
+              aria-label="Allow optional analytics"
+            />
             <span className="toggle-slider" />
           </label>
         </div>

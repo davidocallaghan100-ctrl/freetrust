@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { hasMemberAnalyticsConsent } from '@/lib/analytics-consent'
 import type { AnalyticsEntityType, AnalyticsEventType } from '@/lib/analytics'
 
 type ServerAnalyticsInput = {
@@ -22,6 +23,13 @@ export async function recordAnalyticsEvent(input: ServerAnalyticsInput): Promise
 
   try {
     const admin = createAdminClient()
+    const { data: owner, error: ownerError } = await admin
+      .from('profiles')
+      .select('privacy_settings, deleted_at')
+      .eq('id', input.userId)
+      .maybeSingle()
+    if (ownerError || !owner || owner.deleted_at || !hasMemberAnalyticsConsent(owner.privacy_settings)) return null
+
     const { data, error } = await admin
       .from('analytics_events')
       .insert({

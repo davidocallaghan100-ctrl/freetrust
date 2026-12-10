@@ -1,6 +1,9 @@
 import { Metadata, Viewport } from 'next'
 import { notFound } from 'next/navigation'
+import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { hasAnalyticsConsentCookieValue, hasMemberAnalyticsConsent } from '@/lib/analytics-consent'
 import PostPageClient from './PostPageClient'
 
 type ReactionCounts = { trust: number; love: number; insightful: number; collab: number; total: number }
@@ -216,8 +219,22 @@ export default async function PostPage(
 
   if (!post) notFound()
 
-  // Increment view count (best effort)
-  try { await supabase.rpc('increment_post_views', { post_id: id }) } catch { /* silent */ }
+  // Optional post-view analytics are recorded only after consent. Members use
+  // their persisted account choice; signed-out visitors use the browser choice.
+  let analyticsAllowed = hasAnalyticsConsentCookieValue(cookies().get('ft_consent_v2')?.value)
+  if (user) {
+    const { data: viewerProfile, error: viewerProfileError } = await supabase
+      .from('profiles')
+      .select('privacy_settings, deleted_at')
+      .eq('id', user.id)
+      .maybeSingle()
+    analyticsAllowed = !viewerProfileError
+      && !viewerProfile?.deleted_at
+      && hasMemberAnalyticsConsent(viewerProfile?.privacy_settings)
+  }
+  if (analyticsAllowed) {
+    try { await createAdminClient().rpc('increment_post_views', { post_id: id }) } catch { /* best effort */ }
+  }
 
   // Fetch recent related posts (same author)
   const authorId = post.user_id as string

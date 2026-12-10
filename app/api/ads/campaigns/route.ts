@@ -7,10 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { canManageCampaignOwner, type CampaignOwnerType } from '@/lib/ads/access'
 import { campaignDraftToInsert, validateAdCampaignCreateBody } from '@/lib/ads/api-contracts'
-import {
-  adminFreePlacementInsertValues,
-  canListAdminFreePersonalCampaigns,
-} from '@/lib/ads/admin-placements'
+import { adminFreePlacementInsertValues, canListAdminFreePersonalCampaigns } from '@/lib/ads/admin-placements'
 import { privateJson, readJsonObject } from '@/lib/ads/http'
 import { isUuid } from '@/lib/ads/policy'
 import { verifyAdListingOwnership } from '@/lib/ads/ownership'
@@ -26,8 +23,7 @@ import {
 type CampaignListRow = Omit<AdCampaignRow, 'approved_by'>
 
 const CAMPAIGN_FIELDS = [
-  'id, created_by, owner_type, owner_id, livemode, campaign_name, objective, headline, description',
-  'billing_mode',
+  'id, created_by, owner_type, owner_id, billing_mode, livemode, campaign_name, objective, headline, description',
   'media_url, ad_media_storage_path, media_type, destination_url, listing_id, targeting, start_at, end_at',
   'daily_budget_cents, lifetime_budget_cents, cost_per_click_cents, funded_balance_cents',
   'total_funded_cents, spent_cents, status, pause_reason, approved_at, rejection_reason, created_at, updated_at',
@@ -124,14 +120,14 @@ export async function GET(request: NextRequest) {
     }
 
     const campaignResponses = await Promise.all(campaigns.map(async campaign => ({
-      ...campaign,
-      ad_media_preview_url: await createAdCampaignMediaPreviewUrlOrNull(
-        admin,
-        campaign.ad_media_storage_path ?? null,
-        campaign.created_by,
-      ),
-      metrics: metricsByCampaign[campaign.id] ?? { impressions: 0, clicks: 0, spendCents: 0 },
-    })))
+        ...campaign,
+        ad_media_preview_url: await createAdCampaignMediaPreviewUrlOrNull(
+          admin,
+          campaign.ad_media_storage_path ?? null,
+          campaign.created_by,
+        ),
+        metrics: metricsByCampaign[campaign.id] ?? { impressions: 0, clicks: 0, spendCents: 0 },
+      })))
     return privateJson({ campaigns: campaignResponses })
   } catch (error) {
     console.error('[GET /api/ads/campaigns] unexpected:', error)
@@ -190,8 +186,7 @@ export async function POST(request: NextRequest) {
 
     let insertValues: Record<string, unknown>
     if (adminFreePersonalCampaign) {
-      // The verified admin account's personal campaigns are zero-charge. The
-      // client cannot select billing_mode or supply budgets for this exception.
+      // This exception is server-derived: the client cannot choose billing mode or budgets.
       insertValues = adminFreePlacementInsertValues(draft, user.id)
     } else {
       let livemode: boolean
@@ -204,13 +199,8 @@ export async function POST(request: NextRequest) {
       insertValues = campaignDraftToInsert(draft, user.id, livemode)
     }
 
-    // Sign before inserting: a Storage signing failure must not turn a
-    // successfully committed campaign into a misleading retryable 503.
-    const mediaPreviewUrl = await createAdCampaignMediaPreviewUrl(
-      admin,
-      draft.mediaStoragePath,
-      user.id,
-    )
+    // Sign before inserting so a Storage failure cannot make a committed campaign look retryable.
+    const mediaPreviewUrl = await createAdCampaignMediaPreviewUrl(admin, draft.mediaStoragePath, user.id)
 
     const { data, error } = await admin
       .from('ad_campaigns')

@@ -114,6 +114,41 @@ test('campaign media picker supports native mobile selection and announces uploa
   assert.match(styles, /\.success\s*\{/)
 })
 
+test('campaign editor uses private upload storage rather than hosted creative URL inputs', async () => {
+  const editor = await readProject('app/ads/AdsManagerClient.tsx')
+  assert.match(editor, /import CampaignMediaUploader, \{ type CampaignMediaUploaderHandle \}/)
+  assert.match(editor, /storagePath=\{form\.mediaStoragePath \|\| null\}/)
+  assert.match(editor, /ad_media_preview_url/)
+  assert.match(editor, /onBusyChange=\{setMediaBusy\}/)
+  assert.doesNotMatch(editor, /form\.mediaUrl/)
+  assert.match(editor, /campaign\.billing_mode === 'prepaid'[\s\S]*?Boolean\(campaign\.approved_at\)/)
+})
+
+test('feed ad delivery keeps admin-free eligibility and both routes sign private campaign media', async () => {
+  const [splitRoute, legacyRoute] = await Promise.all([
+    readProject('app/api/ads/deliveries/route.ts'),
+    readProject('app/api/ads/delivery/route.ts'),
+  ])
+
+  assert.match(splitRoute, /\.or\('billing_mode\.eq\.admin_free,funded_balance_cents\.gt\.0'\)/)
+  assert.match(splitRoute, /\.or\('billing_mode\.eq\.admin_free,cost_per_click_cents\.not\.is\.null'\)/)
+  assert.match(splitRoute, /ad_media_storage_path/)
+  assert.match(splitRoute, /createAdCampaignMediaPreviewUrl\(admin, campaign\.ad_media_storage_path, campaign\.created_by\)/)
+  assert.match(splitRoute, /mediaUrl,/)
+
+  assert.match(legacyRoute, /ad_media_storage_path/)
+  assert.match(legacyRoute, /createAdCampaignMediaPreviewUrl\(admin, campaign\.ad_media_storage_path, campaign\.created_by\)/)
+  assert.match(legacyRoute, /mediaUrl,/)
+})
+
+test('shared direct and resumable uploads accept abort signals for explicit cancellation', async () => {
+  const uploader = await readProject('lib/storage/directUpload.ts')
+  assert.equal((uploader.match(/signal\?: AbortSignal/g) ?? []).length, 2)
+  assert.match(uploader, /params\.signal\?\.addEventListener\('abort', abort/)
+  assert.match(uploader, /removeAbortListener\?\.\(\)/)
+  assert.match(uploader, /params\.signal\?\.aborted/)
+})
+
 test('campaign media upload bounds mobile auth and reservation waits before showing byte progress', async () => {
   const uploader = await readProject('components/ads/CampaignMediaUploader.tsx')
   assert.match(uploader, /getStoredSessionCredentials\(\)/)

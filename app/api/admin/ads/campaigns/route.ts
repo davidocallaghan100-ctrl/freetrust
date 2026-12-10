@@ -5,12 +5,11 @@ import { NextRequest } from 'next/server'
 import { requireFreeTrustAdmin } from '@/lib/admin/access'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { privateJson } from '@/lib/ads/http'
-import { createAdCampaignMediaPreviewUrlOrNull } from '@/lib/ads/media-server'
 
 const STATUSES = ['draft', 'pending_approval', 'active', 'paused', 'completed', 'rejected']
 const CAMPAIGN_FIELDS = [
-  'id, created_by, owner_type, owner_id, billing_mode, livemode, campaign_name, objective, headline, description',
-  'media_url, ad_media_storage_path, media_type, destination_url, listing_id, targeting, start_at, end_at',
+  'id, created_by, owner_type, owner_id, livemode, campaign_name, objective, headline, description',
+  'media_url, media_type, destination_url, listing_id, targeting, start_at, end_at',
   'daily_budget_cents, lifetime_budget_cents, cost_per_click_cents, funded_balance_cents',
   'total_funded_cents, spent_cents, status, pause_reason, moderated_by, moderated_at, approved_by, approved_at, rejection_reason, created_at, updated_at',
 ].join(', ')
@@ -33,7 +32,6 @@ export async function GET(request: NextRequest) {
     let query = admin
       .from('ad_campaigns')
       .select(CAMPAIGN_FIELDS)
-      .eq('billing_mode', 'prepaid')
       .order('created_at', { ascending: false })
       .limit(limit)
     if (requestedStatus !== 'all') query = query.eq('status', requestedStatus)
@@ -42,16 +40,7 @@ export async function GET(request: NextRequest) {
       console.error('[GET /api/admin/ads/campaigns] lookup failed:', error.message)
       return privateJson({ error: 'Campaign review queue is temporarily unavailable' }, 503)
     }
-    const campaigns = (data ?? []) as unknown as Array<Record<string, unknown>>
-    return privateJson({
-      campaigns: await Promise.all(campaigns.map(async campaign => ({
-        ...campaign,
-        ad_media_preview_url: typeof campaign.ad_media_storage_path === 'string'
-          && typeof campaign.created_by === 'string'
-          ? await createAdCampaignMediaPreviewUrlOrNull(admin, campaign.ad_media_storage_path, campaign.created_by)
-          : null,
-      }))),
-    })
+    return privateJson({ campaigns: data ?? [] })
   } catch (error) {
     console.error('[GET /api/admin/ads/campaigns] unexpected:', error)
     return privateJson({ error: 'Campaign review queue is temporarily unavailable' }, 503)

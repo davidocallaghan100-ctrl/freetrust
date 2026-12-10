@@ -6,9 +6,10 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { REAL_EVENT_SOURCE_FILTER, REAL_JOB_SOURCE_FILTER } from '@/lib/dataIntegrity'
 import { resolveCoords, type ResolvedCoords } from '@/lib/geo/city-lookup'
-import { isCommunityVisibleProfile } from '@/lib/profile/completion'
+import { isCommunityVisibleProfile, isExcludedPublicProfileId } from '@/lib/profile/completion'
 
 type ProfileLocation = {
+  id?: string | null
   latitude?: number | null
   longitude?: number | null
   city?: string | null
@@ -130,6 +131,12 @@ export async function GET() {
     if (listingsResult.status === 'fulfilled' && !listingsResult.value.error) {
       for (const listing of listingsResult.value.data ?? []) {
         const profile = (listing.profiles ?? null) as ProfileLocation | null
+        if (isExcludedPublicProfileId(listing.seller_id)) {
+          const isService = String(listing.product_type ?? '').toLowerCase() === 'service' || listing.service_mode != null
+          if (isService) diagnostics.services.skipped += 1
+          else diagnostics.products.skipped += 1
+          continue
+        }
         const coords = resolveCoords(listing) ?? (profile?.show_on_map === false || !isCommunityVisibleProfile(profile) ? null : resolveCoords(profile ?? {}))
         const productType = String(listing.product_type ?? '').toLowerCase()
         const serviceMode = listing.service_mode == null ? null : String(listing.service_mode)

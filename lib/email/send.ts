@@ -47,6 +47,7 @@ import {
   sendFirstListingNudgeEmail,
   sendProfilePhotoNudgeEmail,
   sendNewPostEmail,
+  sendCjRefundNoticeEmail,
 } from '@/lib/resend'
 
 export type EmailType =
@@ -74,6 +75,7 @@ export type EmailType =
   | 'first_listing_nudge'
   | 'profile_photo_nudge'
   | 'new_post'
+  | 'cj_refund_notice'
 
 // Human-readable labels used by the settings UI
 export const EMAIL_TYPE_LABELS: Record<EmailType, { label: string; description: string; category: string }> = {
@@ -101,6 +103,7 @@ export const EMAIL_TYPE_LABELS: Record<EmailType, { label: string; description: 
   first_listing_nudge:  { label: 'First listing nudge',        description: '24-hour nudge to add your first listing',         category: 'onboarding' },
   profile_photo_nudge:  { label: 'Profile photo nudge',        description: '48-hour nudge to upload a profile photo',         category: 'onboarding' },
   new_post:             { label: 'New post',                   description: 'Someone posted on the newsfeed',                  category: 'social' },
+  cj_refund_notice:     { label: 'CJ supplier refund',         description: 'Transactional notice after a supplier-order refund', category: 'commerce' },
 }
 
 // Types that ignore preferences (critical — users always get these)
@@ -110,6 +113,7 @@ const ALWAYS_SEND = new Set<EmailType>([
   'order_placed',       // transactional — required for receipt
   'order_disputed',     // dispute notice — legal/transactional
   'wallet_topup',       // transactional — payment confirmation
+  'cj_refund_notice',   // transactional — confirmed CJ supplier-order refund
 ] as EmailType[])
 
 export type SendEmailParams =
@@ -137,6 +141,7 @@ export type SendEmailParams =
   | { type: 'first_listing_nudge'; userId: string }
   | { type: 'profile_photo_nudge'; userId: string }
   | { type: 'new_post'; userId: string; payload: { authorName: string; contentPreview: string; postId: string } }
+  | { type: 'cj_refund_notice'; userId: string; payload: { orderTitle: string; amountCents: number; orderId: string } }
 
 export type SendEmailResult = { sent: boolean; reason?: string }
 
@@ -283,6 +288,17 @@ export async function sendEmail(params: SendEmailParams): Promise<SendEmailResul
       case 'new_post':
         await sendNewPostEmail(to, name, params.payload.authorName, params.payload.contentPreview, params.payload.postId)
         break
+      case 'cj_refund_notice': {
+        const result = await sendCjRefundNoticeEmail(
+          to,
+          name,
+          params.payload.orderTitle,
+          params.payload.amountCents,
+          params.payload.orderId,
+        )
+        if (result.error) throw result.error
+        break
+      }
     }
 
     return { sent: true }

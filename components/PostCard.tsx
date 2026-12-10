@@ -180,6 +180,20 @@ function metadataBoolean(metadata: FeedPost['metadata'] | null | undefined, key:
   return metadata?.[key] === true
 }
 
+function getListingPriceLabel(post: FeedPost): string | null {
+  if (post.type !== 'service' && post.type !== 'product') return null
+  const price = post.metadata?.listing_price
+  if (typeof price !== 'number' || !Number.isFinite(price) || price < 0) return null
+  if (price === 0) return 'Free'
+  const rawCurrency = post.metadata?.listing_currency
+  const currency = typeof rawCurrency === 'string' && /^[A-Z]{3}$/.test(rawCurrency) ? rawCurrency : 'EUR'
+  try {
+    return new Intl.NumberFormat('en-IE', { style: 'currency', currency }).format(price)
+  } catch {
+    return null
+  }
+}
+
 function normaliseAuthorHref(href: string | null): string | null {
   if (!href) return null
   // Keep feed-card author links inside FreeTrust. External company websites
@@ -733,7 +747,7 @@ function TextMediaOverlay({ overlay, compact = false }: { overlay: TextOverlayDa
 
 // ── Photo Carousel ────────────────────────────────────────────────────────────
 
-function PhotoCarousel({ urls, alt, soundtrack, textOverlay, imageHref, imageBadge }: { urls: string[]; alt: string; soundtrack?: SpotifyTrackData | null; textOverlay?: TextOverlayData | null; imageHref?: string | null; imageBadge?: { label: string; href: string; ariaLabel: string } | null }) {
+function PhotoCarousel({ urls, alt, soundtrack, textOverlay, imageHref, imageHrefLabel, imageBadge }: { urls: string[]; alt: string; soundtrack?: SpotifyTrackData | null; textOverlay?: TextOverlayData | null; imageHref?: string | null; imageHrefLabel?: string | null; imageBadge?: { label: string; href: string; ariaLabel: string; icon?: string } | null }) {
   const [index, setIndex] = useState(0)
   const [soundtrackEnabled, setSoundtrackEnabled] = useState(true)
   const [soundtrackPlaying, setSoundtrackPlaying] = useState(false)
@@ -917,7 +931,7 @@ function PhotoCarousel({ urls, alt, soundtrack, textOverlay, imageHref, imageBad
                 {imageHref ? (
                   <Link
                     href={imageHref}
-                    aria-label={`Open ${alt} service page`}
+                    aria-label={imageHrefLabel || `Open ${alt}`}
                     style={{ display: 'block', width: '100%', color: 'inherit', textDecoration: 'none', cursor: 'pointer' }}
                   >
                     {image}
@@ -957,7 +971,7 @@ function PhotoCarousel({ urls, alt, soundtrack, textOverlay, imageHref, imageBad
               WebkitBackdropFilter: 'blur(10px)',
             }}
           >
-            <span aria-hidden="true" style={{ color: 'var(--ft-accent)', fontSize: 13 }}>🛠</span>
+            <span aria-hidden="true" style={{ color: 'var(--ft-accent)', fontSize: 13 }}>{imageBadge.icon ?? '🛠'}</span>
             {imageBadge.label}
           </Link>
         ) : null}
@@ -1008,7 +1022,7 @@ function PhotoCarousel({ urls, alt, soundtrack, textOverlay, imageHref, imageBad
         ) : null}
 
         {hasMultiple && (
-          <div style={{ position: 'absolute', top: 10, right: 10, zIndex: 5, background: 'rgba(2,6,23,0.76)', color: '#f8fafc', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 999, padding: '4px 9px', fontSize: 12, fontWeight: 800 }}>
+          <div style={{ position: 'absolute', top: 10, left: imageBadge ? 10 : 'auto', right: imageBadge ? 'auto' : 10, zIndex: 5, background: 'rgba(2,6,23,0.76)', color: '#f8fafc', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 999, padding: '4px 9px', fontSize: 12, fontWeight: 800 }}>
             {index + 1}/{count}
           </div>
         )}
@@ -1987,18 +2001,23 @@ export default function PostCard({
 
   const authorDisplayOverride = getAuthorDisplayOverride(post.metadata)
   const isOwner = !!currentUserId && currentUserId === authorId && !authorDisplayOverride?.suppressOwnerMenu
-  const serviceListingId = post.type === 'service' && post.id.startsWith('service-')
-    ? post.id.slice('service-'.length)
+  const listingKind = post.type === 'service' || post.type === 'product' ? post.type : null
+  const listingId = listingKind && post.id.startsWith(`${listingKind}-`)
+    ? post.id.slice(listingKind.length + 1)
     : null
+  const isValidListingId = Boolean(listingId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(listingId))
+  const isListingCard = Boolean(listingKind && listingId)
   const isAdminRemovableContent = Boolean(
-    (serviceListingId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(serviceListingId))
-    || (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(post.id) && !authorDisplayOverride)
+    isValidListingId
+    || (!listingKind && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(post.id) && !authorDisplayOverride)
   )
   // Music background editing follows the same owner rule as every other post:
   // only the member who uploaded the song may edit it. Organisation ownership
   // or admin membership must not grant access to another member's post.
   const canEditMusicBackground = post.type === 'music' && isOwner
-  const canEditPost = isOwner
+  // Listing cards are sourced from `listings`; the feed-post editor cannot
+  // safely patch their synthetic IDs. Their detail pages own listing edits.
+  const canEditPost = isOwner && !isListingCard
   const canUseSafetyActions = Boolean(currentUserId && authorId && currentUserId !== authorId)
   const canShowPostMenu = canEditPost || canUseSafetyActions || (canModerateContent && isAdminRemovableContent)
 
@@ -2194,17 +2213,14 @@ export default function PostCard({
   }
 
   const handleDelete = async () => {
-    // Services are composed into the feed from `listings` with a synthetic
-    // `service-<uuid>` id. They are not rows in `feed_posts`, so sending that
-    // prefixed id to the feed-post DELETE endpoint always returned 404.
-    const isServiceListing = post.type === 'service'
-    const sourceId = isServiceListing && post.id.startsWith('service-')
-      ? post.id.slice('service-'.length)
-      : post.id
-    const deleteUrl = isServiceListing
+    // Service/product cards are virtual views of `listings`, not rows in
+    // `feed_posts`; remove the source listing by its unprefixed UUID.
+    const isListing = Boolean(isListingCard && listingId)
+    const sourceId = isListing ? listingId! : post.id
+    const deleteUrl = isListing
       ? `/api/listings/${encodeURIComponent(sourceId)}`
       : `/api/feed/posts/${encodeURIComponent(sourceId)}`
-    const itemLabel = isServiceListing ? 'service' : 'post'
+    const itemLabel = isListing ? `${listingKind} listing` : 'post'
 
     if (!confirm(`Delete this ${itemLabel}? This cannot be undone.`)) return
     setDeleting(true)
@@ -2225,10 +2241,10 @@ export default function PostCard({
 
   const handleAdminRemove = async () => {
     if (!canModerateContent || !isAdminRemovableContent || deleting) return
-    const isListing = Boolean(serviceListingId)
-    const contentKind = isListing ? 'service' : 'post'
-    const contentId = isListing ? serviceListingId! : post.id
-    const contentTitle = postTitle || stripInternalMarkers(postContent) || (isListing ? 'this service' : 'this post')
+    const isListing = Boolean(isValidListingId && listingKind && listingId)
+    const contentKind = isListing ? listingKind! : 'post'
+    const contentId = isListing ? listingId! : post.id
+    const contentTitle = postTitle || stripInternalMarkers(postContent) || (isListing ? `this ${listingKind}` : 'this post')
     const consequences = isListing
       ? ' The listing is permanently deleted; review, conversation, and order history is preserved.'
       : ' Attached comments and reactions are also removed; media files are retained.'
@@ -2361,6 +2377,11 @@ export default function PostCard({
   }
 
   const typeInfo  = TYPE_META[post.type] ?? TYPE_META.text
+  const listingPriceLabel = getListingPriceLabel(post)
+  const listingCategory = (post.type === 'service' || post.type === 'product')
+    ? metadataString(post.metadata, 'listing_category')
+    : null
+  const listingTitleLabel = postTitle?.trim() || (listingKind === 'product' ? 'Product' : 'Service')
 
   // ── Canonical "read more" URL ─────────────────────────────────────────────
   // Jobs, events, and listings are synthesized by the feed API with a
@@ -2379,6 +2400,7 @@ export default function PostCard({
     if (postId.startsWith('job-'))     return `/jobs/${postId.slice(4)}`
     if (postId.startsWith('event-'))   return `/events/${postId.slice(6)}`
     if (postId.startsWith('service-')) return `/services/${postId.slice(8)}`
+    if (postId.startsWith('product-')) return `/products/${postId.slice(8)}`
     if (postId.startsWith('listing-')) return `/listings/${postId.slice(8)}`
     if (postId.startsWith('article-')) return `/articles/${postId.slice(8)}`
     // For cross-table types without a prefix, use the type to route correctly
@@ -2792,7 +2814,12 @@ export default function PostCard({
                 <span style={{ fontSize: '12px', color: 'var(--ft-text-tertiary)' }}>via {humanName}{humanVerified ? ' ✓' : ''}</span>
               )
             ) : authorDisplayOverride?.subtitle ? (
-              <span style={{ fontSize: '12px', color: 'var(--ft-text-faint)' }}>{authorDisplayOverride.subtitle}</span>
+              <span style={{ fontSize: '12px', color: 'var(--ft-text-faint)' }}>
+                {authorDisplayOverride.subtitle}
+                {!authorDisplayOverride.hidePersonalByline && humanId && humanName !== 'Unknown' ? (
+                  <> · <Link href={`/profile?id=${humanId}`} style={{ color: 'var(--ft-text-tertiary)', textDecoration: 'none' }}>posted by {humanName}{humanVerified ? ' ✓' : ''}</Link></>
+                ) : null}
+              </span>
             ) : (
               !authorDisplayOverride?.hidePersonalByline && post.profiles?.username && <span style={{ fontSize: '12px', color: 'var(--ft-text-faint)' }}>@{post.profiles.username}</span>
             )}
@@ -2819,7 +2846,7 @@ export default function PostCard({
             >⋯</button>
             {showMenu && (
               <div style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, background: 'var(--ft-surface)', border: '1px solid var(--ft-border-strong)', borderRadius: '10px', overflow: 'hidden', zIndex: 10000, minWidth: '158px', boxShadow: '0 14px 34px rgba(0,0,0,0.55)' }}>
-                {post.type !== 'poll' && (
+                {canEditPost && post.type !== 'poll' && (
                   <button
                     onClick={startEditing}
                     style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '11px 14px', background: 'none', border: 'none', color: 'var(--ft-accent)', fontSize: '13px', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}
@@ -2839,7 +2866,7 @@ export default function PostCard({
                     onMouseLeave={e => (e.currentTarget.style.background = 'none')}
                   >
                     <span>🗑️</span>
-                    <span>{deleting ? 'Deleting…' : 'Delete post'}</span>
+                    <span>{deleting ? 'Deleting…' : isListingCard ? `Delete ${listingKind} listing` : 'Delete post'}</span>
                   </button>
                 ) : null}
                 {canModerateContent && isAdminRemovableContent ? (
@@ -3077,7 +3104,17 @@ export default function PostCard({
         ) : (
           <>
             {postTitle ? (
-              <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--ft-text)', margin: '0 0 8px', lineHeight: 1.4, wordBreak: 'break-word' }}>{String(postTitle)}</h3>
+              <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--ft-text)', margin: '0 0 8px', lineHeight: 1.4, wordBreak: 'break-word' }}>
+                {isListingCard
+                  ? <Link href={canonicalUrl} style={{ color: 'inherit', textDecoration: 'none' }}>{String(postTitle)}</Link>
+                  : String(postTitle)}
+              </h3>
+            ) : null}
+            {listingPriceLabel || listingCategory ? (
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, margin: '0 0 9px' }}>
+                {listingPriceLabel ? <span style={{ color: 'var(--ft-accent)', fontSize: 14, fontWeight: 850 }}>{listingPriceLabel}</span> : null}
+                {listingCategory ? <span style={{ color: 'var(--ft-text-faint)', fontSize: 12 }}>{listingCategory}</span> : null}
+              </div>
             ) : null}
             {/* For polls, content is stored as JSON — don't render it as body text;
                 the poll UI block below handles rendering. */}
@@ -3094,7 +3131,7 @@ export default function PostCard({
           their destination before the image/media. Photo Spotify tracks are shown
           as the rotated overlay in the carousel; rendering the full iframe above
           the media looks like a random box on mobile and duplicates the song. */}
-      {attachedUrl && post.type !== 'service' && post.type !== 'music' && !isPhotoSpotifyAttachment ? <LinkPreviewCard url={attachedUrl} /> : null}
+      {attachedUrl && !isListingCard && post.type !== 'music' && !isPhotoSpotifyAttachment ? <LinkPreviewCard url={attachedUrl} /> : null}
 
       {/* ── Media ── */}
       {post.type === 'music' ? (
@@ -3114,7 +3151,20 @@ export default function PostCard({
         </div>
       ) : mediaUrls.length > 0 ? (
         <div className="ft-post-media-wrap" style={{ padding: '0 16px' }}>
-          <PhotoCarousel urls={mediaUrls} alt={name} soundtrack={post.type === 'photo' ? spotifyTrack : null} textOverlay={textOverlay} imageHref={post.type === 'service' ? canonicalUrl : null} imageBadge={post.type === 'service' ? { label: 'Service', href: canonicalUrl, ariaLabel: `Open ${name} service page` } : null} />
+          <PhotoCarousel
+            urls={mediaUrls}
+            alt={isListingCard ? listingTitleLabel : name}
+            soundtrack={post.type === 'photo' ? spotifyTrack : null}
+            textOverlay={textOverlay}
+            imageHref={isListingCard ? canonicalUrl : null}
+            imageHrefLabel={isListingCard ? `Open ${listingTitleLabel} page` : null}
+            imageBadge={isListingCard ? {
+              label: listingKind === 'product' ? 'Product' : 'Service',
+              href: canonicalUrl,
+              ariaLabel: `Open ${listingTitleLabel} ${listingKind} page`,
+              icon: listingKind === 'product' ? '📦' : '🛠',
+            } : null}
+          />
         </div>
       ) : null}
 

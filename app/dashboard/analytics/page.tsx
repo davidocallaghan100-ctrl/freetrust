@@ -17,13 +17,13 @@ import {
   YAxis,
 } from 'recharts'
 import type { AnalyticsEventType } from '@/lib/analytics'
+import ProfileVisitorsPanel from '@/components/profile/ProfileVisitorsPanel'
 
 type RangeDays = 7 | 30 | 90
 
 type AnalyticsRow = {
   id: string
   user_id: string
-  actor_id: string | null
   event_type: AnalyticsEventType
   entity_type: string | null
   entity_id: string | null
@@ -299,6 +299,10 @@ export default function DashboardAnalyticsPage() {
               ))}
             </div>
           </div>
+        </section>
+
+        <section style={{ marginTop: 18 }}>
+          <ProfileVisitorsPanel ownerType="personal" variant="light" />
         </section>
 
         {loading ? (

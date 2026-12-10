@@ -15,18 +15,3 @@ export function assertAdFundingEnvironment(
     throw new Error('Test-mode Checkout cannot fund production advertising campaigns')
   }
 }
-
-/** Resolve a safe return origin without importing subscription billing code. */
-export function getAdFundingBaseUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_BASE_URL?.trim()
-  if (!configured) return 'https://freetrust.co'
-  try {
-    const url = new URL(configured)
-    if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
-      throw new Error('Base URL must use HTTPS')
-    }
-    return url.origin
-  } catch {
-    throw new Error('NEXT_PUBLIC_BASE_URL must be a valid HTTPS URL')
-  }
-}

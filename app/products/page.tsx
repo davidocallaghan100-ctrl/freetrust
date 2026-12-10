@@ -1552,6 +1552,9 @@ function ProductsInner() {
                 } as Record<string, string>)[s] ?? s}</option>
               ))}
             </select>
+            <Link href="/products/cj" style={{ border: '1px solid rgba(0,194,203,0.35)', background: 'rgba(0,194,203,0.08)', color: 'var(--ft-accent)', padding: '0.5rem 0.85rem', borderRadius: 9, fontWeight: 750, fontSize: '0.82rem', textDecoration: 'none', minHeight: 36, display: 'flex', alignItems: 'center' }}>
+              Supplier products
+            </Link>
             <Link href="/products/new" onClick={e => { e.preventDefault(); void openCreateProduct() }} style={{ background: 'linear-gradient(135deg,var(--ft-accent),#0284c7)', color: '#fff', padding: '0.5rem 1.1rem', borderRadius: 9, fontWeight: 700, fontSize: '0.82rem', textDecoration: 'none', minHeight: 36, display: 'flex', alignItems: 'center' }}>
               ⬆ Upload Product
             </Link>

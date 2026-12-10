@@ -1,7 +1,19 @@
 'use client'
 
 import React from 'react'
-import { SALES_AI_ONE_STATIC_PARTNER, salesAiOneReferralHref, type SalesAiOnePlacement } from '@/lib/ads/static-placements'
+
+type Placement = 'landing' | 'feed-rail' | 'feed-inline'
+
+const SALES_AI_ONE_WEBSITE = 'https://www.salesai.one/'
+
+function referralHref(placement: Placement) {
+  const url = new URL(SALES_AI_ONE_WEBSITE)
+  url.searchParams.set('utm_source', 'freetrust')
+  url.searchParams.set('utm_medium', 'partner_ad')
+  url.searchParams.set('utm_campaign', 'freetrust_sponsored_space')
+  url.searchParams.set('utm_content', placement)
+  return url.toString()
+}
 
 function SalesAiOneMark() {
   return (
@@ -26,9 +38,9 @@ function SalesAiOneMark() {
   )
 }
 
-export default function SalesAiOneSponsoredCard({ placement }: { placement: SalesAiOnePlacement }) {
+export default function SalesAiOneSponsoredCard({ placement }: { placement: Placement }) {
   const compact = placement !== 'landing'
-  const href = salesAiOneReferralHref(placement)
+  const href = referralHref(placement)
 
   return (
     <article
@@ -65,13 +77,13 @@ export default function SalesAiOneSponsoredCard({ placement }: { placement: Sale
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ color: '#bfdbfe', fontSize: 11, fontWeight: 800, letterSpacing: '.02em', marginBottom: 4 }}>Sales AI One</div>
             <h2 style={{ margin: 0, color: '#fff', fontSize: compact ? 18 : 'clamp(1.55rem, 3vw, 2.15rem)', lineHeight: 1.08, letterSpacing: '-.04em', fontWeight: 900 }}>
-              {SALES_AI_ONE_STATIC_PARTNER.headline}
+              Get sales for your offering
             </h2>
           </div>
         </div>
 
         <p style={{ margin: compact ? '12px 0 15px' : '14px 0 20px', color: '#cbd5e1', fontSize: compact ? 12 : 15, lineHeight: 1.55, maxWidth: compact ? 250 : 590 }}>
-          {SALES_AI_ONE_STATIC_PARTNER.description}
+          Sales AI One helps founders find leads, follow up, and close more deals.
         </p>
 
         <a

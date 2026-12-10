@@ -1,9 +1,16 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { verifyCjSellerIdentity } from '@/lib/fulfillment/cj-seller-identity'
+import {
+  CJ_CHANGE_OF_MIND_RETURN_COST_DISCLOSURE,
+  CJ_CHANGE_OF_MIND_RIGHTS_DISCLOSURE,
+  CJ_IRISH_CONFORMITY_RIGHTS_DISCLOSURE,
+  CJ_RETURN_NOTICE_CHANNEL_DISCLOSURE,
+} from '@/lib/fulfillment/cj-compliance'
 
 export const metadata: Metadata = {
   title: 'Terms of Service | FreeTrust',
-  description: 'Terms of Service for FreeTrust, a registered business in Ireland.',
+  description: 'Terms of Service for Airpal Technology Limited, company no. 772361, trading as FreeTrust.',
 }
 
 const sections = [
@@ -16,7 +23,7 @@ const sections = [
         <a href="https://freetrust.co" className="text-[var(--ft-accent)] hover:underline">freetrust.co</a>{' '}
         (&ldquo;Platform&rdquo;), you agree to be bound by these Terms of Service (&ldquo;Terms&rdquo;). If you do not
         agree to these Terms, you may not access or use the Platform. These Terms constitute a legally
-        binding agreement between you and FreeTrust.
+        binding agreement between you and Airpal Technology Limited (company number 772361), trading as FreeTrust.
       </p>
     ),
   },
@@ -26,7 +33,7 @@ const sections = [
     content: (
       <>
         <p>
-          FreeTrust is a trust-based community platform and registered business in Ireland. The Platform enables:
+          Airpal Technology Limited (company number 772361) is the Irish company trading as FreeTrust. FreeTrust is a trust-based community platform that enables:
         </p>
         <ul className="mt-3 space-y-2 list-disc list-inside text-[var(--ft-text-secondary)]">
           <li>Freelancers and gig workers to list and sell services and products</li>
@@ -75,9 +82,62 @@ const sections = [
           <li>You will fulfil transactions in good faith and as described</li>
         </ul>
         <p className="mt-3">
-          FreeTrust acts as a platform facilitator only and is not a party to transactions between
-          users. Disputes between buyers and sellers are the responsibility of the parties involved.
-          We may offer dispute resolution assistance at our discretion.
+          For transactions between members involving community listings, FreeTrust acts as a platform
+          facilitator and is not the seller or service provider. Disputes about those transactions are
+          primarily between the buyer and the member offering the item or service.
+        </p>
+        <p className="mt-3">
+          Products expressly identified as <strong className="text-white">Sold by FreeTrust</strong>,
+          including products dispatched by a supplier on FreeTrust&apos;s behalf, are sold by Airpal
+          Technology Limited (company number 772361), trading as FreeTrust, directly to you. Airpal
+          Technology Limited is responsible for the sale, payment, order communications, and
+          any remedies that apply to that sale. A supplier or carrier may handle dispatch and delivery
+          but does not replace FreeTrust as the seller. Nothing in these Terms limits any mandatory
+          consumer rights.
+        </p>
+        <p className="mt-3">
+          Before checkout, we will identify the actual seller for the specific product and display its
+          legal business name and registered business address where applicable. For products sold by
+          FreeTrust, those details are checked against the official CRO Open Data record at product
+          display and again at checkout. We will not enable checkout if the seller-of-record details
+          cannot be verified.
+        </p>
+        <p className="mt-3">
+          For supplier-fulfilled products, the product page and checkout will state when import VAT,
+          customs duties, clearance charges, or carrier collection fees are not included in the displayed
+          price. Where disclosed, you are responsible for those amounts and may need to pay them to the
+          relevant customs authority or carrier before or upon delivery. If a supplier confirms that a
+          paid order cannot be fulfilled, FreeTrust will notify you and automatically refund the payment
+          to the original payment method.
+        </p>
+        <p className="mt-3">
+          For practical help with a withdrawal, return, or product problem, you can contact{' '}
+          <a href="mailto:hello@freetrust.co" className="text-[var(--ft-accent)] hover:underline">
+            hello@freetrust.co
+          </a>{' '}
+          and include your order reference if convenient. This contact route does not limit your
+          statutory rights or require you to use email; you may exercise a right by any clear statement.
+        </p>
+        <div className="mt-3 space-y-3">
+          <p>
+            <strong className="text-white">Online withdrawal and refunds for FreeTrust-sold goods.</strong>{' '}
+            {CJ_CHANGE_OF_MIND_RIGHTS_DISCLOSURE}
+          </p>
+          <p>
+            <strong className="text-white">Change-of-mind return costs.</strong>{' '}
+            {CJ_CHANGE_OF_MIND_RETURN_COST_DISCLOSURE}
+          </p>
+          <p>
+            <strong className="text-white">Defective or non-conforming goods.</strong>{' '}
+            {CJ_IRISH_CONFORMITY_RIGHTS_DISCLOSURE}
+          </p>
+          <p>{CJ_RETURN_NOTICE_CHANNEL_DISCLOSURE}</p>
+        </div>
+        <p className="mt-3">
+          Before you pay for a supplier-fulfilled product sold by FreeTrust, its product page and
+          Checkout show the specific return destination and method, who pays direct change-of-mind
+          return costs, and any required estimate for goods that cannot normally be returned by post.
+          These terms do not replace product-specific disclosures or restrict any mandatory rights.
         </p>
         <p className="mt-3">
           Payments processed through the Platform are subject to the terms of our payment processor.
@@ -252,21 +312,23 @@ const sections = [
       <>
         <p>For any questions about these Terms, please contact:</p>
         <div className="mt-3 p-4 rounded-xl bg-[var(--ft-surface)] border border-[var(--ft-surface)]">
-          <p className="text-white font-semibold">FreeTrust</p>
-          <p className="text-[var(--ft-text-secondary)]">Registered business in Ireland</p>
+           <p className="text-white font-semibold">Airpal Technology Limited trading as FreeTrust</p>
+           <p className="text-[var(--ft-text-secondary)]">Company number 772361</p>
           <p className="mt-2">
             <a href="mailto:hello@freetrust.co" className="text-[var(--ft-accent)] hover:underline">
               hello@freetrust.co
             </a>
           </p>
-          <p className="text-[var(--ft-text-secondary)] mt-1">Republic of Ireland</p>
+           <p className="text-[var(--ft-text-secondary)] mt-1">Republic of Ireland</p>
         </div>
       </>
     ),
   },
 ]
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const verifiedSellerIdentity = await verifyCjSellerIdentity()
+
   return (
     <div className="ft-policy-page">
       <div className="ft-policy-wrap">
@@ -280,7 +342,7 @@ export default function TermsPage() {
             The rules for using FreeTrust, creating listings, transacting with members and participating safely.
           </p>
           <p className="ft-policy-meta">
-            Last updated: April 2026 &nbsp;·&nbsp; Registered business in Ireland
+            Last updated: November 2026 &nbsp;·&nbsp; Airpal Technology Limited trading as FreeTrust
           </p>
           <div className="ft-policy-actions">
             <Link href="/safety" className="ft-policy-btn">Trust &amp; Safety</Link>
@@ -291,7 +353,7 @@ export default function TermsPage() {
 
         <p className="ft-policy-intro">
           Please read these Terms of Service carefully before using FreeTrust. These Terms govern your
-          access to and use of the FreeTrust platform, a registered business in Ireland.
+          access to and use of FreeTrust, the trading name of Airpal Technology Limited (company number 772361).
         </p>
 
         <section className="ft-policy-stack">
@@ -299,12 +361,19 @@ export default function TermsPage() {
             <article key={section.id} id={section.id} className="ft-policy-card">
               <h2>{section.title}</h2>
               <div className="ft-policy-content">{section.content}</div>
+              {section.id === 'contact' ? (
+                <p className="ft-policy-content mt-3">
+                  <strong className="text-white">Registered office:</strong>{' '}
+                  {verifiedSellerIdentity?.registeredAddress
+                    ?? 'The current registered office could not be verified against the official CRO record. Please contact hello@freetrust.co.'}
+                </p>
+              ) : null}
             </article>
           ))}
         </section>
 
         <footer className="ft-policy-footer">
-          <p>© 2026 FreeTrust · Registered business in Ireland</p>
+          <p>© 2026 FreeTrust · Airpal Technology Limited (company no. 772361)</p>
           <div className="ft-policy-footer-links">
             <Link href="/privacy" className="ft-policy-link">Privacy Policy</Link>
             <Link href="/safety" className="ft-policy-link">Trust &amp; Safety</Link>

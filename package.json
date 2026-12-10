@@ -7,8 +7,13 @@
     "build": "NODE_OPTIONS='--max-old-space-size=4096' next build",
     "start": "next start",
     "lint": "next lint",
+    "test:admin-overview": "node --experimental-strip-types --test scripts/admin-overview.test.mjs",
+    "test:admin-paid-ads": "node --experimental-strip-types --test scripts/admin-paid-ad-analytics.test.mjs",
+    "test:trust-awards": "node --experimental-strip-types --test scripts/trust-award-stage-a.test.mjs",
+    "test:trust-awards-runtime": "node scripts/trust-award-stage-a-runtime-smoke.mjs",
+    "test:public-profile-exclusions": "node --experimental-strip-types --test scripts/public-profile-exclusions.test.mjs",
     "test:developer-api": "node --experimental-strip-types --test lib/developer-api/developer-api-core.test.mjs",
-    "test:cj": "node --experimental-strip-types --test scripts/cj-client.test.mjs",
+    "test:cj": "node --experimental-strip-types --test scripts/cj-client.test.mjs scripts/cj-seller-identity.test.mjs scripts/cj-refund-worker.test.mjs scripts/cj-order-workflow.test.mjs scripts/cj-marketplace-regression.test.mjs scripts/cj-catalogue-scale.test.mjs scripts/cj-candidate-review.test.mjs scripts/paypal-basket-payout.test.mjs",
     "setup:rent-share": "node scripts/setup-rent-share.mjs"
   },
   "dependencies": {

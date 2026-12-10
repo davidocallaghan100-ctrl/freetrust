@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { EXCLUDED_PUBLIC_PROFILE_ID } from '@/lib/profile/completion';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -55,9 +56,9 @@ async function safeCount(
 export async function GET() {
   const admin = createAdminClient();
 
-  // Match the public homepage's member total: every non-deleted profile counts,
-  // regardless of onboarding state or email domain. Keep the known Adaptive
-  // test profile out of the Trust-balance aggregation separately.
+  // Match the public homepage's member total: every non-deleted real member
+  // counts regardless of onboarding state. The identified internal test account
+  // is excluded from both member totals and Trust-balance aggregation.
   let members = 0;
   let trustProfileIds = new Set<string>();
   try {
@@ -70,7 +71,7 @@ export async function GET() {
         .order('id', { ascending: true })
         .range(from, to),
     );
-    const activeProfiles = data.filter((profile) => !profile.deleted_at);
+    const activeProfiles = data.filter((profile) => !profile.deleted_at && profile.id !== EXCLUDED_PUBLIC_PROFILE_ID);
     members = activeProfiles.length;
     trustProfileIds = new Set(
       activeProfiles

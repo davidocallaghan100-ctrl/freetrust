@@ -27,7 +27,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       .maybeSingle()
 
     if (business) {
-      return NextResponse.json({ business })
+      return NextResponse.json({ business, ownerType: 'business' })
     }
 
     // Fall back to organisations table — map fields to business shape
@@ -72,7 +72,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       reviews: [],
     }
 
-    return NextResponse.json({ business: mapped })
+    return NextResponse.json({ business: mapped, ownerType: 'organisation' })
   } catch (err) {
     console.error('[GET /api/businesses/[id]]', err)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

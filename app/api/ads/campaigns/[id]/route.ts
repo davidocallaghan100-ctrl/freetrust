@@ -186,7 +186,7 @@ export async function PATCH(
       }
     }
 
-    // Complete all fallible Storage work before the database mutation so a
+    // Complete fallible Storage work before the database mutation so a
     // signing error cannot make a committed edit look unsuccessful.
     const mediaPreviewUrl = await createAdCampaignMediaPreviewUrl(
       admin,

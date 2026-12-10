@@ -3,6 +3,8 @@ import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { trackProfileViewOnce } from '@/lib/analytics'
+import ProfileVisitorsPanel from '@/components/profile/ProfileVisitorsPanel'
 
 interface Business {
   id: string
@@ -30,6 +32,7 @@ interface Business {
   tagline?: string | null
   tags?: string[]
   size?: string | null
+  ownerType?: 'business' | 'organisation'
   owner: { id: string; full_name: string; avatar_url: string | null }
   members: Array<{ id: string; role: string; title: string; user: { id: string; full_name: string; avatar_url: string | null } }>
   reviews: Array<{ id: string; rating: number; content: string; created_at: string; reviewer: { id: string; full_name: string; avatar_url: string | null } }>
@@ -60,9 +63,9 @@ export default function BusinessProfilePage() {
 
       try {
         const res = await fetch(`/api/businesses/${id}`)
-        const json = await res.json()
+        const json = await res.json() as { business?: Business; ownerType?: 'business' | 'organisation' }
         if (json.business) {
-          setBusiness(json.business)
+          setBusiness({ ...json.business, ownerType: json.ownerType ?? 'business' })
           setFollowerCount(json.business.follower_count ?? 0)
         }
       } catch {}
@@ -82,6 +85,11 @@ export default function BusinessProfilePage() {
     }
     if (id) load()
   }, [id])
+
+  useEffect(() => {
+    if (!business?.id) return
+    trackProfileViewOnce(business.ownerType ?? 'business', business.id)
+  }, [business?.id, business?.ownerType])
 
   const handleFollow = async () => {
     const supabase = createClient()
@@ -116,7 +124,10 @@ export default function BusinessProfilePage() {
     ? (business.reviews.reduce((s, r) => s + r.rating, 0) / business.reviews.length).toFixed(1)
     : null
   const isOwner = currentUserId === business.owner?.id
-  const TABS = ['about', 'services', 'team', 'reviews']
+  const canManageBusiness = isOwner || business.members.some(member =>
+    member.user?.id === currentUserId && ['owner', 'admin'].includes(String(member.role ?? '').toLowerCase()),
+  )
+  const TABS = ['about', 'services', 'team', 'reviews', ...(canManageBusiness ? ['analytics'] : [])]
 
   return (
     <div style={{ minHeight: 'calc(100vh - 104px)', paddingTop: 64, background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui' }}>
@@ -308,6 +319,12 @@ export default function BusinessProfilePage() {
                 <p>No reviews yet</p>
               </div>
             )}
+          </div>
+        )}
+
+        {activeTab === 'analytics' && canManageBusiness && (
+          <div style={{ paddingBottom: '3rem' }}>
+            <ProfileVisitorsPanel ownerType={business.ownerType ?? 'business'} ownerId={business.id} variant="dark" />
           </div>
         )}
       </div>

@@ -29,7 +29,7 @@ async function canPostAsOrganisation(admin: ReturnType<typeof createAdminClient>
 }
 
 type CrossTableReference = {
-  itemType: 'article' | 'service'
+  itemType: 'article' | 'service' | 'product'
   itemId: string
 }
 
@@ -58,6 +58,7 @@ const COMMENT_SELECT = `
 function parseCrossTableReference(postId: string): CrossTableReference | null {
   if (postId.startsWith('article-')) return { itemType: 'article', itemId: postId.slice('article-'.length) }
   if (postId.startsWith('service-')) return { itemType: 'service', itemId: postId.slice('service-'.length) }
+  if (postId.startsWith('product-')) return { itemType: 'product', itemId: postId.slice('product-'.length) }
   return null
 }
 
@@ -81,19 +82,21 @@ async function resolveCrossTableTarget(
     }
   }
 
-  const { data } = await admin
+  let listingQuery = admin
     .from('listings')
-    .select('id, seller_id')
+    .select('id, seller_id, product_type')
     .eq('id', reference.itemId)
-    .eq('product_type', 'service')
     .eq('status', 'active')
-    .maybeSingle()
+  listingQuery = reference.itemType === 'service'
+    ? listingQuery.eq('product_type', 'service')
+    : listingQuery.in('product_type', ['physical', 'digital', 'product'])
+  const { data } = await listingQuery.maybeSingle()
 
   if (!data?.seller_id) return null
   return {
     ...reference,
     ownerId: data.seller_id,
-    canonicalUrl: `/services/${data.id}`,
+    canonicalUrl: reference.itemType === 'service' ? `/services/${data.id}` : `/products/${data.id}`,
   }
 }
 

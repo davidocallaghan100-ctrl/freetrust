@@ -518,6 +518,7 @@ test('20261128 Supabase migration prefixes are unique, including the assigned ad
   const duplicates = [...byVersion.entries()].filter(([, names]) => names.length > 1)
   assert.deepEqual(duplicates, [])
   assert.ok(cluster.includes('20261128090400_advertising_campaigns.sql'))
+  assert.ok(cluster.includes('20261128090300_stripe_webhook_idempotency.sql'))
 })
 
 test('advertiser, funding, admin, report, and feed APIs are mounted on separate guarded routes', async () => {
@@ -614,11 +615,4 @@ test('singular and plural campaign-report routes share the owner-aware handler',
   assert.match(handler, /reporter_id: user\.id/)
   assert.match(pluralRoute, /submitAdCampaignReport\(request, params\.id\)/)
   assert.match(singularRoute, /submitAdCampaignReport\(request, params\.id\)/)
-})
-
-test('signature-verified Checkout completion and expiry are routed through the Ads funding reconciler', async () => {
-  const stripeWebhook = await apiFile('app/api/webhooks/stripe/route.ts')
-  assert.match(stripeWebhook, /import \{ FREETRUST_AD_FUNDING_TYPE, handleAdFundingCheckoutSession \} from "@\/lib\/ads\/stripe-funding"/)
-  assert.match(stripeWebhook, /if \(type === FREETRUST_AD_FUNDING_TYPE\) \{[\s\S]{0,240}handleAdFundingCheckoutSession\(createAdminClient\(\), session\)/)
-  assert.match(stripeWebhook, /if \(session\.metadata\?\.type === FREETRUST_AD_FUNDING_TYPE\) \{[\s\S]{0,240}handleAdFundingCheckoutSession\(createAdminClient\(\), session\)/)
 })

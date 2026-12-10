@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { isFreeTrustAdminEmail } from '@/lib/admin/emails'
+import { ANALYTICS_CONSENT_CHANGE_EVENT, hasBrowserAnalyticsConsent } from '@/lib/analytics-consent'
 
 const AVATAR_GRAD: Record<string, string> = {
   AD: 'linear-gradient(135deg,#f472b6,#db2777)', TW: 'linear-gradient(135deg,#fb923c,#ea580c)',
@@ -174,27 +175,34 @@ export default function ArticlePage() {
     if (!articleId) return
 
     const storageKey = `freetrust:article-view:${articleId}`
-    let markedForSession = false
-    try {
-      if (sessionStorage.getItem(storageKey) === '1') return
-      sessionStorage.setItem(storageKey, '1')
-      markedForSession = true
-    } catch {
-      // Continue counting if browser storage is unavailable.
+    const recordView = () => {
+      if (!hasBrowserAnalyticsConsent()) return
+      try {
+        if (sessionStorage.getItem(storageKey) === '1') return
+        sessionStorage.setItem(storageKey, '1')
+      } catch {
+        // Continue counting if browser storage is unavailable.
+      }
+
+      fetch(`/api/articles/${encodeURIComponent(articleId)}/view`, { method: 'POST' })
+        .then(response => {
+          if (!response.ok) throw new Error('Unable to record article view')
+          return response.json() as Promise<{ view_count?: number; recorded?: boolean }>
+        })
+        .then(data => {
+          if (typeof data.view_count === 'number') setViewCount(data.view_count)
+          else {
+            try { sessionStorage.removeItem(storageKey) } catch { /* storage is unavailable */ }
+          }
+        })
+        .catch(() => {
+          try { sessionStorage.removeItem(storageKey) } catch { /* storage is unavailable */ }
+        })
     }
 
-    fetch(`/api/articles/${encodeURIComponent(articleId)}/view`, { method: 'POST' })
-      .then(response => {
-        if (!response.ok) throw new Error('Unable to record article view')
-        return response.json() as Promise<{ view_count?: number }>
-      })
-      .then(data => {
-        if (typeof data.view_count === 'number') setViewCount(data.view_count)
-      })
-      .catch(() => {
-        if (!markedForSession) return
-        try { sessionStorage.removeItem(storageKey) } catch { /* storage is unavailable */ }
-      })
+    recordView()
+    window.addEventListener(ANALYTICS_CONSENT_CHANGE_EVENT, recordView)
+    return () => window.removeEventListener(ANALYTICS_CONSENT_CHANGE_EVENT, recordView)
   }, [article?.id])
 
   const handleClap = async () => {
