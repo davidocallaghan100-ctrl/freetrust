@@ -1,4 +1,5 @@
 import { Metadata } from 'next'
+import { publicSupabaseApiHeaders } from '@/lib/supabase/public-api-headers'
 
 const BASE = process.env.NEXT_PUBLIC_BASE_URL || 'https://freetrust.co'
 const SUPABASE = 'https://auth.freetrust.co'
@@ -12,7 +13,7 @@ export async function generateMetadata(
     const res = await fetch(
       `${SUPABASE}/rest/v1/articles?slug=eq.${slug}&select=title,excerpt,cover_image,author_name&limit=1`,
       {
-        headers: { apikey: ANON, Authorization: `Bearer ${ANON}` },
+        headers: publicSupabaseApiHeaders(ANON),
         next: { revalidate: 3600 },
       }
     )

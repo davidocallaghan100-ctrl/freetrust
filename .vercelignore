@@ -1,0 +1,2 @@
+# Manual privileged maintenance script; not needed in the deployed runtime.
+scripts/backfill-order-activity.ts
