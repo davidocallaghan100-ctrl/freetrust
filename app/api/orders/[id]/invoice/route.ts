@@ -4,6 +4,7 @@ import { PDFDocument, rgb, StandardFonts } from 'pdf-lib'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sellerEarningsCents } from '@/lib/orders/amounts'
+import { basketLineEarningsCents } from '@/lib/orders/accounting'
 
 const VAT_RATE = 0.23
 
@@ -46,8 +47,8 @@ export async function GET(
       return NextResponse.json({ error: 'Order not found' }, { status: 404 })
     }
 
-    // Only the seller can download the invoice
-    if (order.seller_id !== user.id) {
+    // Basket parents have no seller_id; their order_items determine seller access.
+    if (order.type !== 'product_basket' && order.seller_id !== user.id) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -56,9 +57,25 @@ export async function GET(
       return NextResponse.json({ error: 'Invoice only available for completed orders' }, { status: 400 })
     }
 
+    const isBasket = order.type === 'product_basket'
+    let basketLines: Array<Record<string, unknown>> | null = null
+    if (isBasket) {
+      const { data, error: basketLinesError } = await admin
+        .from('order_items')
+        .select('*')
+        .eq('order_id', id)
+        .eq('seller_id', user.id)
+      if (basketLinesError) {
+        console.error('[invoice] basket line query failed:', basketLinesError)
+        return NextResponse.json({ error: 'Invoice basket items could not be loaded.' }, { status: 500 })
+      }
+      if (!data?.length) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      basketLines = data as Array<Record<string, unknown>>
+    }
+
     // Fetch seller and buyer profiles
     const [{ data: sellerProfile }, { data: buyerProfile }] = await Promise.all([
-      admin.from('profiles').select('full_name, email, vat_registered, vat_number').eq('id', order.seller_id).maybeSingle(),
+      admin.from('profiles').select('full_name, email, vat_registered, vat_number').eq('id', isBasket ? user.id : order.seller_id).maybeSingle(),
       admin.from('profiles').select('full_name, email').eq('id', order.buyer_id).maybeSingle(),
     ])
 
@@ -76,10 +93,35 @@ export async function GET(
 
     // Use the immutable saved transaction amounts where available; never
     // recalculate a new fee policy for an already-completed legacy order.
-    const earnings = sellerEarningsCents(order as unknown as Record<string, unknown>)
+    let basketLineCount = 0
+    let basketItemTitle = ''
+    let earnings = isBasket ? null : sellerEarningsCents(order as unknown as Record<string, unknown>)
+    if (isBasket) {
+      const sellerLines = basketLines ?? []
+      if (!sellerLines.length) return NextResponse.json({ error: 'Invoice basket amounts cannot be reconciled.' }, { status: 409 })
+      basketLineCount = sellerLines.length
+      basketItemTitle = basketLineCount === 1
+        ? String(sellerLines[0].title ?? 'Product')
+        : `Basket items (${basketLineCount} lines)`
+      let grossCents = 0
+      let sellerFeeCents = 0
+      let sellerPayoutCents = 0
+      for (const line of sellerLines) {
+        const lineEarnings = basketLineEarningsCents(line as Record<string, unknown>)
+        if (!lineEarnings) return NextResponse.json({ error: 'Invoice basket amounts cannot be reconciled.' }, { status: 409 })
+        grossCents += lineEarnings.grossCents
+        sellerFeeCents += lineEarnings.sellerFeeCents
+        sellerPayoutCents += lineEarnings.sellerPayoutCents
+      }
+      if (![grossCents, sellerFeeCents, sellerPayoutCents].every(Number.isSafeInteger)
+        || sellerFeeCents + sellerPayoutCents !== grossCents) {
+        return NextResponse.json({ error: 'Invoice basket amounts cannot be reconciled.' }, { status: 409 })
+      }
+      earnings = { grossCents, sellerFeeCents, sellerPayoutCents }
+    }
     if (!earnings) return NextResponse.json({ error: 'Invoice amounts cannot be reconciled to this order.' }, { status: 409 })
     const totalCents = earnings.grossCents
-    const itemType   = String(order.type ?? '').toLowerCase()
+    const itemType   = isBasket ? 'product basket' : String(order.type ?? '').toLowerCase()
     const feePct     = totalCents > 0 ? Math.round(earnings.sellerFeeCents / totalCents * 100) : 0
     const feeCents   = earnings.sellerFeeCents
     const netCents   = earnings.sellerPayoutCents
@@ -171,7 +213,7 @@ export async function GET(
     y -= 22
 
     // Line item row
-    const itemTitle = String(order.title ?? 'Item')
+    const itemTitle = isBasket ? basketItemTitle : String(order.title ?? 'Item')
     // Truncate long titles
     const displayTitle = itemTitle.length > 55 ? itemTitle.slice(0, 52) + '...' : itemTitle
     page.drawText(displayTitle, { x: 56, y, size: 10, font: regularFont, color: WHITE })

@@ -23,3 +23,13 @@ export function normalizeLegacyCartItems(value: unknown): LegacyCartLine[] | nul
 export function serializeLegacyCartItems(items: LegacyCartLine[]): string {
   return JSON.stringify(items.map(item => `${item.listingId}:${item.quantity}`))
 }
+
+/** A legacy cart is safe to clear only after every saved listing is imported. */
+export function isLegacyCartImportComplete(importedCount: unknown, itemCount: number, unavailableCount: unknown): boolean {
+  return Number.isSafeInteger(importedCount)
+    && Number.isSafeInteger(unavailableCount)
+    && Number.isSafeInteger(itemCount)
+    && itemCount > 0
+    && importedCount === itemCount
+    && unavailableCount === 0
+}

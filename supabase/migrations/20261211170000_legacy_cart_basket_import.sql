@@ -8,9 +8,26 @@ CREATE TABLE IF NOT EXISTS public.basket_legacy_cart_imports (
   PRIMARY KEY (user_id, import_id)
 );
 
+-- Keep a receipt per imported listing so a partial retry can safely pick up
+-- listings that become available later without double-incrementing the basket.
+CREATE TABLE IF NOT EXISTS public.basket_legacy_cart_import_items (
+  user_id uuid NOT NULL,
+  import_id uuid NOT NULL,
+  listing_id uuid NOT NULL,
+  quantity integer NOT NULL CHECK (quantity BETWEEN 1 AND 99),
+  imported_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
+  PRIMARY KEY (user_id, import_id, listing_id),
+  CONSTRAINT basket_legacy_cart_import_items_import_fkey
+    FOREIGN KEY (user_id, import_id)
+    REFERENCES public.basket_legacy_cart_imports(user_id, import_id) ON DELETE CASCADE
+);
+
 ALTER TABLE public.basket_legacy_cart_imports ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.basket_legacy_cart_imports FROM PUBLIC, anon, authenticated;
 GRANT ALL ON TABLE public.basket_legacy_cart_imports TO service_role;
+ALTER TABLE public.basket_legacy_cart_import_items ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.basket_legacy_cart_import_items FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE public.basket_legacy_cart_import_items TO service_role;
 
 CREATE OR REPLACE FUNCTION public.import_legacy_product_basket(
   p_user_id uuid,
@@ -24,8 +41,13 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $function_body$
 DECLARE
-  v_inserted integer;
+  v_item_inserted integer;
   v_existing_hash text;
+  v_line record;
+  v_total_count integer;
+  v_imported_count integer;
+  v_migrated_count integer := 0;
+  v_unavailable_count integer;
 BEGIN
   IF p_user_id IS NULL OR p_import_id IS NULL THEN
     RAISE EXCEPTION 'Missing authenticated user or import id' USING errcode = '22023';
@@ -48,36 +70,72 @@ BEGIN
     RAISE EXCEPTION 'Invalid legacy cart item' USING errcode = '22023';
   END IF;
 
+  SELECT count(DISTINCT (item.value->>'listing_id')::uuid)::integer
+    INTO v_total_count
+    FROM pg_catalog.jsonb_array_elements(p_items) AS item(value);
+
   INSERT INTO public.basket_legacy_cart_imports (user_id, import_id, payload_hash)
   VALUES (p_user_id, p_import_id, p_payload_hash)
   ON CONFLICT (user_id, import_id) DO NOTHING;
-  GET DIAGNOSTICS v_inserted = ROW_COUNT;
 
-  IF v_inserted = 0 THEN
-    SELECT payload_hash INTO v_existing_hash
-      FROM public.basket_legacy_cart_imports
-     WHERE user_id = p_user_id AND import_id = p_import_id;
-    IF v_existing_hash IS DISTINCT FROM p_payload_hash THEN
-      RAISE EXCEPTION 'Legacy cart import id reused with different contents' USING errcode = '22023';
-    END IF;
-    RETURN pg_catalog.jsonb_build_object('imported', false, 'already_imported', true);
+  SELECT payload_hash INTO v_existing_hash
+    FROM public.basket_legacy_cart_imports
+   WHERE user_id = p_user_id AND import_id = p_import_id
+   FOR UPDATE;
+  IF v_existing_hash IS DISTINCT FROM p_payload_hash THEN
+    RAISE EXCEPTION 'Legacy cart import id reused with different contents' USING errcode = '22023';
   END IF;
 
-  INSERT INTO public.basket_items (user_id, product_type, listing_id, quantity)
-  SELECT p_user_id, 'community', line.listing_id, line.quantity
-    FROM (
-      SELECT (item.value->>'listing_id')::uuid AS listing_id,
-             LEAST(99, SUM((item.value->>'quantity')::integer))::integer AS quantity
-        FROM pg_catalog.jsonb_array_elements(p_items) AS item(value)
-       GROUP BY (item.value->>'listing_id')::uuid
-    ) AS line
-  ON CONFLICT (user_id, listing_id)
-    WHERE product_type = 'community' AND listing_id IS NOT NULL
-  DO UPDATE SET
-    quantity = LEAST(99, public.basket_items.quantity + EXCLUDED.quantity),
-    updated_at = pg_catalog.now();
+  FOR v_line IN
+    SELECT (item.value->>'listing_id')::uuid AS listing_id,
+           LEAST(99, SUM((item.value->>'quantity')::integer))::integer AS quantity
+      FROM pg_catalog.jsonb_array_elements(p_items) AS item(value)
+     GROUP BY (item.value->>'listing_id')::uuid
+     ORDER BY (item.value->>'listing_id')::uuid
+  LOOP
+    -- The basket import is restricted to active community products and repeats
+    -- checkout's deleted/active checks in the same transaction as the merge.
+    INSERT INTO public.basket_legacy_cart_import_items (user_id, import_id, listing_id, quantity)
+    SELECT p_user_id, p_import_id, v_line.listing_id, v_line.quantity
+     WHERE EXISTS (
+       SELECT 1
+         FROM public.listings listing
+        WHERE listing.id = v_line.listing_id
+          AND listing.type = 'product'
+          AND listing.product_type IN ('physical', 'digital')
+          AND listing.status = 'active'
+          AND to_jsonb(listing)->>'deleted_at' IS NULL
+          AND coalesce((to_jsonb(listing)->>'is_active')::boolean, true)
+          AND coalesce((to_jsonb(listing)->>'active')::boolean, true)
+     )
+    ON CONFLICT (user_id, import_id, listing_id) DO NOTHING;
+    GET DIAGNOSTICS v_item_inserted = ROW_COUNT;
 
-  RETURN pg_catalog.jsonb_build_object('imported', true, 'already_imported', false);
+    IF v_item_inserted = 1 THEN
+      INSERT INTO public.basket_items (user_id, product_type, listing_id, quantity)
+      VALUES (p_user_id, 'community', v_line.listing_id, v_line.quantity)
+      ON CONFLICT (user_id, listing_id)
+        WHERE product_type = 'community' AND listing_id IS NOT NULL
+      DO UPDATE SET
+        quantity = LEAST(99, public.basket_items.quantity + EXCLUDED.quantity),
+        updated_at = pg_catalog.now();
+      v_migrated_count := v_migrated_count + 1;
+    END IF;
+  END LOOP;
+
+  SELECT count(*)::integer
+    INTO v_imported_count
+    FROM public.basket_legacy_cart_import_items
+   WHERE user_id = p_user_id AND import_id = p_import_id;
+  v_unavailable_count := v_total_count - v_imported_count;
+
+  RETURN pg_catalog.jsonb_build_object(
+    'imported', v_migrated_count > 0,
+    'already_imported', v_migrated_count = 0 AND v_imported_count = v_total_count,
+    'migrated_count', v_migrated_count,
+    'imported_count', v_imported_count,
+    'unavailable_count', v_unavailable_count
+  );
 END;
 $function_body$;
 
@@ -85,4 +143,4 @@ REVOKE ALL ON FUNCTION public.import_legacy_product_basket(uuid, uuid, text, jso
 GRANT EXECUTE ON FUNCTION public.import_legacy_product_basket(uuid, uuid, text, jsonb) TO service_role;
 
 COMMENT ON FUNCTION public.import_legacy_product_basket(uuid, uuid, text, jsonb) IS
-  'Idempotently merges verified legacy product listing IDs and quantities into a member basket; ignores all client price/title data.';
+  'Idempotently merges verified legacy product listing IDs and quantities into a member basket; retries can import newly available items without duplicating prior lines.';

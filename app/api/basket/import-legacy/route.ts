@@ -8,8 +8,6 @@ import { normalizeLegacyCartItems, serializeLegacyCartItems } from '@/lib/checko
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-type ListingAvailability = { id: string; status: string | null; product_type: string | null }
-
 export async function POST(req: NextRequest) {
   const authClient = await createClient()
   const { data: { user }, error: authError } = await authClient.auth.getUser()
@@ -28,34 +26,12 @@ export async function POST(req: NextRequest) {
 
   try {
     const admin = createAdminClient()
-    const listingIds = normalizedItems.map(item => item.listingId)
-    const { data: listingRows, error: listingError } = await admin
-      .from('listings')
-      .select('id,status,product_type')
-      .in('id', listingIds)
-
-    if (listingError) {
-      console.error('[Legacy cart import] listing validation failed:', listingError)
-      return NextResponse.json({ error: 'Could not verify saved products. Please retry.' }, { status: 500 })
-    }
-
-    const listings = new Map(((listingRows ?? []) as ListingAvailability[]).map(row => [row.id.toLowerCase(), row]))
-    const availableItems = normalizedItems.filter(item => {
-      const listing = listings.get(item.listingId)
-      return listing?.status === 'active' && (listing.product_type === 'physical' || listing.product_type === 'digital')
-    })
-    const unavailableCount = normalizedItems.length - availableItems.length
-
-    if (availableItems.length === 0) {
-      return NextResponse.json({ imported: false, migratedCount: 0, unavailableCount })
-    }
-
     const payloadHash = createHash('sha256').update(serializeLegacyCartItems(normalizedItems)).digest('hex')
     const { data: importResult, error: importError } = await admin.rpc('import_legacy_product_basket', {
       p_user_id: user.id,
       p_import_id: body.import_id.toLowerCase(),
       p_payload_hash: payloadHash,
-      p_items: availableItems.map(item => ({ listing_id: item.listingId, quantity: item.quantity })),
+      p_items: normalizedItems.map(item => ({ listing_id: item.listingId, quantity: item.quantity })),
     })
 
     if (importError) {
@@ -63,16 +39,30 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Could not safely move the saved cart. Please retry.' }, { status: 500 })
     }
 
-    const result = importResult as { imported?: boolean; already_imported?: boolean } | null
-    if (result?.imported !== true && result?.already_imported !== true) {
-      console.error('[Legacy cart import] server did not confirm the idempotent basket merge')
+    const result = importResult as {
+      imported?: boolean
+      already_imported?: boolean
+      migrated_count?: number
+      imported_count?: number
+      unavailable_count?: number
+    } | null
+    const migratedCount = Number(result?.migrated_count)
+    const importedCount = Number(result?.imported_count)
+    const unavailableCount = Number(result?.unavailable_count)
+    if (![migratedCount, importedCount, unavailableCount].every(Number.isSafeInteger)
+      || migratedCount < 0 || importedCount < migratedCount || unavailableCount < 0
+      || importedCount + unavailableCount !== normalizedItems.length
+      || result?.imported !== (migratedCount > 0)
+      || result?.already_imported !== (migratedCount === 0 && importedCount === normalizedItems.length)) {
+      console.error('[Legacy cart import] server returned inconsistent import counts')
       return NextResponse.json({ error: 'Could not confirm the saved-cart transfer. Your browser cart was left unchanged.' }, { status: 503 })
     }
 
     return NextResponse.json({
       imported: result.imported === true,
       alreadyImported: result.already_imported === true,
-      migratedCount: availableItems.length,
+      migratedCount,
+      importedCount,
       unavailableCount,
     })
   } catch (error) {

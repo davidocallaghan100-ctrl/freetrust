@@ -8,6 +8,7 @@ const schemaMigration = readSource('../supabase/migrations/20261201120000_market
 const disputeMigration = readSource('../supabase/migrations/20261201121000_held_payout_dispute_reconciliation.sql')
 const externalRefundMigration = readSource('../supabase/migrations/20261201122000_external_refund_reconciliation.sql')
 const customOrderAcceptanceMigration = readSource('../supabase/migrations/20261204190000_held_payout_extensions.sql')
+const customOrderFeeAcceptanceMigration = readSource('../supabase/migrations/20261211190000_custom_order_fee_v2_acceptance.sql')
 const chargebackLockMigration = readSource('../supabase/migrations/20261206230000_held_payout_chargeback_lock.sql')
 const customOrderDryRun = readSource('../docs/held-payout-extensions-dry-run.sql')
 const customOrderDryRunGenerator = readSource('../scripts/generate-custom-order-held-payout-dry-run.mjs')
@@ -480,6 +481,27 @@ test('custom-order acceptance migration validates and freezes the exact accepted
   assert.match(customOrderAcceptanceMigration, /GRANT EXECUTE ON FUNCTION public\.reject_custom_order_terms_snapshot_mutation\(\) TO service_role/)
   assert.doesNotMatch(customOrderAcceptanceMigration, /CREATE OR REPLACE FUNCTION/i)
   assert.doesNotMatch(customOrderAcceptanceMigration, /DROP\s+(?:TABLE|COLUMN|CONSTRAINT)/i)
+})
+
+test('custom-order acceptance guard supports legacy v1 and new v2 fee snapshots and freezes fee columns', () => {
+  assert.match(customOrderFeeAcceptanceMigration, /CREATE OR REPLACE FUNCTION public\.reject_custom_order_terms_snapshot_mutation\(\)/i)
+  assert.match(customOrderFeeAcceptanceMigration, /v_snapshot->>'version' = '1'/)
+  assert.match(customOrderFeeAcceptanceMigration, /v_snapshot->>'fee_rate_bps' IS DISTINCT FROM '800'/)
+  assert.match(customOrderFeeAcceptanceMigration, /v_snapshot->>'version' = '2'/)
+  assert.match(customOrderFeeAcceptanceMigration, /round\(v_amount_cents::numeric \* 500 \/ 10000\)::bigint/)
+  assert.match(customOrderFeeAcceptanceMigration, /payment_amount_cents IS DISTINCT FROM \(v_amount_cents \+ v_buyer_fee_cents\)/)
+  assert.match(customOrderFeeAcceptanceMigration, /NEW\.fee_policy_version IS DISTINCT FROM 'marketplace-fixed-5x5-v1'/)
+  for (const column of [
+    'item_subtotal_cents', 'buyer_fee_cents', 'seller_fee_cents', 'seller_payout_cents',
+    'buyer_fee_rate_bps', 'seller_fee_rate_bps', 'fee_policy_version',
+  ]) {
+    assert.match(customOrderFeeAcceptanceMigration, new RegExp(`NEW\\.${column} IS DISTINCT FROM OLD\\.${column}`))
+    assert.match(customOrderFeeAcceptanceMigration, new RegExp(`\\b${column}\\b`))
+  }
+  assert.match(customOrderFeeAcceptanceMigration, /BEFORE UPDATE OF[\s\S]*?item_subtotal_cents[\s\S]*?fee_policy_version/i)
+  assert.match(customOrderFeeAcceptanceMigration, /REVOKE ALL ON FUNCTION public\.reject_custom_order_terms_snapshot_mutation\(\) FROM PUBLIC, anon, authenticated/i)
+  assert.match(customOrderFeeAcceptanceMigration, /GRANT EXECUTE ON FUNCTION public\.reject_custom_order_terms_snapshot_mutation\(\) TO service_role/i)
+  assert.doesNotMatch(customOrderFeeAcceptanceMigration, /DROP\s+(?:TABLE|COLUMN|CONSTRAINT)/i)
 })
 
 test('basket item dispute and release RPCs are line-scoped and service-role-only', () => {

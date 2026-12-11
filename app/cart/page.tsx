@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { normalizeLegacyCartItems, serializeLegacyCartItems } from '@/lib/checkout/legacy-cart'
+import { isLegacyCartImportComplete, normalizeLegacyCartItems, serializeLegacyCartItems } from '@/lib/checkout/legacy-cart'
 
 const LEGACY_CART_KEY = 'ft_cart'
 const LEGACY_IMPORT_STATE_KEY = 'ft_cart_import_state_v1'
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 type SavedImportState = { importId: string; snapshot: string }
-type ImportResponse = { error?: string; migratedCount?: number; unavailableCount?: number }
+type ImportResponse = { error?: string; imported?: boolean; alreadyImported?: boolean; migratedCount?: number; importedCount?: number; unavailableCount?: number }
 
 function readImportState(value: string | null): SavedImportState | null {
   if (!value) return null
@@ -93,6 +93,17 @@ export default function LegacyCartPage() {
       }
       if (!response.ok || data.error) throw new Error(data.error ?? 'Could not safely move the saved cart. Please retry.')
 
+      const importedCount = data.importedCount
+      const unavailableCount = data.unavailableCount
+      if (!isLegacyCartImportComplete(importedCount, items.length, unavailableCount)) {
+        const moved = Number.isSafeInteger(data.migratedCount) ? Math.max(0, Number(data.migratedCount)) : 0
+        const unavailable = Number.isSafeInteger(unavailableCount) ? Math.max(0, Number(unavailableCount)) : items.length
+        setError(moved > 0
+          ? `${moved} saved item${moved === 1 ? '' : 's'} moved into your FreeTrust basket; ${unavailable} item${unavailable === 1 ? ' is' : 's are'} unavailable. Your browser cart remains intact. Retry later to pick up any items that become available; imported items will not be duplicated.`
+          : `None of the ${items.length} saved item${items.length === 1 ? ' is' : 's are'} currently available. Your browser cart remains intact; retry later or compare it with your FreeTrust basket.`)
+        return
+      }
+
       const currentRaw = window.localStorage.getItem(LEGACY_CART_KEY)
       let currentItems: ReturnType<typeof normalizeLegacyCartItems> = null
       try {
@@ -108,8 +119,7 @@ export default function LegacyCartPage() {
       window.localStorage.removeItem(LEGACY_CART_KEY)
       window.localStorage.removeItem(LEGACY_IMPORT_STATE_KEY)
       window.dispatchEvent(new Event('ft-cart-updated'))
-      const unavailable = Math.max(0, Number(data.unavailableCount ?? 0))
-      router.replace(`/products?basket=open&legacy_cart=imported&legacy_unavailable=${unavailable}`)
+      router.replace('/products?basket=open&legacy_cart=imported&legacy_unavailable=0')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not safely move the saved cart. Please retry.')
     }

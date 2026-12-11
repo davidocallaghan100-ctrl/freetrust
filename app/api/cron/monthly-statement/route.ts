@@ -18,7 +18,7 @@ import {
   sendMonthlyStatementEmail,
   type MonthlyStatementOrder,
 } from '@/lib/resend'
-import { sellerEarningsCents } from '@/lib/orders/amounts'
+import { buildSellerAccountingEntries } from '@/lib/orders/accounting'
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
   // ── Fetch all completed/delivered orders from prior month ───────────────────
   const { data: orders, error: ordersError } = await admin
     .from('orders')
-    .select('id, seller_id, buyer_id, title, amount, payment_amount_cents, item_subtotal_cents, buyer_fee_cents, seller_fee_cents, seller_payout_cents, buyer_fee_rate_bps, seller_fee_rate_bps, fee_policy_version, custom_order_terms_snapshot, type, delivery_type, notes, created_at, invoice_number')
+    .select('*')
     .in('status', ['completed', 'delivered', 'paid'])
     .gte('updated_at', rangeStart)
     .lt('updated_at', rangeEnd)
@@ -64,30 +64,40 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: ordersError.message }, { status: 500 })
   }
 
-  if (!orders || orders.length === 0) {
+  const basketOrders = (orders ?? []).filter(order => order.type === 'product_basket')
+  const basketOrderIds = basketOrders.map(order => order.id as string)
+  const { data: basketLines, error: basketLinesError } = basketOrderIds.length
+    ? await admin.from('order_items').select('*').in('order_id', basketOrderIds)
+    : { data: [], error: null }
+  if (basketLinesError) {
+    console.error('[monthly-statement] basket line query error:', basketLinesError)
+    return NextResponse.json({ error: basketLinesError.message }, { status: 500 })
+  }
+
+  const sellerIdsFromLines = Array.from(new Set((basketLines ?? []).map(line => line.seller_id as string).filter(Boolean)))
+  const sellerIdsFromOrders = (orders ?? []).filter(order => order.type !== 'product_basket').map(order => order.seller_id as string).filter(Boolean)
+  const allSellerIds = Array.from(new Set([...sellerIdsFromOrders, ...sellerIdsFromLines]))
+  const sellerEntriesById = new Map<string, NonNullable<ReturnType<typeof buildSellerAccountingEntries>>>()
+  for (const sellerId of allSellerIds) {
+    const sellerOrders = (orders ?? []).filter(order => order.type !== 'product_basket' && order.seller_id === sellerId)
+    const sellerEntries = buildSellerAccountingEntries(
+      [...sellerOrders, ...basketOrders],
+      (basketLines ?? []) as Array<Record<string, unknown>>,
+      sellerId,
+    )
+    if (!sellerEntries) {
+      console.error('[monthly-statement] an order has no safe seller earnings projection:', sellerId)
+      return NextResponse.json({ error: 'Some order amounts cannot be reconciled; no statements were sent.' }, { status: 409 })
+    }
+    if (sellerEntries.length) sellerEntriesById.set(sellerId, sellerEntries)
+  }
+  const accountingEntries = Array.from(sellerEntriesById.values()).flat()
+  if (accountingEntries.length === 0) {
     console.log('[monthly-statement] no orders in period — nothing to send')
     return NextResponse.json({ sent: 0, skipped: 0, message: 'no orders in period' })
   }
-
-  const earningsByOrderId = new Map<string, { grossCents: number; sellerFeeCents: number; sellerPayoutCents: number }>()
-  for (const order of orders) {
-    const earnings = sellerEarningsCents(order as unknown as Record<string, unknown>)
-    if (!earnings) {
-      console.error('[monthly-statement] order has no safe seller earnings projection:', order.id)
-      return NextResponse.json({ error: 'Some order amounts cannot be reconciled; no statements were sent.' }, { status: 409 })
-    }
-    earningsByOrderId.set(String(order.id), earnings)
-  }
-
   // ── Group orders by seller ───────────────────────────────────────────────────
-  const sellerOrderMap: Record<string, typeof orders> = {}
-  for (const o of orders) {
-    const sid = o.seller_id as string
-    if (!sellerOrderMap[sid]) sellerOrderMap[sid] = []
-    sellerOrderMap[sid].push(o)
-  }
-
-  const sellerIds = Object.keys(sellerOrderMap)
+  const sellerIds = Array.from(sellerEntriesById.keys())
 
   // ── Fetch seller profiles (email + name) ─────────────────────────────────────
   const { data: profiles, error: profilesError } = await admin
@@ -140,26 +150,25 @@ export async function GET(req: NextRequest) {
     const profile = profileMap[sellerId]
     if (!profile) { skipped++; continue }
 
-    const sellerOrders = sellerOrderMap[sellerId]
+    const sellerOrders = sellerEntriesById.get(sellerId) ?? []
 
     // Compute stats
     let grossCents = 0
     let feeCents   = 0
     let netCents   = 0
 
-    const statementOrders: MonthlyStatementOrder[] = sellerOrders.map(o => {
-      const earnings = earningsByOrderId.get(String(o.id))!
-      const gross = earnings.grossCents
-      const net = earnings.sellerPayoutCents
+    const statementOrders: MonthlyStatementOrder[] = sellerOrders.map(entry => {
+      const gross = entry.earnings.grossCents
+      const net = entry.earnings.sellerPayoutCents
 
       grossCents += gross
-      feeCents   += earnings.sellerFeeCents
+      feeCents   += entry.earnings.sellerFeeCents
       netCents   += net
 
       return {
-        invoiceNumber: o.invoice_number as string | null,
-        date:          o.created_at as string,
-        itemTitle:     (o.title as string) ?? 'Order',
+        invoiceNumber: entry.invoiceNumber,
+        date:          entry.date,
+        itemTitle:     entry.itemTitle,
         grossCents:    gross,
         netCents:      net,
       }

@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { sellerEarningsCents } from '@/lib/orders/amounts'
+import { buildSellerAccountingEntries } from '@/lib/orders/accounting'
 
 const VAT_RATE = 0.23
 
@@ -39,21 +39,38 @@ export async function GET(req: NextRequest) {
       endDate   = `${year + 1}-01-01T00:00:00.000Z`
     }
 
-    const { data: orders, error } = await admin
+    const [{ data: sellerOrders, error }, { data: basketOrders, error: basketOrdersError }] = await Promise.all([
+      admin
       .from('orders')
-      .select('id, title, amount, payment_amount_cents, item_subtotal_cents, buyer_fee_cents, seller_fee_cents, seller_payout_cents, buyer_fee_rate_bps, seller_fee_rate_bps, fee_policy_version, custom_order_terms_snapshot, type, delivery_type, notes, created_at, status, buyer_id, invoice_number')
+      .select('*')
       .eq('seller_id', user.id)
       .in('status', ['completed', 'delivered', 'paid'])
       .gte('created_at', startDate)
       .lt('created_at', endDate)
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: true }),
+      admin.from('orders').select('*')
+        .eq('type', 'product_basket')
+        .in('status', ['completed', 'delivered', 'paid'])
+        .gte('created_at', startDate)
+        .lt('created_at', endDate)
+        .order('created_at', { ascending: true }),
+    ])
 
-    if (error) {
+    if (error || basketOrdersError) {
       return NextResponse.json({ error: 'Failed to fetch orders' }, { status: 500 })
     }
 
+    const orders = [...(sellerOrders ?? []), ...(basketOrders ?? [])]
+    const basketOrderIds = (basketOrders ?? []).map(order => order.id as string)
+    const { data: basketLines, error: basketLinesError } = basketOrderIds.length
+      ? await admin.from('order_items').select('*').in('order_id', basketOrderIds).eq('seller_id', user.id)
+      : { data: [], error: null }
+    if (basketLinesError) return NextResponse.json({ error: 'Failed to fetch basket sales' }, { status: 500 })
+    const entries = buildSellerAccountingEntries(orders as Array<Record<string, unknown>>, (basketLines ?? []) as Array<Record<string, unknown>>, user.id)
+    if (!entries) return NextResponse.json({ error: 'Some order amounts cannot be reconciled; accounting export is unavailable.' }, { status: 409 })
+
     // Fetch buyer names
-    const buyerIds = Array.from(new Set((orders ?? []).map((o) => o.buyer_id as string)))
+    const buyerIds = Array.from(new Set(entries.map(entry => entry.buyerId).filter((id): id is string => Boolean(id))))
     const buyerMap: Record<string, string> = {}
     if (buyerIds.length > 0) {
       const { data: profiles } = await admin
@@ -89,26 +106,21 @@ export async function GET(req: NextRequest) {
     ]
 
     const rows: string[][] = []
-    for (const o of orders ?? []) {
-      const earnings = sellerEarningsCents(o as unknown as Record<string, unknown>)
-      if (!earnings) {
-        console.error('[accounting/export] order has no safe seller earnings projection:', o.id)
-        return NextResponse.json({ error: 'Some order amounts cannot be reconciled; accounting export is unavailable.' }, { status: 409 })
-      }
-      const gross = earnings.grossCents
-      const fee = earnings.sellerFeeCents
-      const net = earnings.sellerPayoutCents
+    for (const entry of entries) {
+      const gross = entry.earnings.grossCents
+      const fee = entry.earnings.sellerFeeCents
+      const net = entry.earnings.sellerPayoutCents
       const vat      = isVat ? Math.round(net * VAT_RATE) : 0
       const totalVat = net + vat
-      const date     = new Date(o.created_at as string).toLocaleDateString('en-IE')
+      const date     = new Date(entry.date).toLocaleDateString('en-IE')
 
       const baseRow = [
-        (o.invoice_number as string) ?? '',
+        entry.invoiceNumber ?? '',
         date,
-        (o.id as string).slice(0, 8).toUpperCase(),
-        buyerMap[o.buyer_id as string] ?? 'Unknown',
-        `"${String(o.title ?? 'Order').replace(/"/g, '""')}"`,
-        String(o.type ?? 'service'),
+        entry.id.slice(0, 8).toUpperCase(),
+        buyerMap[entry.buyerId ?? ''] ?? 'Unknown',
+        `"${entry.itemTitle.replace(/"/g, '""')}"`,
+        entry.type,
         euroFormat(gross),
         euroFormat(fee),
         euroFormat(net),
@@ -118,7 +130,7 @@ export async function GET(req: NextRequest) {
         baseRow.push(euroFormat(vat), euroFormat(totalVat))
       }
 
-      baseRow.push(String(o.status ?? ''))
+      baseRow.push(entry.status)
       rows.push(baseRow)
     }
 

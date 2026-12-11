@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { sellerEarningsCents } from '@/lib/orders/amounts'
+import { buildSellerAccountingEntries } from '@/lib/orders/accounting'
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -26,22 +26,42 @@ export async function GET(req: NextRequest) {
     const startOfYear = `${year}-01-01T00:00:00.000Z`
     const endOfYear   = `${year + 1}-01-01T00:00:00.000Z`
 
-    const { data: orders, error } = await admin
+    const [{ data: sellerOrders, error }, { data: basketOrders, error: basketOrdersError }] = await Promise.all([
+      admin
       .from('orders')
-      .select('id, title, amount, payment_amount_cents, item_subtotal_cents, buyer_fee_cents, seller_fee_cents, seller_payout_cents, buyer_fee_rate_bps, seller_fee_rate_bps, fee_policy_version, custom_order_terms_snapshot, type, delivery_type, notes, created_at, status, buyer_id, invoice_number')
+      .select('*')
       .eq('seller_id', user.id)
       .in('status', ['completed', 'delivered', 'paid'])
       .gte('created_at', startOfYear)
       .lt('created_at', endOfYear)
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: true }),
+      admin.from('orders').select('*')
+        .eq('type', 'product_basket')
+        .in('status', ['completed', 'delivered', 'paid'])
+        .gte('created_at', startOfYear)
+        .lt('created_at', endOfYear)
+        .order('created_at', { ascending: true }),
+    ])
 
-    if (error) {
+    if (error || basketOrdersError) {
       console.error('[accounting/summary]', error)
       return NextResponse.json({ error: 'Failed to fetch orders' }, { status: 500 })
     }
 
+    const orders = [...(sellerOrders ?? []), ...(basketOrders ?? [])]
+    const basketOrderIds = (basketOrders ?? []).map(order => order.id as string)
+    const { data: basketLines, error: basketLinesError } = basketOrderIds.length
+      ? await admin.from('order_items').select('*').in('order_id', basketOrderIds).eq('seller_id', user.id)
+      : { data: [], error: null }
+    if (basketLinesError) {
+      console.error('[accounting/summary] basket lines query failed:', basketLinesError)
+      return NextResponse.json({ error: 'Failed to fetch basket sales' }, { status: 500 })
+    }
+    const entries = buildSellerAccountingEntries(orders as Array<Record<string, unknown>>, (basketLines ?? []) as Array<Record<string, unknown>>, user.id)
+    if (!entries) return NextResponse.json({ error: 'Some order amounts cannot be reconciled; accounting summary is unavailable.' }, { status: 409 })
+
     // Fetch buyer names for the recent invoices list
-    const buyerIds = Array.from(new Set((orders ?? []).map((o) => o.buyer_id as string)))
+    const buyerIds = Array.from(new Set(entries.map(entry => entry.buyerId).filter((id): id is string => Boolean(id))))
     const buyerMap: Record<string, string> = {}
     if (buyerIds.length > 0) {
       const { data: profiles } = await admin
@@ -70,24 +90,13 @@ export async function GET(req: NextRequest) {
       netCents: 0,
     }))
 
-    const earningsByOrderId = new Map<string, { grossCents: number; sellerFeeCents: number; sellerPayoutCents: number }>()
-    for (const order of orders ?? []) {
-      const earnings = sellerEarningsCents(order as unknown as Record<string, unknown>)
-      if (!earnings) {
-        console.error('[accounting/summary] order has no safe seller earnings projection:', order.id)
-        return NextResponse.json({ error: 'Some order amounts cannot be reconciled; accounting summary is unavailable.' }, { status: 409 })
-      }
-      earningsByOrderId.set(String(order.id), earnings)
-    }
-
-    for (const o of orders ?? []) {
-      const month = new Date(o.created_at as string).getMonth() // 0-indexed
-      const earnings = earningsByOrderId.get(String(o.id))!
+    for (const entry of entries) {
+      const month = new Date(entry.date).getUTCMonth() // Keep grouping aligned with the UTC year/date-range filter.
 
       monthly[month].orders    += 1
-      monthly[month].grossCents += earnings.grossCents
-      monthly[month].feeCents   += earnings.sellerFeeCents
-      monthly[month].netCents   += earnings.sellerPayoutCents
+      monthly[month].grossCents += entry.earnings.grossCents
+      monthly[month].feeCents   += entry.earnings.sellerFeeCents
+      monthly[month].netCents   += entry.earnings.sellerPayoutCents
     }
 
     // Yearly totals
@@ -102,21 +111,20 @@ export async function GET(req: NextRequest) {
     )
 
     // Recent invoices (last 10 completed orders)
-    const recentInvoices = (orders ?? [])
+    const recentInvoices = entries
       .slice(-10)
       .reverse()
-      .map((o) => {
-        const earnings = earningsByOrderId.get(String(o.id))!
+      .map((entry) => {
         return {
-          id:            o.id,
-          invoiceNumber: o.invoice_number ?? null,
-          date:          o.created_at,
-          itemTitle:     (o.title as string) ?? 'Order',
-          buyerName:     buyerMap[o.buyer_id as string] ?? 'Unknown',
-          grossCents:    earnings.grossCents,
-          feeCents:      earnings.sellerFeeCents,
-          netCents:      earnings.sellerPayoutCents,
-          status:        o.status,
+          id:            entry.id,
+          invoiceNumber: entry.invoiceNumber,
+          date:          entry.date,
+          itemTitle:     entry.itemTitle,
+          buyerName:     buyerMap[entry.buyerId ?? ''] ?? 'Unknown',
+          grossCents:    entry.earnings.grossCents,
+          feeCents:      entry.earnings.sellerFeeCents,
+          netCents:      entry.earnings.sellerPayoutCents,
+          status:        entry.status,
         }
       })
 
