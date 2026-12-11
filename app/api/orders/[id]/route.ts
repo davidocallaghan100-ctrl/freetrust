@@ -10,7 +10,7 @@ import { logActivity } from '@/lib/activity/logActivity'
 import { awardDeliveryTrust } from '@/lib/trust/deliveryRewards'
 import { capturePayPalAuthorization, sendPayPalPayout, voidPayPalAuthorization } from '@/lib/paypal'
 import { serializeBasketItem, serializeBasketOrderForViewer } from '@/lib/orders/basket'
-import { orderAmountCents, sellerFeeCents as calculateSellerFeeCents, sellerPayoutCents as calculateSellerPayoutCents } from '@/lib/orders/amounts'
+import { orderAmountCents, sellerEarningsCents } from '@/lib/orders/amounts'
 import { serializeOrderDetail } from '@/lib/orders/serialization'
 import { computeReviewDeadline, isHeldPayoutProcessingIdentityAvailable, releaseHeldOrder, writeSettlementAudit } from '@/lib/settlement/held-payout'
 
@@ -19,11 +19,6 @@ import { computeReviewDeadline, isHeldPayoutProcessingIdentityAvailable, release
 const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-04-10' })
   : null
-
-// Fee rates — keep in sync with lib/trust/rewards and the checkout
-// routes. Spec: 8% service, 5% product.
-const FEE_RATE_SERVICE = 0.08
-const FEE_RATE_PRODUCT = 0.05
 
 export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -126,12 +121,13 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
 
     const amountCents = orderAmountCents(order)
     const buyerFeeCents = Number(order.buyer_fee_cents ?? 0)
-    const sellerFeeAmount = amountCents === null ? null : calculateSellerFeeCents(order, amountCents)
+    const sellerEarnings = sellerEarningsCents(order as unknown as Record<string, unknown>)
+    const sellerFeeAmount = sellerEarnings?.sellerFeeCents ?? null
     const legacyPlatformFeeCents = Number((order as Record<string, unknown>).platform_fee_cents ?? 0)
     const platformFeeCents = sellerFeeAmount === null
       ? legacyPlatformFeeCents
       : sellerFeeAmount + buyerFeeCents
-    const sellerPayoutAmount = amountCents === null ? null : calculateSellerPayoutCents(order, amountCents)
+    const sellerPayoutAmount = sellerEarnings?.sellerPayoutCents ?? null
     const itemType = String(order.type ?? 'product')
 
     return NextResponse.json({
@@ -146,7 +142,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
         amount_pence: amountCents,
         platform_fee_pence: platformFeeCents,
         seller_payout_pence: sellerPayoutAmount,
-        item_subtotal_pence: Number(order.item_subtotal_cents ?? amountCents ?? 0),
+        item_subtotal_pence: sellerEarnings?.grossCents ?? Number(order.item_subtotal_cents ?? amountCents ?? 0),
         buyer_fee_pence: buyerFeeCents,
         seller_fee_pence: sellerFeeAmount,
         buyer_name:   buyerProfile?.full_name  || 'Unknown',
@@ -410,10 +406,14 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
           )
         }
 
-        const itemType = String(order.type ?? '').toLowerCase()
-        const feeRate = itemType === 'product' ? FEE_RATE_PRODUCT : FEE_RATE_SERVICE
-        const feeCents = Math.round(capturedAmount * feeRate)
-        const payoutCents = Math.max(capturedAmount - feeCents, 0)
+        const sellerEarnings = sellerEarningsCents(order as unknown as Record<string, unknown>)
+        const payoutBasisCents = sellerEarnings?.grossCents ?? 0
+        const feeCents = sellerEarnings?.sellerFeeCents ?? -1
+        const payoutCents = sellerEarnings?.sellerPayoutCents ?? 0
+        if (!sellerEarnings || !Number.isSafeInteger(payoutBasisCents) || payoutBasisCents <= 0
+          || feeCents < 0 || payoutCents <= 0 || feeCents + payoutCents !== payoutBasisCents) {
+          return NextResponse.json({ error: 'The saved seller-fee snapshot is invalid; payout is paused for reconciliation.' }, { status: 409 })
+        }
         let payoutBatchId = (order.paypal_payout_batch_id as string | null) ?? null
         let payoutStatus = (order.paypal_payout_status as string | null) ?? null
 
@@ -616,13 +616,19 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
       // The fee was already retained by application_fee_amount on
       // capture. We still need to send the net-of-fee payout from the
       // platform balance to the seller's connected account.
-      const totalCents = Number(captured.amount ?? order.amount ?? 0)
-      // Prefer the per-order item_type to decide the fee rate; default
-      // to service-rate (higher) so we never under-charge the platform.
-      const itemType   = String(order.type ?? '').toLowerCase()
-      const feeRate    = itemType === 'product' ? FEE_RATE_PRODUCT : FEE_RATE_SERVICE
-      const feeCents   = Math.round(totalCents * feeRate)
-      const payoutCents = Math.max(totalCents - feeCents, 0)
+      const totalCents = Number(captured.amount ?? order.payment_amount_cents ?? order.amount ?? 0)
+      const itemType = String(order.type ?? '').toLowerCase()
+      const expectedCaptureAmountCents = orderAmountCents(order)
+      const sellerEarnings = sellerEarningsCents(order as unknown as Record<string, unknown>)
+      const payoutBasisCents = sellerEarnings?.grossCents ?? 0
+      const feeCents = sellerEarnings?.sellerFeeCents ?? -1
+      const payoutCents = sellerEarnings?.sellerPayoutCents ?? 0
+      if (!sellerEarnings || expectedCaptureAmountCents === null
+        || !Number.isSafeInteger(expectedCaptureAmountCents) || totalCents !== expectedCaptureAmountCents
+        || !Number.isSafeInteger(payoutBasisCents) || payoutBasisCents <= 0
+        || feeCents < 0 || payoutCents <= 0 || feeCents + payoutCents !== payoutBasisCents) {
+        return NextResponse.json({ error: 'Captured amount or saved seller-fee snapshot is invalid; payout is paused for reconciliation.' }, { status: 409 })
+      }
 
       let transfer: Stripe.Transfer | null = null
       try {

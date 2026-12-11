@@ -2,17 +2,14 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
-import { resolveServicePackageSelection } from '@/lib/service-packages'
+import {
+  isAllowedDirectPaymentIntentType,
+  isDirectMarketplacePaymentIntentType,
+} from '@/lib/checkout/payment-intent-policy'
 
 const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-04-10' })
   : null
-
-function priceToCents(value: unknown): number | null {
-  const price = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN
-  return Number.isFinite(price) && price > 0 ? Math.round(price * 100) : null
-}
 
 // GET /api/stripe/payment-intent?payment_intent_id=pi_xxx
 // Retrieves a PaymentIntent and returns the order summary for the success page.
@@ -78,68 +75,42 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid amount (min 50 cents)' }, { status: 400 })
     }
 
-    let currency = typeof body.currency === 'string' && body.currency.trim()
+    const currency = typeof body.currency === 'string' && body.currency.trim()
       ? body.currency.trim().toLowerCase()
       : 'eur'
-    let description = body.description ?? 'FreeTrust payment'
-    let metadata = { ...(body.metadata ?? {}) }
-    if (metadata.type === 'service_purchase') {
-      if (currency !== 'eur') {
-        return NextResponse.json({ error: 'Service payments are only available in EUR' }, { status: 400 })
-      }
-
-      const serviceId = metadata.service_id
-      if (typeof serviceId !== 'string' || !serviceId.trim()) {
-        return NextResponse.json({ error: 'Missing service_id for service payment' }, { status: 400 })
-      }
-
-      const admin = createAdminClient()
-      const { data: service, error: serviceError } = await admin
-        .from('listings')
-        .select('id, title, price, price_eur, packages, seller_id, product_type, status')
-        .eq('id', serviceId)
-        .eq('product_type', 'service')
-        .eq('status', 'active')
-        .maybeSingle()
-
-      if (serviceError) {
-        console.error('[POST /api/stripe/payment-intent] service lookup failed:', serviceError)
-        return NextResponse.json({ error: 'Could not verify the service price' }, { status: 500 })
-      }
-      if (!service || service.seller_id === user.id) {
-        return NextResponse.json({ error: 'This service is not available for purchase' }, { status: 409 })
-      }
-
-      const packageSelection = resolveServicePackageSelection(service.packages, metadata.package_key)
-      if (!packageSelection.valid) {
-        return NextResponse.json({ error: 'That package is not available for this service. Please refresh and choose an available package.' }, { status: 409 })
-      }
-
-      const selectedPackage = packageSelection.selected
-      const expectedAmountCents = priceToCents(selectedPackage?.price ?? service.price_eur ?? service.price)
-      if (!expectedAmountCents) {
-        return NextResponse.json({ error: 'Service price is not available for payment' }, { status: 409 })
-      }
-      if (amountCents !== expectedAmountCents) {
-        return NextResponse.json({ error: 'The selected package price has changed. Please refresh before paying.' }, { status: 409 })
-      }
-
-      amountCents = expectedAmountCents
-      description = selectedPackage ? `${service.title} — ${selectedPackage.name}` : service.title
-      metadata = {
-        type: 'service_purchase',
-        service_id: service.id,
-        ...(selectedPackage ? { package_key: selectedPackage.key, package_name: selectedPackage.name } : {}),
-      }
+    const description = body.description ?? 'FreeTrust payment'
+    const submittedMetadata = body.metadata && typeof body.metadata === 'object'
+      ? body.metadata
+      : {}
+    const type = submittedMetadata.type
+    if (isDirectMarketplacePaymentIntentType(type)) {
+      return NextResponse.json({
+        error: 'Product and service purchases must use the fee-snapshotted marketplace checkout.',
+        code: 'marketplace_checkout_required',
+      }, { status: 409 })
     }
+    if (!isAllowedDirectPaymentIntentType(type)) {
+      return NextResponse.json({ error: 'Unsupported direct PaymentIntent type.' }, { status: 400 })
+    }
+    if (type === 'event_ticket'
+      && (typeof submittedMetadata.event_id !== 'string' || !submittedMetadata.event_id.trim())) {
+      return NextResponse.json({ error: 'Missing event_id for event ticket payment.' }, { status: 400 })
+    }
+
+    // Forward only the fields required by these two remaining UI callers.
+    // In particular, client metadata cannot turn a wallet/event intent into
+    // a held order, select another user's wallet, or reference a saved order.
+    const safeMetadata: Record<string, string> = {}
+    if (type === 'event_ticket') safeMetadata.event_id = String(submittedMetadata.event_id).trim()
 
     const intent = await stripe.paymentIntents.create({
       amount: amountCents,
       currency,
       description,
       metadata: {
+        ...safeMetadata,
+        type,
         user_id: user.id,
-        ...metadata,
       },
       // Apple Pay / Google Pay come through as 'card' payment methods
       payment_method_types: ['card'],

@@ -119,7 +119,7 @@ export type SendEmailParams =
   | { type: 'new_message';         userId: string; payload: { senderName: string; preview: string } }
   | { type: 'new_comment';         userId: string; payload: { commenterName: string; preview: string; postId: string } }
   | { type: 'new_reaction';        userId: string; payload: { reactorName: string; reactionType: string; postId: string; postUrl?: string } }
-  | { type: 'order_placed';        userId: string; payload: { orderTitle: string; amount: number; orderId: string; recipientRole?: 'buyer' | 'seller' | 'proposal_buyer' | 'pending_buyer' | 'pending_seller'; currency?: string } }
+  | { type: 'order_placed';        userId: string; payload: { orderTitle: string; amount: number; orderId: string; recipientRole?: 'buyer' | 'seller' | 'proposal_buyer' | 'pending_buyer' | 'pending_seller'; currency?: string; itemSubtotal?: number; buyerFee?: number } }
   | { type: 'order_dispatched';    userId: string; payload: { orderTitle: string; orderId: string } }
   | { type: 'order_delivered';     userId: string; payload: { orderTitle: string; orderId: string } }
   | { type: 'order_completed';     userId: string; payload: { orderTitle: string; orderId: string } }
@@ -225,10 +225,13 @@ export async function sendEmail(params: SendEmailParams): Promise<SendEmailResul
           name,
           params.payload.orderTitle,
           params.payload.amount,
-          params.payload.orderId,
-          params.payload.recipientRole ?? 'buyer',
-          params.payload.currency ?? 'EUR',
-          )
+           params.payload.orderId,
+           params.payload.recipientRole ?? 'buyer',
+           params.payload.currency ?? 'EUR',
+           params.payload.itemSubtotal !== undefined && params.payload.buyerFee !== undefined
+             ? { itemSubtotal: params.payload.itemSubtotal, buyerFee: params.payload.buyerFee }
+             : undefined,
+           )
           if (result.error) throw result.error
         }
         break

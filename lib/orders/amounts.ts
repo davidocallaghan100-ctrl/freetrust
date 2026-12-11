@@ -1,3 +1,10 @@
+import {
+  calculateFeeCentsAtRate,
+  calculateMarketplaceFeeBreakdown,
+  MARKETPLACE_FEE_POLICY,
+  readPersistedMarketplaceFeeSnapshot,
+} from '../fees/config.ts'
+
 type OrderRecord = Record<string, unknown>
 
 function numericValue(value: unknown): number | null {
@@ -42,7 +49,7 @@ export function orderAmountCents(order: OrderRecord): number | null {
   return null
 }
 
-/** Match the release path: 5% product, 8% service/custom, 0% Rent & Share. */
+/** Match the release path while preserving accepted v1 custom-order terms. */
 export function sellerFeeCents(order: OrderRecord, grossCents: number): number {
   const gross = Number.isFinite(grossCents) ? Math.max(0, Math.round(grossCents)) : 0
   const recordedFee = numericValue(order.seller_fee_cents)
@@ -51,8 +58,23 @@ export function sellerFeeCents(order: OrderRecord, grossCents: number): number {
   }
 
   if (isRentShareOrder(order)) return 0
-  const rate = String(order.type ?? '').toLowerCase() === 'product' ? 0.05 : 0.08
-  return Math.min(gross, Math.round(gross * rate))
+  const itemType = String(order.type ?? '').toLowerCase()
+  const recordedRate = numericValue(order.seller_fee_rate_bps)
+  const customSnapshot = order.custom_order_terms_snapshot
+  const customRate = customSnapshot && typeof customSnapshot === 'object' && !Array.isArray(customSnapshot)
+    ? numericValue((customSnapshot as Record<string, unknown>).fee_rate_bps)
+    : null
+  const feePolicyVersion = typeof order.fee_policy_version === 'string' ? order.fee_policy_version : null
+
+  if (feePolicyVersion === MARKETPLACE_FEE_POLICY.version && ['product', 'service', 'gig', 'custom'].includes(itemType)) {
+    return calculateMarketplaceFeeBreakdown(gross)?.sellerFeeCents ?? 0
+  }
+
+  // Preserve pre-policy order economics when no durable fee snapshot exists.
+  // Accepted custom-order v1 terms remain at 800 bps until versioned forward.
+  const legacyRateBps = itemType === 'product' ? 500 : 800
+  const rateBps = recordedRate ?? (itemType === 'custom' ? customRate : null) ?? legacyRateBps
+  return Math.min(gross, calculateFeeCentsAtRate(gross, rateBps) ?? 0)
 }
 
 /** Use stored proceeds when present; otherwise mirror the release fee rule. */
@@ -63,4 +85,42 @@ export function sellerPayoutCents(order: OrderRecord, grossCents: number): numbe
     return Math.min(gross, Math.max(0, Math.round(recordedPayout)))
   }
   return Math.max(0, gross - sellerFeeCents(order, gross))
+}
+
+export type SellerEarningsCents = {
+  grossCents: number
+  sellerFeeCents: number
+  sellerPayoutCents: number
+}
+
+/**
+ * Resolve seller-facing gross, fee, and net from a durable snapshot when one
+ * exists, otherwise preserve the applicable legacy/custom-order terms.
+ */
+export function sellerEarningsCents(order: OrderRecord): SellerEarningsCents | null {
+  const snapshotKeys = [
+    'item_subtotal_cents', 'buyer_fee_cents', 'seller_fee_cents', 'seller_payout_cents',
+    'buyer_fee_rate_bps', 'seller_fee_rate_bps', 'fee_policy_version',
+  ]
+  const hasSnapshotData = snapshotKeys.some(key => order[key] !== null && order[key] !== undefined)
+
+  if (hasSnapshotData) {
+    const snapshot = readPersistedMarketplaceFeeSnapshot(order)
+    if (!snapshot) throw new Error('Persisted marketplace fee snapshot is missing')
+    return {
+      grossCents: snapshot.itemSubtotalCents,
+      sellerFeeCents: snapshot.sellerFeeCents,
+      sellerPayoutCents: snapshot.sellerPayoutCents,
+    }
+  }
+
+  const grossCents = orderAmountCents(order)
+  if (grossCents === null) return null
+  const feeCents = sellerFeeCents(order, grossCents)
+  const payoutCents = sellerPayoutCents(order, grossCents)
+  if (!Number.isSafeInteger(feeCents) || !Number.isSafeInteger(payoutCents)
+    || feeCents < 0 || payoutCents < 0 || feeCents + payoutCents !== grossCents) {
+    throw new Error('Legacy seller fee and payout do not reconcile to the saved order amount')
+  }
+  return { grossCents, sellerFeeCents: feeCents, sellerPayoutCents: payoutCents }
 }

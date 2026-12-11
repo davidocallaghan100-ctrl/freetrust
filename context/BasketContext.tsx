@@ -29,6 +29,8 @@ interface BasketContextValue {
   communityItems: BasketItem[]
   externalItems: BasketItem[]
   communitySubtotalCents: number
+  buyerFeeCents: number
+  sellerFeeCents: number
   platformFeeCents: number
   communityTotalCents: number
   itemCount: number
@@ -107,6 +109,8 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
   const externalItems = useMemo(() => items.filter(item => item.product_type === 'external'), [items])
   const communitySubtotalCents = useMemo(() => communityItems.reduce((sum, item) => sum + centsFromEur(item.price_eur) * item.quantity, 0), [communityItems])
   const basketTotals = useMemo(() => calculateProductBasketTotals(communitySubtotalCents), [communitySubtotalCents])
+  const buyerFeeCents = basketTotals.buyerFeeCents
+  const sellerFeeCents = basketTotals.sellerFeeCents
   const platformFeeCents = basketTotals.platformFeeCents
   const communityTotalCents = basketTotals.totalCents
   const itemCount = useMemo(() => items.reduce((sum, item) => sum + item.quantity, 0), [items])
@@ -119,6 +123,8 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
     communityItems,
     externalItems,
     communitySubtotalCents,
+    buyerFeeCents,
+    sellerFeeCents,
     platformFeeCents,
     communityTotalCents,
     itemCount,

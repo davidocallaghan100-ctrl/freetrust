@@ -1,5 +1,7 @@
-export const FREETRUST_PRODUCT_FEE_RATE = 0.05
-export const FREETRUST_PRODUCT_FEE_LABEL = '5% FreeTrust fee'
+import { calculateMarketplaceFeeBreakdown, MARKETPLACE_FEE_COPY, MARKETPLACE_FEE_POLICY } from './fees/config.ts'
+
+export const FREETRUST_PRODUCT_FEE_RATE = MARKETPLACE_FEE_POLICY.sellerRateBps / 10_000
+export const FREETRUST_PRODUCT_FEE_LABEL = MARKETPLACE_FEE_COPY.sellerFeeShortLabel
 
 export function centsFromEur(amount: number | null | undefined): number {
   if (!amount || !Number.isFinite(amount) || amount <= 0) return 0
@@ -11,12 +13,17 @@ export function eurFromCents(cents: number): number {
 }
 
 export function calculateProductBasketTotals(subtotalCents: number) {
-  const safeSubtotal = Math.max(0, Math.round(subtotalCents))
-  const platformFeeCents = Math.round(safeSubtotal * FREETRUST_PRODUCT_FEE_RATE)
+  const fees = calculateMarketplaceFeeBreakdown(subtotalCents)
+  if (!fees) throw new Error('Invalid marketplace basket subtotal')
+
   return {
-    subtotalCents: safeSubtotal,
-    platformFeeCents,
-    totalCents: safeSubtotal + platformFeeCents,
+    subtotalCents: fees.itemSubtotalCents,
+    buyerFeeCents: fees.buyerFeeCents,
+    sellerFeeCents: fees.sellerFeeCents,
+    platformFeeCents: fees.platformFeeCents,
+    sellerPayoutCents: fees.sellerPayoutCents,
+    feePolicyVersion: fees.feePolicyVersion,
+    totalCents: fees.buyerTotalCents,
   }
 }
 

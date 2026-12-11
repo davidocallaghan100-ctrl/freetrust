@@ -15,7 +15,8 @@ import ListingQualityBadge from '@/components/marketplace/ListingQualityBadge'
 import FindOnlineTab from '@/components/marketplace/FindOnlineTab'
 import { PRODUCT_CATEGORIES, PRODUCTS_INITIAL_DISPLAY, PRODUCTS_LOAD_MORE_BATCH, categoryMeta, isExternalDigitalCategory, normaliseExternalCategory } from '@/lib/externalProductCategories'
 import { useBasket, type BasketItem } from '@/context/BasketContext'
-import { FREETRUST_PRODUCT_FEE_LABEL, formatEuroFromCents } from '@/lib/checkoutConfig'
+import { formatEuroFromCents } from '@/lib/checkoutConfig'
+import { MARKETPLACE_FEE_COPY } from '@/lib/fees/config'
 import { useNativePlatform } from '@/lib/nativeApp'
 import { isAffiliateTrackingEnabled, stripFreetrustReferralParams, toAffiliateUrl } from '@/lib/skimlinks'
 
@@ -733,7 +734,8 @@ function BasketDrawer({ open, onClose, onRetailer, isIOSNative }: {
             <div style={{ marginTop: 16, background: '#111827', border: '1px solid rgba(0,194,203,0.14)', borderRadius: 16, padding: 14 }}>
               {[
                 [t('basket.subtotal'), formatEuroFromCents(basket.communitySubtotalCents)],
-                [FREETRUST_PRODUCT_FEE_LABEL, formatEuroFromCents(basket.platformFeeCents)],
+                [MARKETPLACE_FEE_COPY.buyerFeeLabel, formatEuroFromCents(basket.buyerFeeCents)],
+                [MARKETPLACE_FEE_COPY.sellerFeeLabel, formatEuroFromCents(basket.sellerFeeCents)],
               ].map(([label, value]) => (
                 <div key={label} style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--ft-text-secondary)', fontSize: 13, padding: '5px 0' }}>
                   <span>{label}</span><strong style={{ color: '#f8fafc' }}>{value}</strong>
@@ -850,6 +852,7 @@ function ProductsInner() {
   const [clickedProduct, setClickedProduct] = useState<ExternalProduct | null>(null)
   const [openingRetailer, setOpeningRetailer] = useState(false)
   const [basketOpen, setBasketOpen] = useState(false)
+  const [legacyNotice, setLegacyNotice] = useState<string | null>(null)
   const [basketBusyId, setBasketBusyId] = useState<string | null>(null)
   const [displayLimit, setDisplayLimit] = useState(PRODUCTS_INITIAL_DISPLAY)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -862,6 +865,28 @@ function ProductsInner() {
     setDisplayLimit(PRODUCTS_INITIAL_DISPLAY)
     setLoadingMore(false)
   }, [activeTab, catFilter, typeFilter, sortBy, maxPrice, minRating, countryFilter, radiusKm, filterLoc.latitude, filterLoc.longitude])
+
+  useEffect(() => {
+    const shouldOpenBasket = searchParams.get('basket') === 'open'
+    const legacyImported = searchParams.get('legacy_cart') === 'imported'
+    if (!shouldOpenBasket && !legacyImported) return
+
+    if (shouldOpenBasket) setBasketOpen(true)
+    if (legacyImported) {
+      const rawUnavailableCount = Number(searchParams.get('legacy_unavailable') ?? 0)
+      const unavailableCount = Number.isSafeInteger(rawUnavailableCount) && rawUnavailableCount > 0 ? rawUnavailableCount : 0
+      setLegacyNotice(unavailableCount > 0
+        ? `Your saved cart was moved. ${unavailableCount} unavailable ${unavailableCount === 1 ? 'product was' : 'products were'} not added.`
+        : 'Your saved cart was moved into your FreeTrust basket.')
+    }
+
+    const nextParams = new URLSearchParams(searchParams.toString())
+    nextParams.delete('basket')
+    nextParams.delete('legacy_cart')
+    nextParams.delete('legacy_unavailable')
+    const query = nextParams.toString()
+    router.replace(query ? `/products?${query}` : '/products', { scroll: false })
+  }, [router, searchParams])
 
   useEffect(() => {
     if (isIOSNative && typeFilter !== 'physical') setTypeFilter('physical')
@@ -1344,6 +1369,12 @@ function ProductsInner() {
 
   return (
     <div style={{ minHeight: 'calc(100vh - 58px)', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui', paddingTop: 64, paddingBottom: 80 }}>
+      {legacyNotice && (
+        <div role="status" aria-live="polite" style={{ maxWidth: 1100, margin: '0 auto 16px', padding: '0.75rem 1rem', border: '1px solid rgba(56,189,248,0.24)', borderRadius: 12, background: 'rgba(56,189,248,0.08)', color: 'var(--ft-text)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <span>{legacyNotice}</span>
+          <button type="button" onClick={() => setLegacyNotice(null)} aria-label="Dismiss saved-cart notice" style={{ minWidth: 44, minHeight: 44, border: 0, borderRadius: 8, background: 'transparent', color: 'var(--ft-text-secondary)', cursor: 'pointer', fontSize: 20 }}>×</button>
+        </div>
+      )}
       {deleteTarget && (
         <DeleteModal
           title={deleteTarget.title}

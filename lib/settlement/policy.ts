@@ -1,6 +1,10 @@
+import { calculateMarketplaceFeeBreakdown } from '../fees/config.ts'
+
 export function computeMarketplaceFeeCents(grossCents: number, itemType: 'product' | 'service'): number {
   if (!Number.isSafeInteger(grossCents) || grossCents <= 0) throw new Error('Invalid marketplace gross amount')
-  return Math.round(grossCents * (itemType === 'service' ? 0.08 : 0.05))
+  const fees = calculateMarketplaceFeeBreakdown(grossCents)
+  if (!fees) throw new Error('Invalid marketplace gross amount')
+  return fees.sellerFeeCents
 }
 
 export function buildHeldTransferIdempotencyKey(lineId: string, chargeId: string): string {

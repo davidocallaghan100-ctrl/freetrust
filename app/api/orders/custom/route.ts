@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { insertNotification } from '@/lib/notifications/insert'
 import { sendEmail } from '@/lib/email/send'
+import { calculateMarketplaceFeeBreakdown, MARKETPLACE_FEE_POLICY } from '@/lib/fees/config'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -95,6 +96,11 @@ export async function POST(request: NextRequest) {
     if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000) {
       return NextResponse.json({ error: 'Amount must be greater than zero and no more than €1,000,000' }, { status: 400 })
     }
+    const itemSubtotalCents = Math.round(amount * 100)
+    const feeBreakdown = calculateMarketplaceFeeBreakdown(itemSubtotalCents)
+    if (!feeBreakdown) {
+      return NextResponse.json({ error: 'The proposal amount is outside the supported checkout range' }, { status: 400 })
+    }
     if (deliveryDays < 1 || deliveryDays > 365) {
       return NextResponse.json({ error: 'Delivery timeframe must be between 1 and 365 days' }, { status: 400 })
     }
@@ -148,6 +154,14 @@ export async function POST(request: NextRequest) {
         listing_id: null,
         title,
         amount,
+        payment_amount_cents: feeBreakdown.buyerTotalCents,
+        item_subtotal_cents: feeBreakdown.itemSubtotalCents,
+        buyer_fee_cents: feeBreakdown.buyerFeeCents,
+        seller_fee_cents: feeBreakdown.sellerFeeCents,
+        seller_payout_cents: feeBreakdown.sellerPayoutCents,
+        buyer_fee_rate_bps: feeBreakdown.buyerFeeRateBps,
+        seller_fee_rate_bps: feeBreakdown.sellerFeeRateBps,
+        fee_policy_version: feeBreakdown.feePolicyVersion,
         currency: 'EUR',
         type: 'custom',
         notes,
@@ -174,6 +188,14 @@ export async function POST(request: NextRequest) {
       seller_id: user.id,
       buyer_id: recipientId,
       delivery_days: deliveryDays,
+      item_subtotal_cents: feeBreakdown.itemSubtotalCents,
+      buyer_fee_cents: feeBreakdown.buyerFeeCents,
+      seller_fee_cents: feeBreakdown.sellerFeeCents,
+      seller_payout_cents: feeBreakdown.sellerPayoutCents,
+      total_cents: feeBreakdown.buyerTotalCents,
+      buyer_fee_rate_bps: feeBreakdown.buyerFeeRateBps,
+      seller_fee_rate_bps: feeBreakdown.sellerFeeRateBps,
+      fee_policy_version: MARKETPLACE_FEE_POLICY.version,
       status: 'pending',
     }
     const { data: message, error: messageError } = await admin
@@ -199,7 +221,7 @@ export async function POST(request: NextRequest) {
     ])
     const sellerName = sellerProfile?.full_name ?? 'A seller'
     const buyerName = buyerProfile?.full_name ?? recipient.full_name ?? 'A member'
-    const amountLabel = `€${amount.toFixed(2)}`
+    const amountLabel = `€${(feeBreakdown.buyerTotalCents / 100).toFixed(2)} total`
 
     const sideEffects = await Promise.allSettled([
       insertNotification({
@@ -219,7 +241,15 @@ export async function POST(request: NextRequest) {
       sendEmail({
         type: 'order_placed',
         userId: recipientId,
-        payload: { orderTitle: title, amount, orderId: order.id, recipientRole: 'proposal_buyer', currency: 'EUR' },
+        payload: {
+          orderTitle: title,
+          amount: feeBreakdown.buyerTotalCents / 100,
+          itemSubtotal: amount,
+          buyerFee: feeBreakdown.buyerFeeCents / 100,
+          orderId: order.id,
+          recipientRole: 'proposal_buyer',
+          currency: 'EUR',
+        },
       }),
     ])
     sideEffects.forEach((result, index) => {

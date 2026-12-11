@@ -1,4 +1,5 @@
 import { Resend } from 'resend'
+import { MARKETPLACE_FEE_COPY } from './fees/config.ts'
 
 // Lazy singleton — only instantiated when RESEND_API_KEY is available at runtime
 let _resend: Resend | null = null
@@ -123,6 +124,7 @@ export async function sendOrderPlacedEmail(
   orderId: string,
   recipientRole: 'buyer' | 'seller' | 'proposal_buyer' | 'pending_buyer' | 'pending_seller' = 'buyer',
   currency = 'EUR',
+  feeBreakdown?: { itemSubtotal: number; buyerFee: number },
 ) {
   const safeCurrency = /^[A-Z]{3}$/i.test(currency) ? currency.toUpperCase() : 'EUR'
   let formattedAmount = `€${amount.toFixed(2)}`
@@ -131,6 +133,16 @@ export async function sendOrderPlacedEmail(
   } catch { /* retain EUR fallback */ }
   const safeName = name.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char)
   const safeOrderTitle = orderTitle.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char)
+  const formatAmount = (value: number) => {
+    try {
+      return new Intl.NumberFormat('en-IE', { style: 'currency', currency: safeCurrency }).format(value)
+    } catch { return `€${value.toFixed(2)}` }
+  }
+  const validFeeBreakdown = feeBreakdown
+    && Number.isFinite(feeBreakdown.itemSubtotal) && feeBreakdown.itemSubtotal >= 0
+    && Number.isFinite(feeBreakdown.buyerFee) && feeBreakdown.buyerFee >= 0
+    ? feeBreakdown
+    : null
   const isSeller = recipientRole === 'seller'
   const isProposalBuyer = recipientRole === 'proposal_buyer'
   const isPendingBuyer = recipientRole === 'pending_buyer'
@@ -166,7 +178,11 @@ export async function sendOrderPlacedEmail(
     <div style="background:rgba(56,189,248,0.07);border:1px solid rgba(56,189,248,0.15);border-radius:10px;padding:16px;margin:0 0 20px;">
       <div style="font-size:13px;color:#64748b;margin-bottom:4px;">ORDER DETAILS</div>
       <div style="font-size:16px;font-weight:700;color:#f1f5f9;">${safeOrderTitle}</div>
-      <div style="font-size:18px;font-weight:800;color:#38bdf8;margin-top:4px;">${formattedAmount}</div>
+      ${validFeeBreakdown ? `
+        <div style="display:flex;justify-content:space-between;gap:16px;font-size:13px;color:#94a3b8;margin-top:12px;"><span>Item subtotal</span><span>${formatAmount(validFeeBreakdown.itemSubtotal)}</span></div>
+        <div style="display:flex;justify-content:space-between;gap:16px;font-size:13px;color:#94a3b8;margin-top:6px;"><span>${MARKETPLACE_FEE_COPY.buyerFeeLabel}</span><span>${formatAmount(validFeeBreakdown.buyerFee)}</span></div>
+        <div style="display:flex;justify-content:space-between;gap:16px;border-top:1px solid rgba(56,189,248,0.15);padding-top:8px;margin-top:8px;font-size:16px;font-weight:800;color:#38bdf8;"><span>Total due</span><span>${formattedAmount}</span></div>
+      ` : `<div style="font-size:18px;font-weight:800;color:#38bdf8;margin-top:4px;">${formattedAmount}</div>`}
     </div>
     <div style="text-align:center;">${btn('View Order', `${BASE_URL}/orders/${orderId}`)}</div>
   `)

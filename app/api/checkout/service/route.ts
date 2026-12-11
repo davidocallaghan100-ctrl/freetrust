@@ -6,12 +6,11 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { createPayPalOrder, getPayPalApprovalUrl, isPayPalAvailable } from '@/lib/paypal'
 import { cancelHeldOrderBeforePayment, getHeldPayoutEligibility, verifyManualPayoutSchedule, writeSettlementAudit } from '@/lib/settlement/held-payout'
 import { resolveServicePackageSelection } from '@/lib/service-packages'
+import { calculateMarketplaceFeeBreakdown, MARKETPLACE_FEE_COPY, MARKETPLACE_FEE_POLICY } from '@/lib/fees/config'
 
 const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-04-10' })
   : null
-
-const SERVICE_FEE_RATE = 0.08 // 8%
 
 function getListingSellerId(listing: Record<string, unknown>): string | null {
   const sellerId = listing.user_id ?? listing.seller_id
@@ -112,7 +111,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'That TrustCoin discount is larger than the service amount allows.' }, { status: 400 })
     }
 
-    const heldEligibility = getHeldPayoutEligibility(sellerId, amountPence)
+    const admin = createAdminClient()
+    const discountPence = requestedTrustTokens
+    const itemSubtotalCents = amountPence - discountPence
+    const feeBreakdown = calculateMarketplaceFeeBreakdown(itemSubtotalCents)
+    if (!feeBreakdown) return NextResponse.json({ error: 'The discounted service amount is outside the supported range.' }, { status: 409 })
+    const buyerTotalCents = feeBreakdown.buyerTotalCents
+    const feePence = feeBreakdown.sellerFeeCents
+    const payoutPence = feeBreakdown.sellerPayoutCents
+
+    const heldEligibility = getHeldPayoutEligibility(sellerId, buyerTotalCents)
     if (heldEligibility.blockLegacyFallback) {
       return NextResponse.json({ error: 'This seller’s held-payout pilot order exceeds the configured maximum or has an invalid amount.' }, { status: 409 })
     }
@@ -121,7 +129,6 @@ export async function POST(req: NextRequest) {
     }
     const heldFlow = gateway === 'stripe' && heldEligibility.enabled
 
-    const admin = createAdminClient()
     if (heldFlow) {
       const { data: sellerProfile, error: sellerProfileError } = await admin
         .from('profiles')
@@ -140,10 +147,6 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Could not verify the seller payout setup. Please try again later.' }, { status: 503 })
       }
     }
-    const discountPence = requestedTrustTokens
-    const chargedAmountPence = amountPence - discountPence
-    const feePence = Math.round(chargedAmountPence * SERVICE_FEE_RATE)
-    const payoutPence = chargedAmountPence - feePence
 
     if (gateway === 'paypal') {
       const { data: sellerProfile } = await admin
@@ -167,8 +170,16 @@ export async function POST(req: NextRequest) {
         type: 'service',
         amount: amountPence,
         gross_amount: amountPence,
+        currency: 'EUR',
+        payment_amount_cents: buyerTotalCents,
+        item_subtotal_cents: itemSubtotalCents,
+        buyer_fee_cents: feeBreakdown.buyerFeeCents,
+        seller_fee_cents: feeBreakdown.sellerFeeCents,
+        seller_payout_cents: feeBreakdown.sellerPayoutCents,
+        buyer_fee_rate_bps: feeBreakdown.buyerFeeRateBps,
+        seller_fee_rate_bps: feeBreakdown.sellerFeeRateBps,
+        fee_policy_version: feeBreakdown.feePolicyVersion,
         payment_gateway: gateway,
-        payment_amount_cents: chargedAmountPence,
         status: heldFlow ? 'awaiting_payment' : 'pending_escrow',
         ...(heldFlow ? { fulfilment_type: 'service', review_extended: false } : {}),
       })
@@ -236,7 +247,7 @@ export async function POST(req: NextRequest) {
           referenceId: order.id,
           customId: order.id,
           description: `${service.title} — ${package_tier}`,
-          amountCents: chargedAmountPence,
+          amountCents: buyerTotalCents,
           returnUrl: `${baseUrl}/api/paypal/return?order_id=${encodeURIComponent(order.id)}`,
           cancelUrl: `${baseUrl}/api/paypal/cancel?order_id=${encodeURIComponent(order.id)}`,
           intent: 'AUTHORIZE',
@@ -297,7 +308,14 @@ export async function POST(req: NextRequest) {
               name: service.title,
               description: `${package_tier} package — ${service.description || ''}`.slice(0, 500),
             },
-            unit_amount: chargedAmountPence,
+            unit_amount: itemSubtotalCents,
+          },
+          quantity: 1,
+        }, {
+          price_data: {
+            currency: 'eur',
+            product_data: { name: MARKETPLACE_FEE_COPY.buyerFeeLabel },
+            unit_amount: feeBreakdown.buyerFeeCents,
           },
           quantity: 1,
         }],
@@ -313,7 +331,13 @@ export async function POST(req: NextRequest) {
             buyer_id: user.id,
             seller_id: sellerId,
             fee_pence: String(feePence),
+            buyer_fee_cents: String(feeBreakdown.buyerFeeCents),
+            seller_fee_cents: String(feeBreakdown.sellerFeeCents),
+            buyer_fee_rate_bps: String(feeBreakdown.buyerFeeRateBps),
+            seller_fee_rate_bps: String(feeBreakdown.sellerFeeRateBps),
+            item_subtotal_cents: String(itemSubtotalCents),
             payout_pence: String(payoutPence),
+            fee_policy_version: MARKETPLACE_FEE_POLICY.version,
             trust_discount_tokens: String(requestedTrustTokens),
             ...(heldFlow ? { flow: 'held_payout' } : {}),
           },
@@ -321,6 +345,13 @@ export async function POST(req: NextRequest) {
         metadata: {
           order_id: order.id,
           order_type: 'service',
+          item_subtotal_cents: String(itemSubtotalCents),
+          buyer_fee_cents: String(feeBreakdown.buyerFeeCents),
+          seller_fee_cents: String(feeBreakdown.sellerFeeCents),
+          buyer_fee_rate_bps: String(feeBreakdown.buyerFeeRateBps),
+          seller_fee_rate_bps: String(feeBreakdown.sellerFeeRateBps),
+          total_cents: String(buyerTotalCents),
+          fee_policy_version: MARKETPLACE_FEE_POLICY.version,
           trust_discount_tokens: String(requestedTrustTokens),
           ...(selectedPackage ? { package_key: selectedPackage.key, package_name: selectedPackage.name } : {}),
           ...(heldFlow ? { flow: 'held_payout' } : {}),

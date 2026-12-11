@@ -233,7 +233,7 @@ test('held payout test mode is disabled in production deployments', () => {
 
 test('marketplace commission uses the approved product and service rates', () => {
   assert.equal(computeMarketplaceFeeCents(10_000, 'product'), 500)
-  assert.equal(computeMarketplaceFeeCents(10_000, 'service'), 800)
+  assert.equal(computeMarketplaceFeeCents(10_000, 'service'), 500)
   assert.throws(() => computeMarketplaceFeeCents(0, 'product'), /Invalid marketplace gross amount/)
 })
 
@@ -644,7 +644,7 @@ test('custom order acceptance snapshots the exact proposal terms before an idemp
   assert.equal(customOrderTermsMatch(snapshot, { ...order, currency: 'USD' }, 12_500, acceptedAt), false)
   assert.equal(customOrderTermsMatch(snapshot, order, 12_501, acceptedAt), false)
   assert.throws(() => buildCustomOrderTermsSnapshot({ ...order, seller_id: null }, 12_500, acceptedAt))
-  assert.match(customOrderAcceptSource, /getHeldPayoutExtensionEligibility\(\[order\.seller_id\], amountCents\)/)
+  assert.match(customOrderAcceptSource, /getHeldPayoutExtensionEligibility\(\[order\.seller_id\], buyerTotalCents\)/)
   assert.match(customOrderAcceptSource, /\.eq\('buyer_id', user\.id\)/)
   assert.match(customOrderAcceptSource, /\.eq\('amount', order\.amount\)/)
   assert.match(customOrderAcceptSource, /\.eq\('title', order\.title\)/)
@@ -824,7 +824,7 @@ test('admin settlement disputes map to the matching basket line and preserve leg
 })
 
 test('live-pilot sellers cannot bypass held payout through PayPal or an over-cap legacy checkout', () => {
-  assert.match(serviceCheckoutSource, /const heldEligibility = getHeldPayoutEligibility\(sellerId, amountPence\)/)
+  assert.match(serviceCheckoutSource, /const heldEligibility = getHeldPayoutEligibility\(sellerId, buyerTotalCents\)/)
   assert.match(serviceCheckoutSource, /if \(heldEligibility\.blockLegacyFallback\)/)
   assert.match(serviceCheckoutSource, /gateway === 'paypal' && heldEligibility\.enabled && heldEligibility\.mode === 'live'/)
   assert.match(serviceCheckoutSource, /const heldFlow = gateway === 'stripe' && heldEligibility\.enabled/)

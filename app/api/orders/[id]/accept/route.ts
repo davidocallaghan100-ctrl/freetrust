@@ -5,6 +5,7 @@ import Stripe from 'stripe'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { buildCustomOrderTermsSnapshot, customOrderAmountCents, customOrderTermsMatch, type CustomOrderTermsSnapshot } from '@/lib/orders/custom-order-acceptance'
+import { calculateFeeCentsAtRate, MARKETPLACE_FEE_COPY, MARKETPLACE_FEE_POLICY, readPersistedMarketplaceFeeSnapshot } from '@/lib/fees/config'
 import {
   getHeldPayoutExtensionEligibility,
   heldPayoutExtensionBlockMessage,
@@ -27,6 +28,13 @@ type CustomOrderRow = {
   notes: string | null
   status: string
   payment_amount_cents: number | null
+  item_subtotal_cents: number | null
+  buyer_fee_cents: number | null
+  seller_fee_cents: number | null
+  seller_payout_cents: number | null
+  buyer_fee_rate_bps: number | null
+  seller_fee_rate_bps: number | null
+  fee_policy_version: string | null
   stripe_session_id: string | null
   custom_order_accepted_at: string | null
   custom_order_terms_snapshot: CustomOrderTermsSnapshot | null
@@ -46,7 +54,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
 
     const admin = createAdminClient()
     const { data: orderData, error: orderError } = await admin.from('orders')
-      .select('id, type, buyer_id, seller_id, title, amount, currency, notes, status, payment_amount_cents, stripe_session_id, custom_order_accepted_at, custom_order_terms_snapshot')
+      .select('id, type, buyer_id, seller_id, title, amount, currency, notes, status, payment_amount_cents, item_subtotal_cents, buyer_fee_cents, seller_fee_cents, seller_payout_cents, buyer_fee_rate_bps, seller_fee_rate_bps, fee_policy_version, stripe_session_id, custom_order_accepted_at, custom_order_terms_snapshot')
       .eq('id', id)
       .maybeSingle()
     if (orderError) {
@@ -71,10 +79,50 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     if (amountCents !== null && amountCents < 50) {
       return NextResponse.json({ error: 'The custom-order total must be at least €0.50 for secure card checkout.' }, { status: 409 })
     }
-    if (amountCents === null || (order.payment_amount_cents != null && order.payment_amount_cents !== amountCents)) {
-      return NextResponse.json({ error: 'The proposal must have a valid, cent-precise EUR amount that matches its saved payment total.' }, { status: 409 })
+    if (amountCents === null) {
+      return NextResponse.json({ error: 'The proposal must have a valid, cent-precise EUR amount.' }, { status: 409 })
     }
-    const eligibility = getHeldPayoutExtensionEligibility([order.seller_id], amountCents)
+
+    const hasFeeSnapshot = [
+      order.item_subtotal_cents, order.buyer_fee_cents, order.seller_fee_cents,
+      order.seller_payout_cents, order.buyer_fee_rate_bps, order.seller_fee_rate_bps,
+      order.fee_policy_version,
+    ].some(value => value !== null && value !== undefined)
+    const feeSnapshot = hasFeeSnapshot
+      ? readPersistedMarketplaceFeeSnapshot(order as unknown as Record<string, unknown>)
+      : null
+    if (hasFeeSnapshot && !feeSnapshot) {
+      return NextResponse.json({ error: 'The saved marketplace fee snapshot is incomplete; contact support.' }, { status: 409 })
+    }
+
+    const existingTerms = order.custom_order_terms_snapshot as CustomOrderTermsSnapshot | null
+    const usesLegacyV1Terms = existingTerms?.version === 1 || (!existingTerms && !feeSnapshot)
+    if (existingTerms?.version === 2 && !feeSnapshot) {
+      return NextResponse.json({ error: 'The accepted custom-order fee snapshot is missing; contact support.' }, { status: 409 })
+    }
+    if (existingTerms?.version === 1 && feeSnapshot) {
+      return NextResponse.json({ error: 'The saved custom-order terms and fee snapshots conflict; contact support.' }, { status: 409 })
+    }
+
+    const buyerFeeCents = usesLegacyV1Terms ? 0 : feeSnapshot?.buyerFeeCents ?? -1
+    const sellerFeeCents = usesLegacyV1Terms
+      ? calculateFeeCentsAtRate(amountCents, 800) ?? -1
+      : feeSnapshot?.sellerFeeCents ?? -1
+    const sellerPayoutCents = usesLegacyV1Terms
+      ? amountCents - sellerFeeCents
+      : feeSnapshot?.sellerPayoutCents ?? -1
+    const buyerTotalCents = usesLegacyV1Terms ? amountCents : feeSnapshot?.buyerTotalCents ?? -1
+    if (![buyerFeeCents, sellerFeeCents, sellerPayoutCents, buyerTotalCents].every(Number.isSafeInteger)
+      || buyerFeeCents < 0 || sellerFeeCents < 0 || sellerPayoutCents <= 0
+      || sellerFeeCents + sellerPayoutCents !== amountCents
+      || buyerTotalCents !== amountCents + buyerFeeCents) {
+      return NextResponse.json({ error: 'The proposal fee amounts do not reconcile; contact support.' }, { status: 409 })
+    }
+    if (order.payment_amount_cents != null && order.payment_amount_cents !== buyerTotalCents) {
+      return NextResponse.json({ error: 'The proposal payment total does not match its saved fee terms.' }, { status: 409 })
+    }
+
+    const eligibility = getHeldPayoutExtensionEligibility([order.seller_id], buyerTotalCents)
     if (!eligibility.enabled) {
       return NextResponse.json({ error: heldPayoutExtensionBlockMessage(eligibility.reason) }, { status: 503 })
     }
@@ -103,11 +151,18 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
 
     if (!acceptedAt || !termsSnapshot) {
       acceptedAt = new Date().toISOString()
-      termsSnapshot = buildCustomOrderTermsSnapshot(order, amountCents, acceptedAt)
+      termsSnapshot = buildCustomOrderTermsSnapshot(order, amountCents, acceptedAt, feeSnapshot)
       let acceptQuery = admin.from('orders').update({
         custom_order_accepted_at: acceptedAt,
         custom_order_terms_snapshot: termsSnapshot,
-        payment_amount_cents: amountCents,
+        payment_amount_cents: buyerTotalCents,
+        item_subtotal_cents: feeSnapshot?.itemSubtotalCents ?? null,
+        buyer_fee_cents: feeSnapshot?.buyerFeeCents ?? null,
+        seller_fee_cents: feeSnapshot?.sellerFeeCents ?? null,
+        seller_payout_cents: feeSnapshot?.sellerPayoutCents ?? null,
+        buyer_fee_rate_bps: feeSnapshot?.buyerFeeRateBps ?? null,
+        seller_fee_rate_bps: feeSnapshot?.sellerFeeRateBps ?? null,
+        fee_policy_version: feeSnapshot?.feePolicyVersion ?? null,
         payment_gateway: 'stripe',
         fulfilment_type: 'service',
         review_extended: false,
@@ -141,7 +196,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         orderId: order.id,
         beforeState: 'pending_escrow',
         afterState: 'awaiting_payment',
-        metadata: { amount_cents: amountCents, terms_version: 1, accepted_at: acceptedAt },
+        metadata: {
+          amount_cents: amountCents,
+          buyer_total_cents: buyerTotalCents,
+          buyer_fee_cents: buyerFeeCents,
+          seller_fee_cents: sellerFeeCents,
+          terms_version: termsSnapshot.version,
+          accepted_at: acceptedAt,
+        },
       })
     } else if (!customOrderTermsMatch(termsSnapshot, order, amountCents, acceptedAt)) {
       return NextResponse.json({ error: 'The proposal no longer matches the accepted terms snapshot; contact support.' }, { status: 409 })
@@ -156,7 +218,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         return NextResponse.json({ error: 'Could not resume the saved checkout session' }, { status: 503 })
       }
       if (existingSession.status === 'open' && existingSession.url) {
-        return NextResponse.json({ checkout_url: existingSession.url, order_id: order.id, amount_cents: amountCents })
+        return NextResponse.json({ checkout_url: existingSession.url, order_id: order.id, amount_cents: buyerTotalCents })
       }
       return NextResponse.json({ error: 'This accepted proposal already has a completed or expired checkout session. Ask the seller for a new proposal if payment did not complete.' }, { status: 409 })
     }
@@ -164,21 +226,40 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     const acceptedAtMs = Date.parse(acceptedAt)
     if (!Number.isFinite(acceptedAtMs)) return NextResponse.json({ error: 'The acceptance timestamp is invalid' }, { status: 409 })
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'
-    const platformFeeCents = Math.round(amountCents * 0.08)
+    const feeMetadata: Record<string, string> = feeSnapshot ? {
+      item_subtotal_cents: String(feeSnapshot.itemSubtotalCents),
+      buyer_fee_cents: String(feeSnapshot.buyerFeeCents),
+      seller_fee_cents: String(feeSnapshot.sellerFeeCents),
+      buyer_fee_rate_bps: String(feeSnapshot.buyerFeeRateBps),
+      seller_fee_rate_bps: String(feeSnapshot.sellerFeeRateBps),
+      payout_pence: String(feeSnapshot.sellerPayoutCents),
+      total_cents: String(feeSnapshot.buyerTotalCents),
+      fee_policy_version: MARKETPLACE_FEE_POLICY.version,
+    } : {}
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       customer_email: user.email ?? undefined,
-      line_items: [{
-        price_data: {
-          currency: 'eur',
-          product_data: {
-            name: order.title,
-            description: (order.notes ?? '').slice(0, 500) || 'Custom order',
+      line_items: [
+        {
+          price_data: {
+            currency: 'eur',
+            product_data: {
+              name: order.title,
+              description: (order.notes ?? '').slice(0, 500) || 'Custom order',
+            },
+            unit_amount: amountCents,
           },
-          unit_amount: amountCents,
+          quantity: 1,
         },
-        quantity: 1,
-      }],
+        ...(buyerFeeCents > 0 ? [{
+          price_data: {
+            currency: 'eur',
+            product_data: { name: MARKETPLACE_FEE_COPY.buyerFeeLabel },
+            unit_amount: buyerFeeCents,
+          },
+          quantity: 1,
+        }] : []),
+      ],
       payment_intent_data: {
         capture_method: 'automatic',
         transfer_group: order.id,
@@ -187,7 +268,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
           order_id: order.id,
           buyer_id: order.buyer_id,
           seller_id: order.seller_id,
-          fee_pence: String(platformFeeCents),
+          fee_pence: String(sellerFeeCents),
+          ...feeMetadata,
           flow: 'held_payout',
         },
       },
@@ -196,6 +278,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         order_id: order.id,
         buyer_id: order.buyer_id,
         seller_id: order.seller_id,
+        ...feeMetadata,
         flow: 'held_payout',
       },
       success_url: `${baseUrl}/orders/${order.id}/success?session_id={CHECKOUT_SESSION_ID}`,
@@ -234,7 +317,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       }
     }
 
-    return NextResponse.json({ checkout_url: session.url, order_id: order.id, amount_cents: amountCents })
+    return NextResponse.json({ checkout_url: session.url, order_id: order.id, amount_cents: buyerTotalCents })
   } catch (error) {
     console.error('[POST /api/orders/[id]/accept] unexpected error:', error)
     if (error instanceof Stripe.errors.StripeError) {

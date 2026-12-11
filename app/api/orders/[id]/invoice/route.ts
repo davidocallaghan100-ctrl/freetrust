@@ -3,9 +3,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { sellerEarningsCents } from '@/lib/orders/amounts'
 
-const FEE_RATE_SERVICE = 0.08
-const FEE_RATE_PRODUCT = 0.05
 const VAT_RATE = 0.23
 
 function euroFormat(cents: number): string {
@@ -75,13 +74,15 @@ export async function GET(
       }
     }
 
-    // Fee calc
-    const totalCents = Number(order.amount ?? 0)
+    // Use the immutable saved transaction amounts where available; never
+    // recalculate a new fee policy for an already-completed legacy order.
+    const earnings = sellerEarningsCents(order as unknown as Record<string, unknown>)
+    if (!earnings) return NextResponse.json({ error: 'Invoice amounts cannot be reconciled to this order.' }, { status: 409 })
+    const totalCents = earnings.grossCents
     const itemType   = String(order.type ?? '').toLowerCase()
-    const feeRate    = itemType === 'product' ? FEE_RATE_PRODUCT : FEE_RATE_SERVICE
-    const feePct     = itemType === 'product' ? 5 : 8
-    const feeCents   = Math.round(totalCents * feeRate)
-    const netCents   = totalCents - feeCents
+    const feePct     = totalCents > 0 ? Math.round(earnings.sellerFeeCents / totalCents * 100) : 0
+    const feeCents   = earnings.sellerFeeCents
+    const netCents   = earnings.sellerPayoutCents
     const isVat      = sellerProfile?.vat_registered === true
     const vatCents   = isVat ? Math.round(netCents * VAT_RATE) : 0
     const totalWithVat = netCents + vatCents

@@ -18,9 +18,7 @@ import {
   sendMonthlyStatementEmail,
   type MonthlyStatementOrder,
 } from '@/lib/resend'
-
-const FEE_RATE_SERVICE = 0.08
-const FEE_RATE_PRODUCT = 0.05
+import { sellerEarningsCents } from '@/lib/orders/amounts'
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -56,7 +54,7 @@ export async function GET(req: NextRequest) {
   // ── Fetch all completed/delivered orders from prior month ───────────────────
   const { data: orders, error: ordersError } = await admin
     .from('orders')
-    .select('id, seller_id, buyer_id, title, amount, created_at, invoice_number')
+    .select('id, seller_id, buyer_id, title, amount, payment_amount_cents, item_subtotal_cents, buyer_fee_cents, seller_fee_cents, seller_payout_cents, buyer_fee_rate_bps, seller_fee_rate_bps, fee_policy_version, custom_order_terms_snapshot, type, delivery_type, notes, created_at, invoice_number')
     .in('status', ['completed', 'delivered', 'paid'])
     .gte('updated_at', rangeStart)
     .lt('updated_at', rangeEnd)
@@ -69,6 +67,16 @@ export async function GET(req: NextRequest) {
   if (!orders || orders.length === 0) {
     console.log('[monthly-statement] no orders in period — nothing to send')
     return NextResponse.json({ sent: 0, skipped: 0, message: 'no orders in period' })
+  }
+
+  const earningsByOrderId = new Map<string, { grossCents: number; sellerFeeCents: number; sellerPayoutCents: number }>()
+  for (const order of orders) {
+    const earnings = sellerEarningsCents(order as unknown as Record<string, unknown>)
+    if (!earnings) {
+      console.error('[monthly-statement] order has no safe seller earnings projection:', order.id)
+      return NextResponse.json({ error: 'Some order amounts cannot be reconciled; no statements were sent.' }, { status: 409 })
+    }
+    earningsByOrderId.set(String(order.id), earnings)
   }
 
   // ── Group orders by seller ───────────────────────────────────────────────────
@@ -140,13 +148,12 @@ export async function GET(req: NextRequest) {
     let netCents   = 0
 
     const statementOrders: MonthlyStatementOrder[] = sellerOrders.map(o => {
-      const gross    = Number(o.amount ?? 0)
-      const feeRate  = FEE_RATE_SERVICE // item_type column not present in live DB
-      const fee  = Math.round(gross * feeRate)
-      const net  = gross - fee
+      const earnings = earningsByOrderId.get(String(o.id))!
+      const gross = earnings.grossCents
+      const net = earnings.sellerPayoutCents
 
       grossCents += gross
-      feeCents   += fee
+      feeCents   += earnings.sellerFeeCents
       netCents   += net
 
       return {

@@ -13,6 +13,7 @@ import { getHeldSettlementPilotIdentitiesForCharge, handleHeldStripeDisputeEvent
 import { confirmHeldRefundsFromChargeEvent, confirmHeldRefundsFromRefundEvent } from '@/lib/settlement/external-refunds'
 import { handleStripeAccountUpdated } from '@/lib/stripe/account-updated'
 import { customOrderAmountCents, customOrderTermsMatch, type CustomOrderTermsSnapshot } from '@/lib/orders/custom-order-acceptance'
+import { calculateFeeCentsAtRate, MARKETPLACE_FEE_POLICY, readPersistedMarketplaceFeeSnapshot } from '../../../../lib/fees/config.ts'
 
 const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2024-04-10" })
@@ -1244,7 +1245,7 @@ async function handleHeldPaymentSucceeded(paymentIntent: Stripe.PaymentIntent, e
   if (!orderId) throw new Error('Held-payout PaymentIntent is missing order_id')
   const db = createAdminClient()
   const { data: order, error: orderError } = await db.from('orders')
-    .select('id, buyer_id, seller_id, title, amount, payment_amount_cents, type, status, stripe_payment_intent_id, stripe_payment_intent, listing_id, custom_order_accepted_at, custom_order_terms_snapshot')
+    .select('id, buyer_id, seller_id, title, amount, payment_amount_cents, item_subtotal_cents, buyer_fee_cents, seller_fee_cents, seller_payout_cents, buyer_fee_rate_bps, seller_fee_rate_bps, fee_policy_version, type, status, stripe_payment_intent_id, stripe_payment_intent, listing_id, custom_order_accepted_at, custom_order_terms_snapshot')
     .eq('id', orderId).maybeSingle()
   if (orderError || !order) throw new Error(orderError?.message ?? 'Held-payout order was not found')
   const isExtensionOrder = order.type === 'product_basket' || order.type === 'custom'
@@ -1289,13 +1290,94 @@ async function handleHeldPaymentSucceeded(paymentIntent: Stripe.PaymentIntent, e
   const chargeId = typeof paymentIntent.latest_charge === 'string' ? paymentIntent.latest_charge : paymentIntent.latest_charge?.id
   if (!chargeId) throw new Error('Held-payout PaymentIntent has no source charge')
 
+  const feeSnapshot = readPersistedMarketplaceFeeSnapshot(order as unknown as Record<string, unknown>)
+  if (paymentIntent.metadata?.fee_policy_version && !feeSnapshot) {
+    throw new Error('Held-payout fee metadata is not backed by a persisted order snapshot')
+  }
+  let grossAmountCents: number
+  let buyerFeeCents: number
+  let sellerFeeCents: number
+  let sellerPayoutCents: number
+  if (feeSnapshot) {
+    if (paymentIntent.amount !== feeSnapshot.buyerTotalCents) {
+      throw new Error('Held-payout PaymentIntent amount does not match the persisted fee snapshot')
+    }
+    const metadataAmounts: Array<[string, number]> = [
+      ['item_subtotal_cents', feeSnapshot.itemSubtotalCents],
+      ['buyer_fee_cents', feeSnapshot.buyerFeeCents],
+      ['seller_fee_cents', feeSnapshot.sellerFeeCents],
+      ['fee_pence', feeSnapshot.sellerFeeCents],
+      ['payout_pence', feeSnapshot.sellerPayoutCents],
+      ['total_cents', feeSnapshot.buyerTotalCents],
+    ]
+    for (const [key, expected] of metadataAmounts) {
+      const value = paymentIntent.metadata?.[key]
+      if (value !== undefined && (!Number.isSafeInteger(Number(value)) || Number(value) !== expected)) {
+        throw new Error(`Held-payout ${key} metadata does not match the persisted fee snapshot`)
+      }
+    }
+    grossAmountCents = feeSnapshot.itemSubtotalCents
+    buyerFeeCents = feeSnapshot.buyerFeeCents
+    sellerFeeCents = feeSnapshot.sellerFeeCents
+    sellerPayoutCents = feeSnapshot.sellerPayoutCents
+  } else {
+    // Existing in-flight orders predate the two-sided fee policy. Their
+    // charge amount and checkout fee metadata remain the authoritative legacy
+    // snapshot; never retroactively add a buyer fee during webhook handling.
+    grossAmountCents = paymentIntent.amount
+    buyerFeeCents = 0
+    sellerFeeCents = Number(paymentIntent.metadata?.fee_pence
+      ?? Math.round(grossAmountCents * (['service', 'custom'].includes(order.type) ? 0.08 : 0.05)))
+    sellerPayoutCents = grossAmountCents - sellerFeeCents
+  }
+  if (![grossAmountCents, buyerFeeCents, sellerFeeCents, sellerPayoutCents].every(Number.isSafeInteger)
+    || grossAmountCents <= 0 || buyerFeeCents < 0 || sellerFeeCents < 0
+    || sellerFeeCents >= grossAmountCents || sellerPayoutCents !== grossAmountCents - sellerFeeCents) {
+    throw new Error('Held-payout persisted gross, buyer fee, seller fee, or seller payout is invalid')
+  }
+
   if (order.type === 'product_basket') {
     const { data: orderItems, error: itemError } = await db.from('order_items')
-      .select('id, seller_id, title, subtotal_cents, platform_fee_cents, buyer_fee_cents, seller_payout_cents, stripe_transfer_id, transfer_status')
+      .select('id, seller_id, title, subtotal_cents, platform_fee_cents, seller_fee_cents, buyer_fee_cents, buyer_fee_rate_bps, seller_fee_rate_bps, fee_policy_version, seller_payout_cents, stripe_transfer_id, transfer_status')
       .eq('order_id', orderId)
       .order('created_at', { ascending: true })
     if (itemError) throw itemError
     if (!orderItems?.length || !extensionContext) throw new Error('Held-payout basket has no order lines to settle')
+
+    if (feeSnapshot) {
+      let subtotalTotal = 0
+      let buyerFeeTotal = 0
+      let sellerFeeTotal = 0
+      let sellerPayoutTotal = 0
+      for (const item of orderItems) {
+        const subtotal = Number(item.subtotal_cents)
+        const buyerFee = Number(item.buyer_fee_cents ?? 0)
+        const sellerFee = Number(item.seller_fee_cents)
+        const expectedSellerFee = calculateFeeCentsAtRate(subtotal, MARKETPLACE_FEE_POLICY.sellerRateBps)
+        if (!Number.isSafeInteger(subtotal) || subtotal <= 0
+          || !Number.isSafeInteger(buyerFee) || buyerFee < 0
+          || !Number.isSafeInteger(sellerFee) || sellerFee < 0
+          || expectedSellerFee === null || sellerFee !== expectedSellerFee
+          || Number(item.platform_fee_cents) !== sellerFee
+          || Number(item.seller_payout_cents) !== subtotal - sellerFee
+          || Number(item.buyer_fee_rate_bps) !== MARKETPLACE_FEE_POLICY.buyerRateBps
+          || Number(item.seller_fee_rate_bps) !== MARKETPLACE_FEE_POLICY.sellerRateBps
+          || item.fee_policy_version !== MARKETPLACE_FEE_POLICY.version) {
+          throw new Error(`Held-payout basket line ${item.id} does not match its immutable marketplace fee snapshot`)
+        }
+        subtotalTotal += subtotal
+        buyerFeeTotal += buyerFee
+        sellerFeeTotal += sellerFee
+        sellerPayoutTotal += Number(item.seller_payout_cents)
+      }
+      if (![subtotalTotal, buyerFeeTotal, sellerFeeTotal, sellerPayoutTotal].every(Number.isSafeInteger)
+        || subtotalTotal !== feeSnapshot.itemSubtotalCents
+        || buyerFeeTotal !== feeSnapshot.buyerFeeCents
+        || sellerFeeTotal !== feeSnapshot.sellerFeeCents
+        || sellerPayoutTotal !== feeSnapshot.sellerPayoutCents) {
+        throw new Error('Held-payout basket line snapshots do not reconcile to the persisted order fee snapshot')
+      }
+    }
 
     const sellerIds = Array.from(new Set(orderItems.map(item => item.seller_id).filter((id): id is string => typeof id === 'string')))
     const expectedSellerIds = new Set(extensionContext.sellerIds)
@@ -1416,8 +1498,7 @@ async function handleHeldPaymentSucceeded(paymentIntent: Stripe.PaymentIntent, e
   if (!await verifyManualPayoutSchedule(stripe, seller.stripe_account_id)) {
     await recordHeldPaymentAwaitingPayoutSetup({
       db, orderId, sellerId, stripeAccountId: seller.stripe_account_id, chargeId,
-      grossAmountCents: Number(paymentIntent.amount), buyerFeeCents: 0,
-       platformFeeCents: Number(paymentIntent.metadata?.fee_pence ?? Math.round(Number(paymentIntent.amount) * (['service', 'custom'].includes(order.type) ? 0.08 : 0.05))),
+      grossAmountCents, buyerFeeCents, platformFeeCents: sellerFeeCents,
       currency: paymentIntent.currency ?? 'eur',
     })
     const { data: failedOrder, error: stateError } = await db.from('orders').update({
@@ -1430,12 +1511,9 @@ async function handleHeldPaymentSucceeded(paymentIntent: Stripe.PaymentIntent, e
     return
   }
 
-  const gross = Number(paymentIntent.amount)
-  const fee = Number(paymentIntent.metadata?.fee_pence ?? Math.round(gross * (['service', 'custom'].includes(order.type) ? 0.08 : 0.05)))
-  if (!Number.isSafeInteger(fee) || fee < 0 || fee >= gross) throw new Error('Held-payout fee metadata is invalid')
   const ledger = await createHeldTransfer({
     stripe, db, orderId, sellerId, stripeAccountId: seller.stripe_account_id, chargeId,
-    grossAmountCents: gross, platformFeeCents: fee, currency: paymentIntent.currency ?? 'eur',
+    grossAmountCents, buyerFeeCents, platformFeeCents: sellerFeeCents, currency: paymentIntent.currency ?? 'eur',
   })
   if (order.type === 'service' && Number(paymentIntent.metadata?.trust_discount_tokens ?? 0) > 0) {
     const { error: discountError } = await db.rpc('confirm_service_discount', { p_order_id: orderId })

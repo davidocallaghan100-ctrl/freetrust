@@ -2,9 +2,7 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-
-const FEE_RATE_SERVICE = 0.08
-const FEE_RATE_PRODUCT = 0.05
+import { sellerEarningsCents } from '@/lib/orders/amounts'
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -30,7 +28,7 @@ export async function GET(req: NextRequest) {
 
     const { data: orders, error } = await admin
       .from('orders')
-      .select('id, title, amount, created_at, status, buyer_id, invoice_number')
+      .select('id, title, amount, payment_amount_cents, item_subtotal_cents, buyer_fee_cents, seller_fee_cents, seller_payout_cents, buyer_fee_rate_bps, seller_fee_rate_bps, fee_policy_version, custom_order_terms_snapshot, type, delivery_type, notes, created_at, status, buyer_id, invoice_number')
       .eq('seller_id', user.id)
       .in('status', ['completed', 'delivered', 'paid'])
       .gte('created_at', startOfYear)
@@ -72,18 +70,24 @@ export async function GET(req: NextRequest) {
       netCents: 0,
     }))
 
+    const earningsByOrderId = new Map<string, { grossCents: number; sellerFeeCents: number; sellerPayoutCents: number }>()
+    for (const order of orders ?? []) {
+      const earnings = sellerEarningsCents(order as unknown as Record<string, unknown>)
+      if (!earnings) {
+        console.error('[accounting/summary] order has no safe seller earnings projection:', order.id)
+        return NextResponse.json({ error: 'Some order amounts cannot be reconciled; accounting summary is unavailable.' }, { status: 409 })
+      }
+      earningsByOrderId.set(String(order.id), earnings)
+    }
+
     for (const o of orders ?? []) {
       const month = new Date(o.created_at as string).getMonth() // 0-indexed
-      // amount is stored in cents (pence) in the live DB
-      const gross = Number(o.amount ?? 0)
-      const feeRate = FEE_RATE_SERVICE // default; item_type column not present in live DB
-      const fee  = Math.round(gross * feeRate)
-      const net  = gross - fee
+      const earnings = earningsByOrderId.get(String(o.id))!
 
       monthly[month].orders    += 1
-      monthly[month].grossCents += gross
-      monthly[month].feeCents   += fee
-      monthly[month].netCents   += net
+      monthly[month].grossCents += earnings.grossCents
+      monthly[month].feeCents   += earnings.sellerFeeCents
+      monthly[month].netCents   += earnings.sellerPayoutCents
     }
 
     // Yearly totals
@@ -102,19 +106,16 @@ export async function GET(req: NextRequest) {
       .slice(-10)
       .reverse()
       .map((o) => {
-        const gross = Number(o.amount ?? 0)
-        const feeRate = FEE_RATE_SERVICE
-        const fee  = Math.round(gross * feeRate)
-        const net  = gross - fee
+        const earnings = earningsByOrderId.get(String(o.id))!
         return {
           id:            o.id,
           invoiceNumber: o.invoice_number ?? null,
           date:          o.created_at,
           itemTitle:     (o.title as string) ?? 'Order',
           buyerName:     buyerMap[o.buyer_id as string] ?? 'Unknown',
-          grossCents:    gross,
-          feeCents:      fee,
-          netCents:      net,
+          grossCents:    earnings.grossCents,
+          feeCents:      earnings.sellerFeeCents,
+          netCents:      earnings.sellerPayoutCents,
           status:        o.status,
         }
       })

@@ -7,13 +7,13 @@ import dynamic from 'next/dynamic'
 import { useCurrency } from '@/context/CurrencyContext'
 import { createClient as createAnonClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
+import { calculateMarketplaceFeeBreakdown, MARKETPLACE_FEE_COPY } from '@/lib/fees/config'
 import ListingQualityBadge from '@/components/marketplace/ListingQualityBadge'
 import ReviewsSection from '@/components/ReviewsSection'
 import { trackEvent, trackEventOnce } from '@/lib/analytics'
 import { useNativePlatform } from '@/lib/nativeApp'
 import NativeIOSRestriction from '@/components/NativeIOSRestriction'
 
-const AppleGooglePayButton = dynamic(() => import('@/components/payments/AppleGooglePayButton'), { ssr: false })
 const DeliveryZoneMap = dynamic(() => import('@/components/DeliveryZoneMap'), { ssr: false })
 
 // ─── Supabase client ──────────────────────────────────────────────────────────
@@ -142,7 +142,6 @@ export default function ProductDetailPage() {
   const [cartAdded, setCartAdded] = useState(false)
   const [buyLoading, setBuyLoading] = useState(false)
   const [cartCount, setCartCount] = useState(0)
-  const [payError, setPayError] = useState<string | null>(null)
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   const [authChecked, setAuthChecked] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
@@ -335,10 +334,13 @@ export default function ProductDetailPage() {
   // ─── Derived values ─────────────────────────────────────────────────────────
   const images = listing.images.length > 0 ? listing.images : ['https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=800&q=80']
   const safeImgIdx = Math.min(imgIdx, images.length - 1)
-  const trustFee = 5 // platform fee %
-  const subtotal = listing.price * qty
-  const fee = Math.round(subtotal * (trustFee / 100) * 100) / 100
-  const total = subtotal + fee
+  const subtotalCents = Math.round(listing.price * 100) * qty
+  const feeBreakdown = calculateMarketplaceFeeBreakdown(subtotalCents)
+  const subtotal = subtotalCents / 100
+  const buyerFee = (feeBreakdown?.buyerFeeCents ?? 0) / 100
+  const sellerFee = (feeBreakdown?.sellerFeeCents ?? 0) / 100
+  const sellerReceives = (feeBreakdown?.sellerPayoutCents ?? subtotalCents) / 100
+  const total = (feeBreakdown?.buyerTotalCents ?? subtotalCents) / 100
   const isService = listing.product_type === 'service'
   const isDigital = listing.product_type === 'digital'
   const isPhysical = listing.product_type === 'physical'
@@ -576,7 +578,7 @@ export default function ProductDetailPage() {
                 <div>
                   <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#34d399', marginBottom: 2 }}>Escrow Protected</div>
                   <div style={{ fontSize: '0.75rem', color: muted, lineHeight: 1.5 }}>
-                    Payment held securely until you confirm delivery. A {trustFee}% FreeTrust platform fee applies.
+                  Payment is held securely until you confirm delivery. {MARKETPLACE_FEE_COPY.disclosure}
                   </div>
                 </div>
               </div>
@@ -596,43 +598,30 @@ export default function ProductDetailPage() {
             )}
 
             {/* Order summary (multi-qty) */}
-            {qty > 1 && (
+            {
               <div style={{ background: card, border: `1px solid ${border}`, borderRadius: 12, padding: '0.85rem 1rem', fontSize: '0.82rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: muted, marginBottom: 5 }}>
                   <span>Subtotal ({qty} × {fmt(listing.price, listing.currency, formatCurrency)})</span>
                   <span>{fmt(subtotal, listing.currency, formatCurrency)}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: muted, marginBottom: 8 }}>
-                  <span>FreeTrust fee ({trustFee}%)</span>
-                  <span>{fmt(fee, listing.currency, formatCurrency)}</span>
+                  <span>{MARKETPLACE_FEE_COPY.buyerFeeLabel}</span>
+                  <span>+{fmt(buyerFee, listing.currency, formatCurrency)}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: muted, marginBottom: 8 }}>
+                  <span>{MARKETPLACE_FEE_COPY.sellerFeeLabel}</span>
+                  <span>−{fmt(sellerFee, listing.currency, formatCurrency)}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: muted, marginBottom: 8 }}>
+                  <span>Seller receives</span>
+                  <span>{fmt(sellerReceives, listing.currency, formatCurrency)}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, color: text, borderTop: `1px solid ${border}`, paddingTop: 8 }}>
-                  <span>Total</span>
+                  <span>Total due</span>
                   <span>{fmt(total, listing.currency, formatCurrency)}</span>
                 </div>
               </div>
-            )}
-
-            {/* Apple Pay / Google Pay express checkout */}
-            {currentUserId && !outOfStock && listing.price > 0 && (
-              <>
-                <AppleGooglePayButton
-                  amountCents={Math.round(listing.price * 100 * qty)}
-                  currency={(listing.currency ?? 'EUR').toUpperCase()}
-                  label={listing.title ?? 'Product'}
-                  description={listing.title ?? undefined}
-                  metadata={{ type: 'product_purchase', listing_id: listing.id }}
-                  onSuccess={(piId) => {
-                    setPayError(null)
-                    router.push(`/checkout/success?payment_intent=${piId}`)
-                  }}
-                  onError={(msg) => setPayError(msg)}
-                />
-                {payError && (
-                  <div style={{ color: 'var(--ft-danger)', fontSize: '0.78rem', marginTop: -4 }}>{payError}</div>
-                )}
-              </>
-            )}
+            }
 
             {/* CTA buttons */}
             <div className="pd-ctas" style={{ display: 'flex', gap: '0.75rem' }}>

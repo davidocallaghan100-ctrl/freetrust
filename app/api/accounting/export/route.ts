@@ -2,9 +2,8 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { sellerEarningsCents } from '@/lib/orders/amounts'
 
-const FEE_RATE_SERVICE = 0.08
-const FEE_RATE_PRODUCT = 0.05
 const VAT_RATE = 0.23
 
 function euroFormat(cents: number): string {
@@ -42,7 +41,7 @@ export async function GET(req: NextRequest) {
 
     const { data: orders, error } = await admin
       .from('orders')
-      .select('id, title, amount, created_at, status, buyer_id, invoice_number')
+      .select('id, title, amount, payment_amount_cents, item_subtotal_cents, buyer_fee_cents, seller_fee_cents, seller_payout_cents, buyer_fee_rate_bps, seller_fee_rate_bps, fee_policy_version, custom_order_terms_snapshot, type, delivery_type, notes, created_at, status, buyer_id, invoice_number')
       .eq('seller_id', user.id)
       .in('status', ['completed', 'delivered', 'paid'])
       .gte('created_at', startDate)
@@ -89,11 +88,16 @@ export async function GET(req: NextRequest) {
       'Status',
     ]
 
-    const rows = (orders ?? []).map((o) => {
-      const gross    = Number(o.amount ?? 0)
-      const feeRate  = FEE_RATE_SERVICE // item_type column not present in live DB
-      const fee      = Math.round(gross * feeRate)
-      const net      = gross - fee
+    const rows: string[][] = []
+    for (const o of orders ?? []) {
+      const earnings = sellerEarningsCents(o as unknown as Record<string, unknown>)
+      if (!earnings) {
+        console.error('[accounting/export] order has no safe seller earnings projection:', o.id)
+        return NextResponse.json({ error: 'Some order amounts cannot be reconciled; accounting export is unavailable.' }, { status: 409 })
+      }
+      const gross = earnings.grossCents
+      const fee = earnings.sellerFeeCents
+      const net = earnings.sellerPayoutCents
       const vat      = isVat ? Math.round(net * VAT_RATE) : 0
       const totalVat = net + vat
       const date     = new Date(o.created_at as string).toLocaleDateString('en-IE')
@@ -104,7 +108,7 @@ export async function GET(req: NextRequest) {
         (o.id as string).slice(0, 8).toUpperCase(),
         buyerMap[o.buyer_id as string] ?? 'Unknown',
         `"${String(o.title ?? 'Order').replace(/"/g, '""')}"`,
-        'service',
+        String(o.type ?? 'service'),
         euroFormat(gross),
         euroFormat(fee),
         euroFormat(net),
@@ -115,8 +119,8 @@ export async function GET(req: NextRequest) {
       }
 
       baseRow.push(String(o.status ?? ''))
-      return baseRow
-    })
+      rows.push(baseRow)
+    }
 
     const csvContent = [
       headers.join(','),

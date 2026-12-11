@@ -40,6 +40,7 @@ type SellerOrderRow = {
   type?: string | null
   delivery_type?: string | null
   amount: number | null
+  item_subtotal_cents?: number | null
   payment_amount_cents?: number | null
   seller_payout_cents?: number | null
   seller_fee_cents?: number | null
@@ -90,6 +91,7 @@ function safeNumber(value: unknown) {
 }
 
 function getRegularOrderGrossCents(order: SellerOrderRow) {
+  if (order.item_subtotal_cents != null) return Math.max(0, Math.round(safeNumber(order.item_subtotal_cents)))
   if (order.payment_amount_cents != null) return Math.max(0, Math.round(safeNumber(order.payment_amount_cents)))
 
   // Marketplace checkout orders store `amount` in cents. Custom proposals

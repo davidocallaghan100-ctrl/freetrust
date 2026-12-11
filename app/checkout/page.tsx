@@ -1,18 +1,12 @@
 'use client'
 
 import { Suspense, useEffect, useState } from 'react'
-import dynamic from 'next/dynamic'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { resolveServicePackageSelection, type ServicePackageKey, type ServicePackageOption } from '@/lib/service-packages'
 import ServicePackageDetails from '@/components/services/ServicePackageDetails'
-
-// Apple Pay / Google Pay button — client-only (uses browser Payment Request API)
-const AppleGooglePayButton = dynamic(
-  () => import('@/components/payments/AppleGooglePayButton'),
-  { ssr: false }
-)
+import { calculateMarketplaceFeeBreakdown, MARKETPLACE_FEE_COPY } from '@/lib/fees/config'
 
 interface ServiceListing {
   id: string
@@ -201,9 +195,12 @@ function CheckoutContent() {
       )
   const trustDiscountTokens = useTrustDiscount ? maxTrustDiscountTokens : 0
   const trustDiscount = trustDiscountTokens / 100
-  const amountDue = Math.max(0, (priceCents - trustDiscountTokens) / 100)
-  const fee = Math.round(amountDue * 0.08 * 100) / 100
-  const sellerReceives = Math.round((amountDue - fee) * 100) / 100
+  const itemSubtotalDueCents = Math.max(0, priceCents - trustDiscountTokens)
+  const feeBreakdown = calculateMarketplaceFeeBreakdown(itemSubtotalDueCents)
+  const buyerFee = (feeBreakdown?.buyerFeeCents ?? 0) / 100
+  const sellerFee = (feeBreakdown?.sellerFeeCents ?? 0) / 100
+  const amountDue = (feeBreakdown?.buyerTotalCents ?? itemSubtotalDueCents) / 100
+  const sellerReceives = (feeBreakdown?.sellerPayoutCents ?? itemSubtotalDueCents) / 100
   const sellerName = service.seller?.full_name ?? 'FreeTrust Member'
 
   return (
@@ -246,7 +243,8 @@ function CheckoutContent() {
           {[
             { label: 'Service price', value: fmt(price, currency) },
             ...(trustDiscountTokens > 0 ? [{ label: 'TrustCoin discount', value: `−${fmt(trustDiscount, currency)}`, muted: true }] : []),
-            { label: 'Platform fee (8%)', value: fmt(fee, currency), muted: true },
+            { label: MARKETPLACE_FEE_COPY.buyerFeeLabel, value: `+${fmt(buyerFee, currency)}`, muted: true },
+            { label: MARKETPLACE_FEE_COPY.sellerFeeLabel, value: `−${fmt(sellerFee, currency)}`, muted: true },
             { label: 'Seller receives', value: fmt(sellerReceives, currency), muted: true },
           ].map(row => (
             <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.45rem 0', borderBottom: '1px solid rgba(56,189,248,0.06)' }}>
@@ -314,26 +312,6 @@ function CheckoutContent() {
           <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 10, padding: '0.75rem 1rem', marginBottom: '1rem', fontSize: '0.85rem', color: 'var(--ft-danger)' }}>
             ⚠️ {error}
           </div>
-        )}
-
-        {/* Apple Pay / Google Pay express checkout — only shown on supported devices */}
-        {!useTrustDiscount && gateway === 'stripe' && (
-          <AppleGooglePayButton
-            amountCents={Math.round(price * 100)}
-            currency={currency.toUpperCase()}
-            label={selectedPackage ? `${service.title} — ${selectedPackage.name}` : service.title ?? 'FreeTrust Service'}
-            description={selectedPackage ? `${service.title} — ${selectedPackage.name}` : service.title ?? undefined}
-            metadata={{
-              type: 'service_purchase',
-              service_id: service.id,
-              ...(selectedPackage ? { package_key: selectedPackage.key, package_name: selectedPackage.name } : {}),
-            }}
-            onSuccess={(piId) => {
-              router.push(`/checkout/success?payment_intent=${piId}`)
-            }}
-            onError={(msg) => setError(msg)}
-            style={{ marginBottom: 12 }}
-          />
         )}
 
         {/* CTA */}

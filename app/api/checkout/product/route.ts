@@ -4,12 +4,11 @@ import Stripe from 'stripe'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { cancelHeldOrderBeforePayment, getHeldPayoutEligibility, verifyManualPayoutSchedule, writeSettlementAudit } from '@/lib/settlement/held-payout'
+import { calculateMarketplaceFeeBreakdown, MARKETPLACE_FEE_COPY, MARKETPLACE_FEE_POLICY } from '@/lib/fees/config'
 
 const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-04-10' })
   : null
-
-const PRODUCT_FEE_RATE = 0.05 // 5%
 
 function getListingSellerId(listing: Record<string, unknown>): string | null {
   const sellerId = listing.user_id ?? listing.seller_id
@@ -81,7 +80,10 @@ export async function POST(req: NextRequest) {
     if (!amountPence) {
       return NextResponse.json({ error: 'Product price is not available for checkout' }, { status: 409 })
     }
-    const heldEligibility = getHeldPayoutEligibility(sellerId, amountPence)
+    const feeBreakdown = calculateMarketplaceFeeBreakdown(amountPence)
+    if (!feeBreakdown) return NextResponse.json({ error: 'The product amount is outside the supported range.' }, { status: 409 })
+    const buyerTotalCents = feeBreakdown.buyerTotalCents
+    const heldEligibility = getHeldPayoutEligibility(sellerId, buyerTotalCents)
     if (heldEligibility.blockLegacyFallback) {
       return NextResponse.json({ error: 'This seller’s held-payout pilot order exceeds the configured maximum or has an invalid amount.' }, { status: 409 })
     }
@@ -106,8 +108,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const feePence = Math.round(amountPence * PRODUCT_FEE_RATE)
-    const payoutPence = amountPence - feePence
+    const feePence = feeBreakdown.sellerFeeCents
+    const payoutPence = feeBreakdown.sellerPayoutCents
 
     const { data: order, error: orderError } = await supabase
       .from('orders')
@@ -116,7 +118,17 @@ export async function POST(req: NextRequest) {
         seller_id: sellerId,
         listing_id: product.id,
         title: product.title,
+        type: 'product',
         amount: amountPence,
+        currency: 'EUR',
+        payment_amount_cents: buyerTotalCents,
+        item_subtotal_cents: amountPence,
+        buyer_fee_cents: feeBreakdown.buyerFeeCents,
+        seller_fee_cents: feeBreakdown.sellerFeeCents,
+        seller_payout_cents: feeBreakdown.sellerPayoutCents,
+        buyer_fee_rate_bps: feeBreakdown.buyerFeeRateBps,
+        seller_fee_rate_bps: feeBreakdown.sellerFeeRateBps,
+        fee_policy_version: feeBreakdown.feePolicyVersion,
         status: heldFlow ? 'awaiting_payment' : 'pending_escrow',
         ...(heldFlow ? { fulfilment_type: 'shipped', review_extended: false } : {}),
       })
@@ -150,6 +162,13 @@ export async function POST(req: NextRequest) {
           unit_amount: amountPence,
         },
         quantity: 1,
+      }, {
+        price_data: {
+          currency: 'eur',
+          product_data: { name: MARKETPLACE_FEE_COPY.buyerFeeLabel },
+          unit_amount: feeBreakdown.buyerFeeCents,
+        },
+        quantity: 1,
       }],
       payment_intent_data: {
         capture_method: heldFlow ? 'automatic' : 'manual',
@@ -162,11 +181,28 @@ export async function POST(req: NextRequest) {
           buyer_id: user.id,
           seller_id: sellerId,
           fee_pence: String(feePence),
+          buyer_fee_cents: String(feeBreakdown.buyerFeeCents),
+          seller_fee_cents: String(feeBreakdown.sellerFeeCents),
+          buyer_fee_rate_bps: String(feeBreakdown.buyerFeeRateBps),
+          seller_fee_rate_bps: String(feeBreakdown.sellerFeeRateBps),
+          item_subtotal_cents: String(amountPence),
           payout_pence: String(payoutPence),
+          fee_policy_version: MARKETPLACE_FEE_POLICY.version,
           ...(heldFlow ? { flow: 'held_payout' } : {}),
         },
       },
-      metadata: { order_id: order.id, order_type: 'product', ...(heldFlow ? { flow: 'held_payout' } : {}) },
+      metadata: {
+        order_id: order.id,
+        order_type: 'product',
+        item_subtotal_cents: String(amountPence),
+        buyer_fee_cents: String(feeBreakdown.buyerFeeCents),
+        seller_fee_cents: String(feeBreakdown.sellerFeeCents),
+        buyer_fee_rate_bps: String(feeBreakdown.buyerFeeRateBps),
+        seller_fee_rate_bps: String(feeBreakdown.sellerFeeRateBps),
+        total_cents: String(buyerTotalCents),
+        fee_policy_version: MARKETPLACE_FEE_POLICY.version,
+        ...(heldFlow ? { flow: 'held_payout' } : {}),
+      },
       success_url: `${baseUrl}/orders/${order.id}/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${baseUrl}/products/${product.id}`,
       })
