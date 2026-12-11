@@ -2,15 +2,21 @@
  * Backfill script: inserts an `order_placed` activity event for every existing order
  * so the activity feed shows at least one entry for historical orders.
  *
+ * Requires SUPABASE_SERVICE_ROLE_KEY in the environment.
  * Run once after applying the 20260421000001_order_activity_feed migration:
  *   npx tsx scripts/backfill-order-activity.ts
  */
 import { createClient } from '@supabase/supabase-js'
 
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+if (!supabaseServiceRoleKey) {
+  throw new Error('Set SUPABASE_SERVICE_ROLE_KEY before running this backfill.')
+}
+
 const supabase = createClient(
   'https://tioqakxnqjxyuzgnwhrb.supabase.co',
   // Service role key — bypasses RLS for server-side backfill
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRpb3Fha3hucWp4eXV6Z253aHJiIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3NTUwNzc5OCwiZXhwIjoyMDkxMDgzNzk4fQ.gn5-rMINbSUKJEiNa733DIG8QK68jb7lUg0OPIz8efg'
+  supabaseServiceRoleKey
 )
 
 async function backfill() {
