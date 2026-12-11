@@ -44,7 +44,8 @@ test('legacy import route uses authenticated identity, server listing checks, an
   assert.match(routeSource, /authClient\.auth\.getUser\(\)/)
   assert.match(routeSource, /p_user_id: user\.id/)
   assert.match(routeSource, /p_items: normalizedItems\.map\(item => \(\{ listing_id: item\.listingId, quantity: item\.quantity \}\)\)/)
-  assert.match(migrationSource, /listing\.type = 'product'/)
+  // Production listings have no `type` column; physical/digital product_type is authoritative.
+  assert.doesNotMatch(migrationSource, /listing\.type\s*=/)
   assert.match(migrationSource, /listing\.product_type IN \('physical', 'digital'\)/)
   assert.match(migrationSource, /listing\.status = 'active'/)
   assert.match(migrationSource, /to_jsonb\(listing\)->>'deleted_at' IS NULL/)

@@ -100,9 +100,8 @@ BEGIN
      WHERE EXISTS (
        SELECT 1
          FROM public.listings listing
-        WHERE listing.id = v_line.listing_id
-          AND listing.type = 'product'
-          AND listing.product_type IN ('physical', 'digital')
+         WHERE listing.id = v_line.listing_id
+           AND listing.product_type IN ('physical', 'digital')
           AND listing.status = 'active'
           AND to_jsonb(listing)->>'deleted_at' IS NULL
           AND coalesce((to_jsonb(listing)->>'is_active')::boolean, true)
