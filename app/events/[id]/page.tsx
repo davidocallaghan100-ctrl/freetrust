@@ -13,8 +13,6 @@ import { eventPosterDataUri, isUsableEventImage, stripEventSourceAttribution } f
 
 // Dynamically import the map to avoid SSR Leaflet errors
 const EventsMap = dynamic(() => import('@/components/events/EventsMap'), { ssr: false })
-// Dynamically import Apple/Google Pay button — client-only, only renders when wallet pay is available
-const AppleGooglePayButton = dynamic(() => import('@/components/payments/AppleGooglePayButton'), { ssr: false })
 
 interface DBEvent {
   id: string
@@ -508,27 +506,6 @@ export default function EventDetailPage() {
               {/* CTA button */}
               {!isPast && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {/* Apple Pay / Google Pay express checkout — only for non-curated paid events */}
-                  {!event.is_platform_curated && event.is_paid && event.ticket_price && event.ticket_price > 0 && !outboundUrl && (
-                    <>
-                      <AppleGooglePayButton
-                        amountCents={Math.round((event.ticket_price_eur ?? event.ticket_price) * 100)}
-                        currency={(event.currency_code ?? 'EUR').toUpperCase()}
-                        label={event.title ?? 'Event Ticket'}
-                        description={`Ticket: ${event.title}`}
-                        metadata={{ type: 'event_ticket', event_id: event.id }}
-                        onSuccess={() => {
-                          setRsvped(true)
-                          setPayError(null)
-                        }}
-                        onError={(msg) => setPayError(msg)}
-                      />
-                      {payError && (
-                        <div style={{ color: 'var(--ft-danger)', fontSize: 12, marginTop: 2 }}>{payError}</div>
-                      )}
-                    </>
-                  )}
-
                   {event.is_platform_curated ? (
                     /* Curated events: "Learn More" → official site, plus "Save Event" for interest tracking */
                     <>
@@ -541,13 +518,21 @@ export default function EventDetailPage() {
                           🔗 Learn More &amp; Get Tickets →
                         </button>
                       )}
-                      <button
-                        onClick={handleRsvp}
-                        disabled={rsvpBusy}
-                        style={{ background: rsvped ? 'rgba(52,211,153,0.15)' : 'rgba(167,139,250,0.1)', border: `1px solid ${rsvped ? '#34d399' : 'rgba(167,139,250,0.3)'}`, borderRadius: 12, padding: '0.75rem', fontSize: 14, fontWeight: 700, color: rsvped ? '#34d399' : '#a78bfa', cursor: 'pointer', transition: 'all 0.2s', letterSpacing: '0.01em' }}
-                      >
-                        {rsvpBusy ? 'Saving…' : rsvped ? "✓ Saved to my events!" : "🔖 I'm interested"}
-                      </button>
+                      {event.is_paid ? (
+                        !outboundUrl && (
+                          <div role="status" style={{ textAlign: 'center', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 12, padding: '0.875rem', fontSize: 14, fontWeight: 700, color: '#fbbf24' }}>
+                            Paid tickets coming soon
+                          </div>
+                        )
+                      ) : (
+                        <button
+                          onClick={handleRsvp}
+                          disabled={rsvpBusy}
+                          style={{ background: rsvped ? 'rgba(52,211,153,0.15)' : 'rgba(167,139,250,0.1)', border: `1px solid ${rsvped ? '#34d399' : 'rgba(167,139,250,0.3)'}`, borderRadius: 12, padding: '0.75rem', fontSize: 14, fontWeight: 700, color: rsvped ? '#34d399' : '#a78bfa', cursor: 'pointer', transition: 'all 0.2s', letterSpacing: '0.01em' }}
+                        >
+                          {rsvpBusy ? 'Saving…' : rsvped ? "✓ Saved to my events!" : "🔖 I'm interested"}
+                        </button>
+                      )}
                     </>
                   ) : outboundUrl ? (
                     <button
@@ -557,13 +542,17 @@ export default function EventDetailPage() {
                     >
                       {event.is_paid ? '🎟 Get Tickets →' : '✅ Register Free →'}
                     </button>
+                  ) : event.is_paid ? (
+                    <div role="status" style={{ textAlign: 'center', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 12, padding: '0.875rem', fontSize: 14, fontWeight: 700, color: '#fbbf24' }}>
+                      Paid tickets coming soon
+                    </div>
                   ) : (
                     <button
                       onClick={handleRsvp}
                       disabled={rsvpBusy}
                       style={{ background: rsvped ? '#34d399' : 'linear-gradient(135deg,var(--ft-accent),#0284c7)', border: 'none', borderRadius: 12, padding: '0.875rem', fontSize: 15, fontWeight: 800, color: rsvped ? 'var(--ft-bg)' : '#fff', cursor: rsvpBusy ? 'wait' : 'pointer', transition: 'all 0.2s', letterSpacing: '0.01em' }}
                     >
-                      {rsvpBusy ? 'Saving…' : rsvped ? "✓ You're going!" : event.is_paid ? '🎟 Buy Ticket' : '✅ RSVP Free'}
+                      {rsvpBusy ? 'Saving…' : rsvped ? "✓ You're going!" : '✅ RSVP Free'}
                     </button>
                   )}
 

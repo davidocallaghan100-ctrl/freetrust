@@ -59,8 +59,6 @@ export async function GET(req: NextRequest) {
 // Creates a PaymentIntent for use with the Payment Request Button (Apple Pay / Google Pay).
 // Body: { amount_cents: number, currency?: string, description?: string, metadata?: Record<string, string> }
 export async function POST(req: NextRequest) {
-  if (!stripe) return NextResponse.json({ error: 'Payments not configured' }, { status: 503 })
-
   try {
     const authClient = await createClient()
     const { data: { user }, error: authError } = await authClient.auth.getUser()
@@ -83,6 +81,14 @@ export async function POST(req: NextRequest) {
       : 'eur'
     let description = body.description ?? 'FreeTrust payment'
     let metadata = { ...(body.metadata ?? {}) }
+    if (metadata.type === 'event_ticket') {
+      return NextResponse.json(
+        { error: 'Paid tickets coming soon', code: 'PAID_TICKETS_COMING_SOON' },
+        { status: 409 },
+      )
+    }
+    if (!stripe) return NextResponse.json({ error: 'Payments not configured' }, { status: 503 })
+
     if (metadata.type === 'service_purchase') {
       if (currency !== 'eur') {
         return NextResponse.json({ error: 'Service payments are only available in EUR' }, { status: 400 })

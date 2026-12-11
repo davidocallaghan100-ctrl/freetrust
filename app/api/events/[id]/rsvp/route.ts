@@ -9,7 +9,7 @@ interface RouteParams {
   params: Promise<{ id: string }>
 }
 
-export async function POST(request: NextRequest, props: RouteParams) {
+export async function POST(_request: NextRequest, props: RouteParams) {
   const params = await props.params;
   try {
     const supabase = await createClient()
@@ -31,6 +31,14 @@ export async function POST(request: NextRequest, props: RouteParams) {
       return NextResponse.json({ error: 'Event not found' }, { status: 404 })
     }
 
+    // Paid ticket purchases and paid RSVPs stay disabled until the event checkout flow is ready.
+    if (event.is_paid) {
+      return NextResponse.json(
+        { error: 'Paid tickets coming soon', code: 'PAID_TICKETS_COMING_SOON' },
+        { status: 409 },
+      )
+    }
+
     // Check already RSVPed
     const { data: existing } = await supabase
       .from('event_attendees')
@@ -41,22 +49,6 @@ export async function POST(request: NextRequest, props: RouteParams) {
 
     if (existing) {
       return NextResponse.json({ error: 'Already RSVPed' }, { status: 409 })
-    }
-
-    // If paid event, return Stripe checkout URL
-    if (event.is_paid && event.ticket_price > 0) {
-      // Use existing Stripe checkout pattern
-      const checkoutRes = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || ''}/api/checkout`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Cookie': request.headers.get('cookie') || '' },
-        body: JSON.stringify({ eventId, amount: event.ticket_price, type: 'event' }),
-      })
-      if (checkoutRes.ok) {
-        const { url } = await checkoutRes.json() as { url: string }
-        return NextResponse.json({ checkoutUrl: url })
-      }
-      // Fallback if checkout fails
-      return NextResponse.json({ error: 'Checkout unavailable' }, { status: 500 })
     }
 
     // Free event — insert attendee directly
