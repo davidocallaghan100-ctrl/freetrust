@@ -5,6 +5,10 @@ node_modules
 .env.*
 !.env.example
 !.env.local.example
+# One-off privileged backfill scripts are not part of the deployed app.
+scripts/backfill-member-locations.ts
+scripts/backfill-order-activity.ts
+scripts/clear-estimated-locations.ts
 .next/cache
 .turbo
 coverage
