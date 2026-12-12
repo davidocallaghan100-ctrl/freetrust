@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAgent } from '@/lib/agents'
 import type { AgentConfig, AgentRunResult } from '@/lib/agents'
+import { getAnthropicApiKey } from '@/lib/agents/anthropicApiKey'
 import {
   buildAgentConversationContext,
   CONVERSATIONAL_WORKFLOW_RULE,
@@ -284,8 +285,8 @@ async function uploadGeneratedImage(admin: ReturnType<typeof createAdminClient>,
 let _anthropicSafety: Anthropic | null = null
 function getAnthropicClient(): Anthropic {
   if (!_anthropicSafety) {
-    const key = process.env.ANTHROPIC_API_KEY
-    if (!key) throw new Error('ANTHROPIC_API_KEY is not configured')
+    const key = getAnthropicApiKey()
+    if (!key) throw new Error('ANTHROPIC_API_KEY_AGENT or ANTHROPIC_API_KEY is not configured')
     _anthropicSafety = new Anthropic({ apiKey: key })
   }
   return _anthropicSafety
@@ -304,7 +305,7 @@ async function runImageGenerationAgent(params: {
     anthropic = getAnthropicClient()
   } catch {
     return NextResponse.json(
-      { error: 'AI image safety checks are not configured on this server (missing ANTHROPIC_API_KEY)' },
+      { error: 'AI image safety checks are not configured on this server (missing ANTHROPIC_API_KEY_AGENT or ANTHROPIC_API_KEY)' },
       { status: 503 },
     )
   }

@@ -362,7 +362,6 @@ function LegacyTopDesign({
                   homepageActions={{
                     marketplaceLabel: t('searchPanel.searchMarketplace'),
                     askAgentLabel: t('searchPanel.askAgent'),
-                    askAgentHelp: t('searchPanel.askAgentHelp'),
                   }}
                 />
                 <nav aria-label={t('searchPanel.categories.aria')} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem 0.9rem', flexWrap: 'wrap', marginTop: '1rem' }}>

@@ -30,7 +30,6 @@ interface SearchBarProps {
   homepageActions?: {
     marketplaceLabel: string
     askAgentLabel: string
-    askAgentHelp: string
   }
 }
 
@@ -273,9 +272,6 @@ export default function SearchBar({ variant = 'global', initialQuery = '', onSea
               <button type="button" onClick={goToAgent} disabled={!query.trim()} style={{ minHeight: 48, flex: '1 1 180px', border: '1px solid rgba(0,194,203,.55)', borderRadius: 12, padding: '11px 20px', color: 'var(--ft-text)', background: 'rgba(0,194,203,.08)', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: query.trim() ? 'pointer' : 'not-allowed', opacity: query.trim() ? 1 : 0.58 }}>
                 <span aria-hidden="true" style={{ marginInlineEnd: 7 }}>✦</span>{homepageActions.askAgentLabel}
               </button>
-              <p style={{ flex: '1 0 100%', margin: '-2px 0 0', textAlign: 'center', color: 'var(--ft-text-tertiary)', fontSize: 12, lineHeight: 1.5 }}>
-                {homepageActions.askAgentHelp}
-              </p>
             </div>
           )}
         </form>

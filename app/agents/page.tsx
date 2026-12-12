@@ -1823,7 +1823,7 @@ export default function AgentsPage() {
               <div className="sheet-head">
                 <div>
                   <h2 className="sheet-title">What can FreeTrust do?</h2>
-                  <p className="sheet-copy">Pick an agent or use an idea. Agents should create drafts, listings, posts, events, matches, and confirmations on-platform — not leave you copying text around.</p>
+                  <p className="sheet-copy">Pick an agent or use an idea. Agents should create drafts, listings, posts, events, matches, and confirmations on platform rather than leave you copying text around.</p>
                 </div>
                 <button type="button" className="sheet-close" onClick={() => setIdeaOpen(false)} aria-label="Close ideas">×</button>
                </div>

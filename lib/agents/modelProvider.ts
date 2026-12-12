@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
+import { getAnthropicApiKey } from './anthropicApiKey'
 
 export type AgentModelContent = string | Array<Record<string, unknown>>
 
@@ -173,8 +174,8 @@ class AnthropicAgentModelProvider implements AgentModelProvider {
 
   private getClient() {
     if (!this.client) {
-      const key = process.env.ANTHROPIC_API_KEY
-      if (!key) throw new Error('ANTHROPIC_API_KEY is not configured')
+      const key = getAnthropicApiKey()
+      if (!key) throw new Error('ANTHROPIC_API_KEY_AGENT or ANTHROPIC_API_KEY is not configured')
       this.client = new Anthropic({ apiKey: key })
     }
     return this.client
