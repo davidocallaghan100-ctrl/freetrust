@@ -175,19 +175,33 @@
     "org": "Organisation"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "Sök produkter, tjänster, organisationer, jobb och evenemang",
+      "searchMarketplace": "Sök på marknadsplatsen",
+      "askAgent": "Fråga en agent",
+      "askAgentHelp": "Din fråga öppnas i FreeTrust Agents och är redo att skickas.",
+      "categories": {
+        "aria": "Bläddra bland marknadsplatsens kategorier",
+        "products": "Produkter",
+        "services": "Tjänster",
+        "organisations": "Organisationer",
+        "jobs": "Jobb",
+        "events": "Evenemang"
+      }
+    },
     "eyebrow": "🌍 COMMUNITY ECONOMY PLATFORM",
     "headlineLead": "Marknadsplatsen där",
     "headlineAccent": "förtroende är valuta",
-    "subtitle": "FreeTrust is the secure community economy platform — verified members, protected messaging, on-platform payments and TrustCoins (₮) for every contribution.",
+    "subtitle": "FreeTrust is the secure community economy platform for verified members, with protected messaging, on-platform payments, and TrustCoins (₮) for every contribution.",
     "joinFree": "Gå med i FreeTrust gratis →",
     "seeHow": "Se hur det fungerar",
-    "freeToJoin": "Free to join — ₮200 on signup",
-    "realPeople": "Real people only — no bots",
+    "freeToJoin": "Free to join, with ₮200 on signup.",
+    "realPeople": "Real people only. No bots.",
     "paymentsInside": "Payments stay inside FreeTrust",
     "members": "members",
     "listings": "listings",
     "communities": "communities",
-    "liveStats": "Live stats — refreshes every 60s",
+    "liveStats": "Live stats, refreshed every 60 seconds.",
     "stats": {
       "membersGrowing": "Medlemmar & växande",
       "thisWeek": "+{count} denna vecka",
@@ -250,7 +264,7 @@
         {
           "icon": "💳",
           "title": "Trust Payments",
-          "desc": "Överför pengar peer-to-peer med inbyggd förtroendeverifiering. Dela räkningar, betala för tjänster, skicka till familjen – allt skyddat av FreeTrusts rykteskikt."
+          "desc": "Överför pengar peer-to-peer med inbyggd förtroendeverifiering. Dela räkningar, betala för tjänster eller skicka pengar till familjen. Allt detta skyddas av FreeTrusts rykteskikt."
         },
         {
           "icon": "🛒",
@@ -260,7 +274,7 @@
         {
           "icon": "💼",
           "title": "Service Marketplace",
-          "desc": "Anställ verifierade frilansare och lokala tjänsteleverantörer. Från design till konstruktion – alla leverantörer är bedömda av samhället."
+          "desc": "Anställ verifierade frilansare och lokala tjänsteleverantörer. Alla leverantörer, från design till konstruktion, bedöms av samhället."
         },
         {
           "icon": "🌐",
@@ -270,7 +284,7 @@
         {
           "icon": "📰",
           "title": "Nyhetsflöde",
-          "desc": "Ett kreativt, produktivt, positivt och inkluderande flöde. Dela idéer, visa upp arbete, fira vinster – inga giftiga algoritmer, inga annonser, bara gemenskap."
+          "desc": "Ett kreativt, produktivt, positivt och inkluderande flöde. Dela idéer, visa upp arbete och fira vinster. Inga giftiga algoritmer, inga annonser, bara gemenskap."
         },
         {
           "icon": "₮",
@@ -299,7 +313,7 @@
         {
           "icon": "🛒",
           "label": "Produkter",
-          "quote": "Listade mina lösningar och sålde tre set på en vecka. Inga tidsödande – alla är verifierade."
+          "quote": "Listade mina lösningar och sålde tre set på en vecka. Inga tidsödande. Alla är verifierade."
         },
         {
           "icon": "🛠️",
@@ -407,7 +421,7 @@
     },
     "liveMarketplace": {
       "eyebrow": "Live marknadsplats",
-      "title": "Färska tjänster, produkter, jobb och evenemang – allt i rörelse.",
+      "title": "Färska tjänster, produkter, jobb och evenemang är i rörelse.",
       "description": "Äkta FreeTrust-data stannar på målsidan, uppgraderad med premium mörka kort, kricka förtroendeindikatorer och mobilvänlig horisontell upptäckt.",
       "tabs": {
         "services": "🛠 Tjänster",
@@ -580,7 +594,7 @@
     "trustScore": {
       "eyebrow": "Rykte lager",
       "title": "Vad är en Trust Score?",
-      "description": "FreeTrust:s Trust Score är ditt bärbara rykte – byggt av verifierade transaktioner, community-recensioner och plattformsbidrag.",
+      "description": "FreeTrust:s Trust Score är ditt bärbara rykte, byggt av verifierade transaktioner, community-recensioner och plattformsbidrag.",
       "factors": [
         "Identitet verifierad",
         "47 Genomförda transaktioner",
@@ -626,12 +640,12 @@
     "featuredServices": {
       "eyebrow": "Servicemarknadsplats",
       "title": "Anlita betrodda FreeTrust-leverantörer",
-      "description": "Utforska verkliga tjänster från verifierade medlemmar – webbbyggen, marknadsföring, strategi, design, forskning och praktisk support, allt med stöd av ryktessignaler."
+      "description": "Utforska verkliga tjänster från verifierade medlemmar, inklusive webbbyggen, marknadsföring, strategi, design, forskning och praktisk support. Alla stöds av ryktessignaler."
     },
     "earnings": {
       "eyebrow": "Dina inkomster",
       "title": "Se vad du skulle tjäna på FreeTrust",
-      "description": "TrustCoins förening — ju mer du deltar, desto mindre betalar du i avgifter."
+      "description": "TrustCoins förening. Ju mer du deltar, desto mindre betalar du i avgifter."
     },
     "roi": {
       "sellerTab": "🏪 Jag är en säljare",
@@ -659,7 +673,7 @@
       "offPlatformFees": "avgifter utanför plattformen",
       "unlockSavings": "Tjäna 1 000₮ för att låsa upp besparingar",
       "extraKept": "extra hålls per år",
-      "cta": "Börja tjäna — Gå med gratis →",
+      "cta": "Börja tjäna. Gå med gratis →",
       "perListing": "per notering",
       "onTimeDelivery": "leverans i tid",
       "perReview": "per recension",
@@ -681,7 +695,7 @@
       "items": [
         {
           "question": "Vad är FreeTrust?",
-          "answer": "FreeTrust är samhällsekonomins marknadsplats - en plattform där medlemmar tjänar TrustCoins (₮) för varje bidrag de gör och spenderar dem för att växa. Du kan lista tjänster, sälja produkter, lägga upp jobb, arrangera evenemang, gå med i gemenskaper, publicera artiklar och stödja hållbarhetsprojekt, allt på ett och samma ställe."
+          "answer": "FreeTrust är samhällsekonomins marknadsplats, en plattform där medlemmar tjänar TrustCoins (₮) för varje bidrag de gör och spenderar dem för att växa. Du kan lista tjänster, sälja produkter, lägga upp jobb, arrangera evenemang, gå med i gemenskaper, publicera artiklar och stödja hållbarhetsprojekt, allt på ett och samma ställe."
         },
         {
           "question": "Är FreeTrust gratis att gå med?",
@@ -689,7 +703,7 @@
         },
         {
           "question": "Vad är TrustCoins (₮)?",
-          "answer": "TrustCoins (₮) är den ursprungliga ryktesvalutan för FreeTrust. Varje bidrag till gemenskapen – att lista en tjänst, slutföra en beställning, publicera en artikel, lämna en recension – ger dig ₮. Högre ₮-saldon låser upp lägre avgifter, bättre synlighet och tillgång till plattformsförmåner."
+          "answer": "TrustCoins (₮) är den ursprungliga ryktesvalutan för FreeTrust. Du tjänar ₮ för varje bidrag till gemenskapen, till exempel genom att lista en tjänst, slutföra en beställning, publicera en artikel eller lämna en recension. Högre ₮-saldon låser upp lägre avgifter, bättre synlighet och tillgång till plattformsförmåner."
         },
         {
           "question": "Hur tjänar jag TrustCoins?",
@@ -697,7 +711,7 @@
         },
         {
           "question": "Kan jag ta ut riktiga pengar från FreeTrust?",
-          "answer": "Ja — säljare ansluter ett Stripe-konto via /seller/connect och kan ta ut eurointäkterna från en genomförd försäljning direkt till sin bank. TrustCoins själva är inte uttagbara, de är en ryktevaluta som används inuti plattformen."
+          "answer": "Ja, säljare ansluter ett Stripe-konto via /seller/connect och kan ta ut eurointäkterna från en genomförd försäljning direkt till sin bank. TrustCoins själva är inte uttagbara; de är en ryktevaluta som används inuti plattformen."
         },
         {
           "question": "Hur fungerar marknadsplatsen?",
@@ -713,7 +727,7 @@
         },
         {
           "question": "Vad är hållbarhetsfonden?",
-          "answer": "Hållbarhetsfonden är en gemenskapsstyrd pool som får 1 % av varje transaktion på FreeTrust plus direkta ₮-donationer. Medlemmarna röstar kvartalsvis om vilka hållbarhetsprojekt i verkligheten som ska finansieras – återplantering av skog, ren energi, sanering av havet, utbildning och mer."
+          "answer": "Hållbarhetsfonden är en gemenskapsstyrd pool som får 1 % av varje transaktion på FreeTrust plus direkta ₮-donationer. Medlemmarna röstar kvartalsvis om vilka hållbarhetsprojekt i verkligheten som ska finansieras: återplantering av skog, ren energi, sanering av havet, utbildning och mer."
         },
         {
           "question": "Hur skapar jag en organisation på FreeTrust?",
@@ -725,7 +739,7 @@
         },
         {
           "question": "Hur får jag stöd?",
-          "answer": "Varje sida har en inbyggd supportväg via /help, eller så kan du skicka ett meddelande till FreeTrust-teamet direkt från /messages. För konto- och betalningsproblem, gå till /inställningar för självbetjäningsalternativ först - de flesta frågorna besvaras på under en minut där."
+          "answer": "Varje sida har en inbyggd supportväg via /help, eller så kan du skicka ett meddelande till FreeTrust-teamet direkt från /messages. För konto- och betalningsproblem, gå först till /inställningar för självbetjäningsalternativ. De flesta frågorna besvaras där på under en minut."
         }
       ]
     },

@@ -175,19 +175,33 @@
     "org": "Organisation"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "商品、サービス、団体、仕事、イベントを検索",
+      "searchMarketplace": "マーケットプレイスを検索",
+      "askAgent": "エージェントに質問",
+      "askAgentHelp": "質問はFreeTrust Agentsで開き、送信前に確認できます。",
+      "categories": {
+        "aria": "マーケットプレイスのカテゴリを表示",
+        "products": "商品",
+        "services": "サービス",
+        "organisations": "団体",
+        "jobs": "仕事",
+        "events": "イベント"
+      }
+    },
     "eyebrow": "🌍 COMMUNITY ECONOMY PLATFORM",
     "headlineLead": "信頼が",
     "headlineAccent": "通貨になるマーケット",
-    "subtitle": "FreeTrust is the secure community economy platform — verified members, protected messaging, on-platform payments and TrustCoins (₮) for every contribution.",
+    "subtitle": "FreeTrust is the secure community economy platform for verified members, with protected messaging, on-platform payments, and TrustCoins (₮) for every contribution.",
     "joinFree": "FreeTrust に無料参加 →",
     "seeHow": "仕組みを見る",
-    "freeToJoin": "Free to join — ₮200 on signup",
-    "realPeople": "Real people only — no bots",
+    "freeToJoin": "Free to join, with ₮200 on signup.",
+    "realPeople": "Real people only. No bots.",
     "paymentsInside": "Payments stay inside FreeTrust",
     "members": "members",
     "listings": "listings",
     "communities": "communities",
-    "liveStats": "Live stats — refreshes every 60s"
+    "liveStats": "Live stats, refreshed every 60 seconds."
   },
   "marketplace": {
     "title": "Marketplace",

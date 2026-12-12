@@ -175,19 +175,33 @@
     "org": "Organisation"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "Шукайте товари, послуги, організації, вакансії та події",
+      "searchMarketplace": "Шукати на маркетплейсі",
+      "askAgent": "Запитати агента",
+      "askAgentHelp": "Ваше запитання відкриється у FreeTrust Agents і буде готове до надсилання.",
+      "categories": {
+        "aria": "Переглянути категорії маркетплейсу",
+        "products": "Товари",
+        "services": "Послуги",
+        "organisations": "Організації",
+        "jobs": "Вакансії",
+        "events": "Події"
+      }
+    },
     "eyebrow": "🌍 COMMUNITY ECONOMY PLATFORM",
     "headlineLead": "Маркетплейс, де",
     "headlineAccent": "довіра є валютою",
-    "subtitle": "FreeTrust is the secure community economy platform — verified members, protected messaging, on-platform payments and TrustCoins (₮) for every contribution.",
+    "subtitle": "FreeTrust is the secure community economy platform for verified members, with protected messaging, on-platform payments, and TrustCoins (₮) for every contribution.",
     "joinFree": "Приєднатися до FreeTrust безкоштовно →",
     "seeHow": "Дізнатися, як це працює",
-    "freeToJoin": "Free to join — ₮200 on signup",
-    "realPeople": "Real people only — no bots",
+    "freeToJoin": "Free to join, with ₮200 on signup.",
+    "realPeople": "Real people only. No bots.",
     "paymentsInside": "Payments stay inside FreeTrust",
     "members": "members",
     "listings": "listings",
     "communities": "communities",
-    "liveStats": "Live stats — refreshes every 60s"
+    "liveStats": "Live stats, refreshed every 60 seconds."
   },
   "marketplace": {
     "title": "Marketplace",

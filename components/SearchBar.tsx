@@ -26,6 +26,12 @@ interface SearchBarProps {
   variant?: 'global' | 'page'
   initialQuery?: string
   onSearch?: (query: string) => void
+  placeholder?: string
+  homepageActions?: {
+    marketplaceLabel: string
+    askAgentLabel: string
+    askAgentHelp: string
+  }
 }
 
 const TYPE_LABELS: Record<SearchHitType, string> = {
@@ -46,7 +52,7 @@ const TYPE_ICONS: Record<SearchHitType, string> = {
   article: '✍️',
 }
 
-export default function SearchBar({ variant = 'global', initialQuery = '', onSearch }: SearchBarProps) {
+export default function SearchBar({ variant = 'global', initialQuery = '', onSearch, placeholder, homepageActions }: SearchBarProps) {
   const router = useRouter()
   const t = useTranslations('search')
   const dir = useDirection()
@@ -163,12 +169,23 @@ export default function SearchBar({ variant = 'global', initialQuery = '', onSea
   }, {})
   const flatResults = Object.values(grouped).flat()
   const activeDescendant = activeIndex >= 0 ? `freetrust-search-option-${activeIndex}` : undefined
+  const resolvedPlaceholder = placeholder || t('placeholder')
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
     const selected = flatResults[activeIndex]
     if (open && selected) goToResult(selected)
     else goToSearchPage(query)
+  }
+
+  const goToAgent = () => {
+    const cleanQuery = query.trim()
+    if (!cleanQuery) return
+    stopSuggestions()
+    setOpen(false)
+    setActiveIndex(-1)
+    const params = new URLSearchParams({ prompt: cleanQuery })
+    router.push(`/agents?${params.toString()}`)
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -206,8 +223,8 @@ export default function SearchBar({ variant = 'global', initialQuery = '', onSea
       }}
     >
       <div style={{ maxWidth: isPageVariant ? 700 : 600, margin: '0 auto', position: 'relative' }}>
-        <form onSubmit={handleSubmit} role="search" style={{ display: isPageVariant ? 'flex' : 'block', alignItems: 'center', gap: 8 }}>
-          <div style={{ position: 'relative', flex: isPageVariant ? 1 : undefined, minWidth: isPageVariant ? 0 : undefined }}>
+        <form onSubmit={handleSubmit} role="search" style={{ display: isPageVariant ? 'flex' : 'block', flexDirection: homepageActions ? 'column' : undefined, alignItems: homepageActions ? 'stretch' : 'center', gap: homepageActions ? 12 : 8 }}>
+          <div style={{ position: 'relative', flex: isPageVariant && !homepageActions ? 1 : undefined, minWidth: isPageVariant ? 0 : undefined }}>
             <span aria-hidden="true" style={{ position: 'absolute', left: dir === 'rtl' ? undefined : 12, right: dir === 'rtl' ? 12 : undefined, top: '50%', transform: 'translateY(-50%)', fontSize: 14, color: 'var(--ft-text-tertiary)', pointerEvents: 'none' }}>
               {loading ? '⏳' : '🔍'}
             </span>
@@ -217,20 +234,20 @@ export default function SearchBar({ variant = 'global', initialQuery = '', onSea
               onChange={handleChange}
               onFocus={() => { if (query.trim().length >= 2) setOpen(true) }}
               onKeyDown={handleKeyDown}
-              placeholder={t('placeholder')}
+              placeholder={resolvedPlaceholder}
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="off"
               spellCheck={false}
               enterKeyHint="search"
               role="combobox"
-              aria-label={t('placeholder')}
+              aria-label={resolvedPlaceholder}
               aria-autocomplete="list"
               aria-expanded={open}
               aria-controls="freetrust-search-suggestions"
               aria-activedescendant={activeDescendant}
               aria-busy={loading}
-              style={{ width: '100%', minHeight: 44, background: 'var(--ft-surface)', border: '1px solid var(--ft-border-strong)', borderRadius: open ? '10px 10px 0 0' : 10, padding: dir === 'rtl' ? '8px 36px 8px 44px' : '8px 44px 8px 36px', fontSize: 16, color: 'var(--ft-text)', outline: 'none', boxSizing: 'border-box' }}
+              style={{ width: '100%', minHeight: homepageActions ? 54 : 44, background: 'var(--ft-surface)', border: '1px solid var(--ft-border-strong)', borderRadius: open ? '14px 14px 0 0' : homepageActions ? 14 : 10, padding: dir === 'rtl' ? '10px 40px 10px 48px' : '10px 48px 10px 40px', fontSize: 16, color: 'var(--ft-text)', outline: 'none', boxSizing: 'border-box', boxShadow: homepageActions ? '0 8px 28px rgba(0,0,0,.16)' : undefined }}
               onFocusCapture={(event) => { event.currentTarget.style.borderColor = 'var(--ft-accent)' }}
               onBlurCapture={(event) => { event.currentTarget.style.borderColor = 'var(--ft-border-strong)' }}
             />
@@ -243,10 +260,23 @@ export default function SearchBar({ variant = 'global', initialQuery = '', onSea
               >✕</button>
             )}
           </div>
-          {isPageVariant && (
+          {isPageVariant && !homepageActions && (
             <button type="submit" style={{ minHeight: 44, flexShrink: 0, border: 0, borderRadius: 12, padding: '10px 18px', color: 'var(--ft-bg)', background: 'var(--ft-accent)', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer' }}>
               Search
             </button>
+          )}
+          {isPageVariant && homepageActions && (
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button type="submit" style={{ minHeight: 48, flex: '1 1 180px', border: 0, borderRadius: 12, padding: '11px 20px', color: 'var(--ft-bg)', background: 'var(--ft-accent)', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', boxShadow: '0 8px 24px rgba(0,194,203,.22)' }}>
+                {homepageActions.marketplaceLabel}
+              </button>
+              <button type="button" onClick={goToAgent} disabled={!query.trim()} style={{ minHeight: 48, flex: '1 1 180px', border: '1px solid rgba(0,194,203,.55)', borderRadius: 12, padding: '11px 20px', color: 'var(--ft-text)', background: 'rgba(0,194,203,.08)', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: query.trim() ? 'pointer' : 'not-allowed', opacity: query.trim() ? 1 : 0.58 }}>
+                <span aria-hidden="true" style={{ marginInlineEnd: 7 }}>✦</span>{homepageActions.askAgentLabel}
+              </button>
+              <p style={{ flex: '1 0 100%', margin: '-2px 0 0', textAlign: 'center', color: 'var(--ft-text-tertiary)', fontSize: 12, lineHeight: 1.5 }}>
+                {homepageActions.askAgentHelp}
+              </p>
+            </div>
           )}
         </form>
 

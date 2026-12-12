@@ -356,7 +356,28 @@ function LegacyTopDesign({
               </p>
 
               <div style={{ width: '100%', marginTop: 2 }}>
-                <SearchBar variant="page" />
+                <SearchBar
+                  variant="page"
+                  placeholder={t('searchPanel.placeholder')}
+                  homepageActions={{
+                    marketplaceLabel: t('searchPanel.searchMarketplace'),
+                    askAgentLabel: t('searchPanel.askAgent'),
+                    askAgentHelp: t('searchPanel.askAgentHelp'),
+                  }}
+                />
+                <nav aria-label={t('searchPanel.categories.aria')} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem 0.9rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+                  {[
+                    { href: '/products', icon: '📦', label: t('searchPanel.categories.products') },
+                    { href: '/services', icon: '🛠️', label: t('searchPanel.categories.services') },
+                    { href: '/organisations', icon: '🏢', label: t('searchPanel.categories.organisations') },
+                    { href: '/jobs', icon: '💼', label: t('searchPanel.categories.jobs') },
+                    { href: '/events', icon: '📅', label: t('searchPanel.categories.events') },
+                  ].map((category) => (
+                    <Link key={category.href} href={category.href} style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '6px 8px', borderRadius: 999, color: 'var(--ft-text-secondary)', textDecoration: 'none', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      <span aria-hidden="true">{category.icon}</span>{category.label}
+                    </Link>
+                  ))}
+                </nav>
               </div>
 
               <div className="hero-cta" style={{ display: 'flex', flexDirection: 'row', gap: '0.75rem', flexWrap: 'wrap' }}>

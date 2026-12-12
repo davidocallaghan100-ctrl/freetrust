@@ -175,19 +175,33 @@
     "org": "Eagraíocht"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "Cuardaigh táirgí, seirbhísí, eagraíochtaí, poist agus imeachtaí",
+      "searchMarketplace": "Cuardaigh sa mhargadh",
+      "askAgent": "Cuir ceist ar ghníomhaire",
+      "askAgentHelp": "Osclófar do cheist in Agents FreeTrust, réidh le seoladh.",
+      "categories": {
+        "aria": "Brabhsáil catagóirí an mhargaidh",
+        "products": "Táirgí",
+        "services": "Seirbhísí",
+        "organisations": "Eagraíochtaí",
+        "jobs": "Poist",
+        "events": "Imeachtaí"
+      }
+    },
     "eyebrow": "🌍 ARDÁN GEILLEAGAIR POBAIL",
     "headlineLead": "An margadh ina bhfuil",
     "headlineAccent": "muinín mar airgeadra",
-    "subtitle": "Is é FreeTrust an t-ardán slán geilleagair pobail — baill fhíoraithe, teachtaireachtaí cosanta, íocaíochtaí ar an ardán agus TrustCoins (₮) as gach rannchuidiú.",
+    "subtitle": "Is ardán slán geilleagair pobail é FreeTrust, le baill fhíoraithe, teachtaireachtaí cosanta, íocaíochtaí ar an ardán agus TrustCoins (₮) do gach rannchuidiú.",
     "joinFree": "Cláraigh le FreeTrust Saor in Aisce →",
     "seeHow": "Féach conas a oibríonn sé",
-    "freeToJoin": "Saor le clárú — ₮200 ag clárú",
-    "realPeople": "Fíordhaoine amháin — gan botaí",
+    "freeToJoin": "Saor le clárú, le ₮200 nuair a chláraíonn tú",
+    "realPeople": "Fíordhaoine amháin. Gan róbónna.",
     "paymentsInside": "Fanann íocaíochtaí laistigh de FreeTrust",
     "members": "ball",
     "listings": "liostú",
     "communities": "pobal",
-    "liveStats": "Staitisticí beo — athnuachan gach 60s",
+    "liveStats": "Staitisticí beo, athnuachan gach 60s",
     "stats": {
       "membersGrowing": "Baill & ag fás",
       "thisWeek": "+{count} an tseachtain seo",
@@ -250,7 +264,7 @@
         {
           "icon": "💳",
           "title": "Íocaíochtaí Iontaobhais",
-          "desc": "Aistrigh airgead idir piaraí le fíorú iontaobhais ionsuite. Scoilt billí, íoc as seirbhísí, seol chuig an teaghlach — iad uile cosanta ag ciseal clú FreeTrust."
+          "desc": "Aistrigh airgead idir piaraí le fíorú iontaobhais ionsuite. Scoilt billí, íoc as seirbhísí nó seol airgead chuig an teaghlach. Tá sé seo ar fad cosanta ag ciseal clú FreeTrust."
         },
         {
           "icon": "🛒",
@@ -260,7 +274,7 @@
         {
           "icon": "💼",
           "title": "Margadh Seirbhíse",
-          "desc": "Fruiliú saorálaithe fíoraithe agus soláthraithe seirbhíse áitiúla. Ó dhearadh go tógáil — tugann an pobal rátáil muiníne do gach soláthraí."
+          "desc": "Fruiliú saorálaithe fíoraithe agus soláthraithe seirbhíse áitiúla. Ó dhearadh go tógáil, tugann an pobal rátáil muiníne do gach soláthraí."
         },
         {
           "icon": "🌐",
@@ -270,7 +284,7 @@
         {
           "icon": "📰",
           "title": "Fotha nuachta",
-          "desc": "Fotha cruthaitheach, táirgiúil, dearfach agus cuimsitheach. Comhroinn smaointe, taispeáin saothar, ceiliúraigh buanna - gan algartaim tocsaineacha, gan fógraí, díreach pobal."
+          "desc": "Fotha cruthaitheach, táirgiúil, dearfach agus cuimsitheach. Comhroinn smaointe, taispeáin saothar agus ceiliúraigh buanna. Gan algartaim tocsaineacha, gan fógraí, díreach pobal."
         },
         {
           "icon": "₮",
@@ -299,7 +313,7 @@
         {
           "icon": "🛒",
           "label": "Táirgí",
-          "quote": "Liostaigh mo réitigh agus dhíol mé trí shraith in aghaidh na seachtaine. Gan cur amú ama - tá gach duine fíoraithe."
+          "quote": "Liostaigh mo réitigh agus dhíol mé trí shraith in aghaidh na seachtaine. Gan cur amú ama. Tá gach duine fíoraithe."
         },
         {
           "icon": "🛠️",
@@ -407,7 +421,7 @@
     },
     "liveMarketplace": {
       "eyebrow": "Margadh beo",
-      "title": "Seirbhísí úra, táirgí, jabanna, agus imeachtaí - go léir ag gluaiseacht.",
+      "title": "Tá seirbhísí úra, táirgí, jabanna agus imeachtaí ag gluaiseacht.",
       "description": "Fanann sonraí Real FreeTrust sa leathanach tuirlingthe, uasghrádaithe le cártaí dorcha préimhe, táscairí iontaobhais teal, agus fionnachtain chothrománach atá cairdiúil do shoghluaiste.",
       "tabs": {
         "services": "🛠 Seirbhísí",
@@ -580,7 +594,7 @@
     "trustScore": {
       "eyebrow": "Ciseal clú",
       "title": "Cad is Trust Score ann?",
-      "description": "Is é FreeTrust's Trust Score do cháil iniompartha - bunaithe ar idirbhearta fíoraithe, athbhreithnithe pobail, agus ranníocaíochtaí ardáin.",
+      "description": "Is é FreeTrust's Trust Score do cháil iniompartha, bunaithe ar idirbhearta fíoraithe, athbhreithnithe pobail, agus ranníocaíochtaí ardáin.",
       "factors": [
         "Aitheantais Deimhnithe",
         "47 Idirbhearta Críochnaithe",
@@ -626,12 +640,12 @@
     "featuredServices": {
       "eyebrow": "Margadh seirbhíse",
       "title": "Fostaigh soláthraithe iontaofa FreeTrust",
-      "description": "Déan iniúchadh ar fhíorsheirbhísí ó chomhaltaí fíoraithe - tógáil gréasáin, margaíocht, straitéis, dearadh, taighde, agus tacaíocht phraiticiúil, agus iad ar fad le tacaíocht ó chomharthaí clú."
+      "description": "Déan iniúchadh ar fhíorsheirbhísí ó chomhaltaí fíoraithe, lena n-áirítear tógáil gréasáin, margaíocht, straitéis, dearadh, taighde agus tacaíocht phraiticiúil. Tá comharthaí clú mar thaca leo ar fad."
     },
     "earnings": {
       "eyebrow": "Do thuilleamh",
       "title": "Féach cad a thuillfeá ar FreeTrust",
-      "description": "TrustCoins cumaisc - dá mhéad a ghlacann tú páirt, is lú a íocann tú i dtáillí."
+      "description": "TrustCoins cumaisc. Dá mhéad a ghlacann tú páirt, is lú a íocann tú i dtáillí."
     },
     "roi": {
       "sellerTab": "🏪 Is Díoltóir mé",
@@ -659,7 +673,7 @@
       "offPlatformFees": "as táillí ardán",
       "unlockSavings": "Tuilleamh 1,000₮ chun coigilteas a dhíghlasáil",
       "extraKept": "breise coinnithe in aghaidh na bliana",
-      "cta": "Tosaigh Tuilleamh - Glac páirt saor in aisce →",
+      "cta": "Tosaigh Tuilleamh. Glac páirt saor in aisce →",
       "perListing": "in aghaidh an liostú",
       "onTimeDelivery": "seachadadh in am",
       "perReview": "in aghaidh an athbhreithnithe",
@@ -681,7 +695,7 @@
       "items": [
         {
           "question": "Cad é FreeTrust?",
-          "answer": "Is é FreeTrust margadh an gheilleagair phobail — ardán ina dtuilleann baill TrustCoins (₮) ar gach ranníocaíocht a dhéanann siad agus a chaitheann siad chun fás. Is féidir leat seirbhísí a liostú, táirgí a dhíol, poist a phostáil, imeachtaí a reáchtáil, páirt a ghlacadh i bpobail, ailt a fhoilsiú agus tacú le tionscadail inbhuanaitheachta, ar fad in aon áit amháin."
+          "answer": "Is é FreeTrust margadh an gheilleagair phobail, ardán ina dtuilleann baill TrustCoins (₮) ar gach ranníocaíocht a dhéanann siad agus a chaitheann siad chun fás. Is féidir leat seirbhísí a liostú, táirgí a dhíol, poist a phostáil, imeachtaí a reáchtáil, páirt a ghlacadh i bpobail, ailt a fhoilsiú agus tacú le tionscadail inbhuanaitheachta, ar fad in aon áit amháin."
         },
         {
           "question": "An bhfuil FreeTrust saor chun páirt a ghlacadh?",
@@ -689,7 +703,7 @@
         },
         {
           "question": "Cad iad TrustCoins (₮)?",
-          "answer": "Is é TrustCoins (₮) airgeadra cáil dúchais FreeTrust. Gach ranníocaíocht don phobal - seirbhís a liostú, ordú a chomhlánú, alt a fhoilsiú, athbhreithniú a fhágáil - tuilleann tú ₮. Díghlasálann iarmhéideanna níos airde ₮ táillí níos ísle, infheictheacht níos fearr agus rochtain ar bhuntáistí ardáin."
+          "answer": "Is é TrustCoins (₮) airgeadra cáil dúchais FreeTrust. Tuilleann tú ₮ as gach ranníocaíocht don phobal, mar shampla seirbhís a liostú, ordú a chomhlánú, alt a fhoilsiú nó athbhreithniú a fhágáil. Díghlasálann iarmhéideanna níos airde ₮ táillí níos ísle, infheictheacht níos fearr agus rochtain ar bhuntáistí ardáin."
         },
         {
           "question": "Conas a thuillim TrustCoins?",
@@ -697,7 +711,7 @@
         },
         {
           "question": "An féidir liom fíor-airgead a tharraingt siar ó FreeTrust?",
-          "answer": "Is féidir - nascann díoltóirí cuntas Stripe trí /seller/connect agus is féidir leo na fáltais euro a tharraingt siar ó aon díolachán críochnaithe go díreach lena mbanc. Ní féidir TrustCoins iad féin a tharraingt siar, is airgeadra clúiteach iad a úsáidtear taobh istigh den ardán."
+          "answer": "Is féidir, nascann díoltóirí cuntas Stripe trí /seller/connect agus is féidir leo na fáltais euro a tharraingt siar ó aon díolachán críochnaithe go díreach lena mbanc. Ní féidir TrustCoins iad féin a tharraingt siar. Is airgeadra clúiteach iad a úsáidtear taobh istigh den ardán."
         },
         {
           "question": "Conas a oibríonn an margadh?",
@@ -713,7 +727,7 @@
         },
         {
           "question": "Cad é an Ciste Inbhuanaitheachta?",
-          "answer": "Is comhthiomsú pobal-rialaithe é an Ciste Inbhuanaitheachta a fhaigheann 1% de gach idirbheart ar FreeTrust móide síntiúis dhíreacha ₮. Vótálann feisirí ar bhonn ráithiúil ar na tionscadail inbhuanaitheachta sa saol mór atá le maoiniú - athfhoraoisiú, fuinneamh glan, glantacháin aigéin, oideachas agus go leor eile."
+          "answer": "Is comhthiomsú pobal-rialaithe é an Ciste Inbhuanaitheachta a fhaigheann 1% de gach idirbheart ar FreeTrust móide síntiúis dhíreacha ₮. Vótálann feisirí ar bhonn ráithiúil ar na tionscadail inbhuanaitheachta sa saol mór atá le maoiniú: athfhoraoisiú, fuinneamh glan, glantacháin aigéin, oideachas agus go leor eile."
         },
         {
           "question": "Conas is féidir liom eagraíocht a chruthú ar FreeTrust?",
@@ -725,7 +739,7 @@
         },
         {
           "question": "Conas a gheobhaidh mé tacaíocht?",
-          "answer": "Tá cosán tacaíochta ionsuite ag gach leathanach trí /help, nó is féidir leat teachtaireacht a chur chuig an bhfoireann FreeTrust go díreach ó /messages. Maidir le ceisteanna cuntais agus íocaíochta, téigh chuig /socruithe le haghaidh roghanna féinfhreastail ar dtús — freagraítear formhór na gceisteanna laistigh de nóiméad ansiúd."
+          "answer": "Tá cosán tacaíochta ionsuite ag gach leathanach trí /help, nó is féidir leat teachtaireacht a chur chuig an bhfoireann FreeTrust go díreach ó /messages. Maidir le ceisteanna cuntais agus íocaíochta, téigh chuig /socruithe le haghaidh roghanna féinfhreastail ar dtús. Freagraítear formhór na gceisteanna laistigh de nóiméad ansiúd."
         }
       ]
     },

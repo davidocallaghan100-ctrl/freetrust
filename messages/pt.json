@@ -175,19 +175,33 @@
     "org": "Organisation"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "Pesquisar produtos, serviços, organizações, empregos e eventos",
+      "searchMarketplace": "Pesquisar no marketplace",
+      "askAgent": "Perguntar a um agente",
+      "askAgentHelp": "A sua pergunta será aberta no FreeTrust Agents, pronta para enviar.",
+      "categories": {
+        "aria": "Explorar categorias do marketplace",
+        "products": "Produtos",
+        "services": "Serviços",
+        "organisations": "Organizações",
+        "jobs": "Empregos",
+        "events": "Eventos"
+      }
+    },
     "eyebrow": "🌍 COMMUNITY ECONOMY PLATFORM",
     "headlineLead": "O mercado onde",
     "headlineAccent": "a confiança é moeda",
-    "subtitle": "FreeTrust is the secure community economy platform — verified members, protected messaging, on-platform payments and TrustCoins (₮) for every contribution.",
+    "subtitle": "FreeTrust is the secure community economy platform for verified members, with protected messaging, on-platform payments, and TrustCoins (₮) for every contribution.",
     "joinFree": "Aderir ao FreeTrust grátis →",
     "seeHow": "Ver como funciona",
-    "freeToJoin": "Free to join — ₮200 on signup",
-    "realPeople": "Real people only — no bots",
+    "freeToJoin": "Free to join, with ₮200 on signup.",
+    "realPeople": "Real people only. No bots.",
     "paymentsInside": "Payments stay inside FreeTrust",
     "members": "members",
     "listings": "listings",
     "communities": "communities",
-    "liveStats": "Live stats — refreshes every 60s",
+    "liveStats": "Live stats, refreshed every 60 seconds.",
     "stats": {
       "membersGrowing": "Membros e crescimento",
       "thisWeek": "+{count} esta semana",
@@ -250,7 +264,7 @@
         {
           "icon": "💳",
           "title": "Pagamentos de confiança",
-          "desc": "Transfira dinheiro ponto a ponto com verificação de confiança integrada. Divida contas, pague por serviços, envie para a família - tudo protegido pela camada de reputação do FreeTrust."
+          "desc": "Transfira dinheiro ponto a ponto com verificação de confiança integrada. Divida contas, pague por serviços ou envie dinheiro para a família. Tudo isso é protegido pela camada de reputação do FreeTrust."
         },
         {
           "icon": "🛒",
@@ -260,7 +274,7 @@
         {
           "icon": "💼",
           "title": "Mercado de serviços",
-          "desc": "Contrate freelancers verificados e prestadores de serviços locais. Do projeto à construção – cada fornecedor é avaliado pela comunidade como confiável."
+          "desc": "Contrate freelancers verificados e prestadores de serviços locais. Do projeto à construção, cada fornecedor é avaliado pela comunidade como confiável."
         },
         {
           "icon": "🌐",
@@ -270,7 +284,7 @@
         {
           "icon": "📰",
           "title": "Feed de notícias",
-          "desc": "Um feed criativo, produtivo, positivo e inclusivo. Compartilhe ideias, mostre trabalhos, comemore vitórias — sem algoritmos tóxicos, sem anúncios, apenas comunidade."
+          "desc": "Um feed criativo, produtivo, positivo e inclusivo. Compartilhe ideias, mostre trabalhos e comemore vitórias. Sem algoritmos tóxicos, sem anúncios, apenas comunidade."
         },
         {
           "icon": "₮",
@@ -299,7 +313,7 @@
         {
           "icon": "🛒",
           "label": "Produtos",
-          "quote": "Listei minhas soluções e vendi três conjuntos em uma semana. Sem perda de tempo – todos foram verificados."
+          "quote": "Listei minhas soluções e vendi três conjuntos em uma semana. Sem perda de tempo. Todos foram verificados."
         },
         {
           "icon": "🛠️",
@@ -407,7 +421,7 @@
     },
     "liveMarketplace": {
       "eyebrow": "Mercado ao vivo",
-      "title": "Novos serviços, produtos, empregos e eventos – tudo em movimento.",
+      "title": "Novos serviços, produtos, empregos e eventos estão em movimento.",
       "description": "Os dados reais do FreeTrust permanecem na página de destino, atualizados com cartões escuros premium, indicadores de confiança azul-petróleo e descoberta horizontal compatível com dispositivos móveis.",
       "tabs": {
         "services": "🛠 Serviços",
@@ -580,7 +594,7 @@
     "trustScore": {
       "eyebrow": "Camada de reputação",
       "title": "O que é um Trust Score?",
-      "description": "O Trust Score do FreeTrust é a sua reputação portátil - construída a partir de transações verificadas, análises da comunidade e contribuições da plataforma.",
+      "description": "O Trust Score do FreeTrust é a sua reputação portátil, construída a partir de transações verificadas, análises da comunidade e contribuições da plataforma.",
       "factors": [
         "Identidade verificada",
         "47 transações concluídas",
@@ -626,12 +640,12 @@
     "featuredServices": {
       "eyebrow": "Mercado de serviços",
       "title": "Contrate fornecedores FreeTrust confiáveis",
-      "description": "Explore serviços reais de membros verificados — criação de sites, marketing, estratégia, design, pesquisa e suporte prático, tudo apoiado por sinais de reputação."
+      "description": "Explore serviços reais de membros verificados, incluindo criação de sites, marketing, estratégia, design, pesquisa e suporte prático. Todos contam com sinais de reputação."
     },
     "earnings": {
       "eyebrow": "Seus ganhos",
       "title": "Veja o que você ganharia em FreeTrust",
-      "description": "Composto TrustCoins – quanto mais você participa, menos paga em taxas."
+      "description": "Composto TrustCoins. Quanto mais você participa, menos paga em taxas."
     },
     "roi": {
       "sellerTab": "🏪 Sou vendedor",
@@ -659,7 +673,7 @@
       "offPlatformFees": "taxas fora da plataforma",
       "unlockSavings": "Ganhe 1.000₮ para desbloquear economias",
       "extraKept": "extra mantido por ano",
-      "cta": "Comece a ganhar — Cadastre-se gratuitamente →",
+      "cta": "Comece a ganhar. Cadastre-se gratuitamente →",
       "perListing": "por listagem",
       "onTimeDelivery": "entrega no prazo",
       "perReview": "por revisão",
@@ -681,7 +695,7 @@
       "items": [
         {
           "question": "O que é FreeTrust?",
-          "answer": "FreeTrust é o mercado de economia comunitária – uma plataforma onde os membros ganham TrustCoins (₮) por cada contribuição que fazem e os gastam para crescer. Você pode listar serviços, vender produtos, publicar empregos, realizar eventos, participar de comunidades, publicar artigos e apoiar projetos de sustentabilidade, tudo em um só lugar."
+          "answer": "FreeTrust é o mercado de economia comunitária, uma plataforma onde os membros ganham TrustCoins (₮) por cada contribuição que fazem e os gastam para crescer. Você pode listar serviços, vender produtos, publicar empregos, realizar eventos, participar de comunidades, publicar artigos e apoiar projetos de sustentabilidade, tudo em um só lugar."
         },
         {
           "question": "A adesão ao FreeTrust é gratuita?",
@@ -689,7 +703,7 @@
         },
         {
           "question": "O que são TrustCoins (₮)?",
-          "answer": "TrustCoins (₮) é a moeda de reputação nativa de FreeTrust. Cada contribuição para a comunidade – listando um serviço, concluindo um pedido, publicando um artigo, deixando uma avaliação – você ganha ₮. Saldos ₮ mais altos desbloqueiam taxas mais baixas, melhor visibilidade e acesso a vantagens da plataforma."
+          "answer": "TrustCoins (₮) é a moeda de reputação nativa de FreeTrust. Você ganha ₮ por cada contribuição para a comunidade, como listar um serviço, concluir um pedido, publicar um artigo ou deixar uma avaliação. Saldos ₮ mais altos desbloqueiam taxas mais baixas, melhor visibilidade e acesso a vantagens da plataforma."
         },
         {
           "question": "Como ganho TrustCoins?",
@@ -697,7 +711,7 @@
         },
         {
           "question": "Posso sacar dinheiro real de FreeTrust?",
-          "answer": "Sim – os vendedores conectam uma conta Stripe via /seller/connect e podem sacar os rendimentos em euros de qualquer venda concluída diretamente para seu banco. Os próprios TrustCoins não podem ser retirados, são uma moeda de reputação usada dentro da plataforma."
+          "answer": "Sim, os vendedores conectam uma conta Stripe via /seller/connect e podem sacar os rendimentos em euros de qualquer venda concluída diretamente para seu banco. Os próprios TrustCoins não podem ser retirados; são uma moeda de reputação usada dentro da plataforma."
         },
         {
           "question": "Como funciona o mercado?",
@@ -713,7 +727,7 @@
         },
         {
           "question": "O que é o Fundo de Sustentabilidade?",
-          "answer": "O Fundo de Sustentabilidade é um grupo administrado pela comunidade que recebe 1% de cada transação em FreeTrust, além de doações diretas de ₮. Os membros votam trimestralmente sobre quais projetos de sustentabilidade do mundo real devem ser financiados – reflorestamento, energia limpa, limpeza dos oceanos, educação e muito mais."
+          "answer": "O Fundo de Sustentabilidade é um grupo administrado pela comunidade que recebe 1% de cada transação em FreeTrust, além de doações diretas de ₮. Os membros votam trimestralmente sobre quais projetos de sustentabilidade do mundo real devem ser financiados: reflorestamento, energia limpa, limpeza dos oceanos, educação e muito mais."
         },
         {
           "question": "Como faço para criar uma organização em FreeTrust?",
@@ -725,7 +739,7 @@
         },
         {
           "question": "Como posso obter suporte?",
-          "answer": "Cada página possui um caminho de suporte integrado via /help, ou você pode enviar uma mensagem para a equipe FreeTrust diretamente de /messages. Para questões de conta e pagamento, acesse primeiro /configurações para opções de autoatendimento – a maioria das perguntas é respondida em menos de um minuto."
+          "answer": "Cada página possui um caminho de suporte integrado via /help, ou você pode enviar uma mensagem para a equipe FreeTrust diretamente de /messages. Para questões de conta e pagamento, acesse primeiro /configurações para opções de autoatendimento. A maioria das perguntas é respondida em menos de um minuto."
         }
       ]
     },

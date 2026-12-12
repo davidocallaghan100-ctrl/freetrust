@@ -175,19 +175,33 @@
     "org": "Organisation"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "Szukaj produktów, usług, organizacji, ofert pracy i wydarzeń",
+      "searchMarketplace": "Szukaj na marketplace",
+      "askAgent": "Zapytaj agenta",
+      "askAgentHelp": "Twoje pytanie otworzy się w FreeTrust Agents i będzie gotowe do wysłania.",
+      "categories": {
+        "aria": "Przeglądaj kategorie marketplace",
+        "products": "Produkty",
+        "services": "Usługi",
+        "organisations": "Organizacje",
+        "jobs": "Oferty pracy",
+        "events": "Wydarzenia"
+      }
+    },
     "eyebrow": "🌍 COMMUNITY ECONOMY PLATFORM",
     "headlineLead": "Rynek, na którym",
     "headlineAccent": "zaufanie jest walutą",
-    "subtitle": "FreeTrust is the secure community economy platform — verified members, protected messaging, on-platform payments and TrustCoins (₮) for every contribution.",
+    "subtitle": "FreeTrust is the secure community economy platform for verified members, with protected messaging, on-platform payments, and TrustCoins (₮) for every contribution.",
     "joinFree": "Dołącz do FreeTrust za darmo →",
     "seeHow": "Zobacz, jak to działa",
-    "freeToJoin": "Free to join — ₮200 on signup",
-    "realPeople": "Real people only — no bots",
+    "freeToJoin": "Free to join, with ₮200 on signup.",
+    "realPeople": "Real people only. No bots.",
     "paymentsInside": "Payments stay inside FreeTrust",
     "members": "members",
     "listings": "listings",
     "communities": "communities",
-    "liveStats": "Live stats — refreshes every 60s",
+    "liveStats": "Live stats, refreshed every 60 seconds.",
     "stats": {
       "membersGrowing": "Członkowie i rozwój",
       "thisWeek": "+{count} w tym tygodniu",
@@ -250,7 +264,7 @@
         {
           "icon": "💳",
           "title": "Zaufaj płatnościom",
-          "desc": "Przesyłaj pieniądze w trybie peer-to-peer z wbudowaną weryfikacją zaufania. Dziel rachunki, płać za usługi, wysyłaj do rodziny - wszystko chronione przez warstwę reputacji FreeTrust."
+          "desc": "Przesyłaj pieniądze w trybie peer-to-peer z wbudowaną weryfikacją zaufania. Dziel rachunki, płać za usługi lub wysyłaj pieniądze rodzinie. Wszystko to chroni warstwa reputacji FreeTrust."
         },
         {
           "icon": "🛒",
@@ -260,7 +274,7 @@
         {
           "icon": "💼",
           "title": "Rynek usług",
-          "desc": "Zatrudnij zweryfikowanych freelancerów i lokalnych dostawców usług. Od projektu po budowę — każdy dostawca cieszy się zaufaniem społeczności."
+          "desc": "Zatrudnij zweryfikowanych freelancerów i lokalnych dostawców usług. Każdy dostawca, od projektu po budowę, cieszy się zaufaniem społeczności."
         },
         {
           "icon": "🌐",
@@ -270,7 +284,7 @@
         {
           "icon": "📰",
           "title": "Kanał informacyjny",
-          "desc": "Kreatywny, produktywny, pozytywny i włączający kanał. Dziel się pomysłami, prezentuj swoje prace, świętuj zwycięstwa — bez toksycznych algorytmów, bez reklam, po prostu społeczność."
+          "desc": "Kreatywny, produktywny, pozytywny i włączający kanał. Dziel się pomysłami, prezentuj swoje prace i świętuj zwycięstwa. Bez toksycznych algorytmów, bez reklam, po prostu społeczność."
         },
         {
           "icon": "₮",
@@ -299,7 +313,7 @@
         {
           "icon": "🛒",
           "label": "Produkty",
-          "quote": "Wystawiłem swoje rozwiązania i sprzedałem trzy zestawy w ciągu tygodnia. Żadnych strat czasu – wszyscy zostali zweryfikowani."
+          "quote": "Wystawiłem swoje rozwiązania i sprzedałem trzy zestawy w ciągu tygodnia. Żadnych strat czasu. Wszyscy zostali zweryfikowani."
         },
         {
           "icon": "🛠️",
@@ -407,7 +421,7 @@
     },
     "liveMarketplace": {
       "eyebrow": "Rynek na żywo",
-      "title": "Świeże usługi, produkty, oferty pracy i wydarzenia — wszystko w ruchu.",
+      "title": "Świeże usługi, produkty, oferty pracy i wydarzenia są w ruchu.",
       "description": "Prawdziwe dane FreeTrust pozostają na stronie docelowej, wzbogacone o ciemne karty premium, turkusowe wskaźniki zaufania i wykrywanie poziome przyjazne dla urządzeń mobilnych.",
       "tabs": {
         "services": "🛠Usługi",
@@ -580,7 +594,7 @@
     "trustScore": {
       "eyebrow": "Warstwa reputacji",
       "title": "Co to jest Trust Score?",
-      "description": "Trust Score firmy FreeTrust to Twoja przenośna reputacja — zbudowana na podstawie zweryfikowanych transakcji, recenzji społeczności i wkładu platformy.",
+      "description": "Trust Score firmy FreeTrust to Twoja przenośna reputacja, zbudowana na podstawie zweryfikowanych transakcji, recenzji społeczności i wkładu platformy.",
       "factors": [
         "Tożsamość zweryfikowana",
         "47 zrealizowanych transakcji",
@@ -626,12 +640,12 @@
     "featuredServices": {
       "eyebrow": "Rynek usług",
       "title": "Zatrudnij zaufanych dostawców FreeTrust",
-      "description": "Poznaj prawdziwe usługi zweryfikowanych członków — tworzenie stron internetowych, marketing, strategia, projektowanie, badania i praktyczne wsparcie, a wszystko to poparte sygnałami reputacji."
+      "description": "Poznaj prawdziwe usługi zweryfikowanych członków, takie jak tworzenie stron internetowych, marketing, strategia, projektowanie, badania i praktyczne wsparcie. Wszystkie są poparte sygnałami reputacji."
     },
     "earnings": {
       "eyebrow": "Twoje zarobki",
       "title": "Zobacz, ile zarobisz na FreeTrust",
-      "description": "Mieszanka TrustCoins — im więcej bierzesz udział, tym mniej płacisz opłat."
+      "description": "Mieszanka TrustCoins. Im więcej bierzesz udział, tym mniej płacisz opłat."
     },
     "roi": {
       "sellerTab": "🏪 Jestem sprzedawcą",
@@ -659,7 +673,7 @@
       "offPlatformFees": "poza opłatami za platformę",
       "unlockSavings": "Zarób 1000₮, aby odblokować oszczędności",
       "extraKept": "dodatkowo utrzymywane rocznie",
-      "cta": "Zacznij zarabiać — Dołącz za darmo →",
+      "cta": "Zacznij zarabiać. Dołącz za darmo →",
       "perListing": "na listę",
       "onTimeDelivery": "dostawa na czas",
       "perReview": "za recenzję",
@@ -681,7 +695,7 @@
       "items": [
         {
           "question": "Co to jest FreeTrust?",
-          "answer": "FreeTrust to rynek gospodarki społecznościowej — platforma, na której członkowie zarabiają TrustCoins (₮) za każdy wniesiony wkład i wydają je na rozwój. Możesz wyświetlać listę usług, sprzedawać produkty, publikować oferty pracy, organizować wydarzenia, dołączać do społeczności, publikować artykuły i wspierać projekty dotyczące zrównoważonego rozwoju – wszystko w jednym miejscu."
+          "answer": "FreeTrust to rynek gospodarki społecznościowej, platforma, na której członkowie zarabiają TrustCoins (₮) za każdy wniesiony wkład i wydają je na rozwój. Możesz wyświetlać listę usług, sprzedawać produkty, publikować oferty pracy, organizować wydarzenia, dołączać do społeczności, publikować artykuły i wspierać projekty dotyczące zrównoważonego rozwoju, wszystko w jednym miejscu."
         },
         {
           "question": "Czy dołączenie do FreeTrust jest bezpłatne?",
@@ -689,7 +703,7 @@
         },
         {
           "question": "Co to są TrustCoins (₮)?",
-          "answer": "TrustCoins (₮) to natywna waluta reputacji FreeTrust. Za każdy wkład w społeczność — wystawienie usługi, złożenie zamówienia, opublikowanie artykułu, pozostawienie recenzji — otrzymasz ₮. Wyższe salda ₮ odblokowują niższe opłaty, lepszą widoczność i dostęp do korzyści platformy."
+          "answer": "TrustCoins (₮) to natywna waluta reputacji FreeTrust. Za każdy wkład w społeczność, taki jak wystawienie usługi, złożenie zamówienia, opublikowanie artykułu lub pozostawienie recenzji, otrzymasz ₮. Wyższe salda ₮ odblokowują niższe opłaty, lepszą widoczność i dostęp do korzyści platformy."
         },
         {
           "question": "Jak zarobić TrustCoins?",
@@ -697,7 +711,7 @@
         },
         {
           "question": "Czy mogę wypłacić prawdziwe pieniądze z FreeTrust?",
-          "answer": "Tak — sprzedawcy łączą konto Stripe za pośrednictwem /seller/connect i mogą wypłacić wpływy w euro z każdej zakończonej sprzedaży bezpośrednio do swojego banku. Same TrustCoins nie podlegają wypłacie, są walutą reputacyjną używaną na platformie."
+          "answer": "Tak, sprzedawcy łączą konto Stripe za pośrednictwem /seller/connect i mogą wypłacić wpływy w euro z każdej zakończonej sprzedaży bezpośrednio do swojego banku. Same TrustCoins nie podlegają wypłacie; są walutą reputacyjną używaną na platformie."
         },
         {
           "question": "Jak działa rynek?",
@@ -713,7 +727,7 @@
         },
         {
           "question": "Czym jest Fundusz Zrównoważonego Rozwoju?",
-          "answer": "Fundusz Zrównoważonego Rozwoju to zarządzana przez społeczność pula, do której trafia 1% każdej transakcji na FreeTrust plus bezpośrednie darowizny ₮. Członkowie co kwartał głosują, które projekty dotyczące zrównoważonego rozwoju w świecie rzeczywistym finansować — ponowne zalesianie, czysta energia, oczyszczanie oceanów, edukacja i inne."
+          "answer": "Fundusz Zrównoważonego Rozwoju to zarządzana przez społeczność pula, do której trafia 1% każdej transakcji na FreeTrust plus bezpośrednie darowizny ₮. Członkowie co kwartał głosują, które projekty dotyczące zrównoważonego rozwoju w świecie rzeczywistym finansować: ponowne zalesianie, czysta energia, oczyszczanie oceanów, edukacja i inne."
         },
         {
           "question": "Jak utworzyć organizację w FreeTrust?",
@@ -725,7 +739,7 @@
         },
         {
           "question": "Jak uzyskać wsparcie?",
-          "answer": "Każda strona ma wbudowaną ścieżkę pomocy poprzez /help lub możesz wysłać wiadomość do zespołu FreeTrust bezpośrednio z /messages. W przypadku problemów z kontem i płatnościami najpierw przejdź do /ustawienia opcji samoobsługi — odpowiedzi na większość pytań są tam dostępne w niecałą minutę."
+          "answer": "Każda strona ma wbudowaną ścieżkę pomocy poprzez /help lub możesz wysłać wiadomość do zespołu FreeTrust bezpośrednio z /messages. W przypadku problemów z kontem i płatnościami najpierw przejdź do /ustawienia opcji samoobsługi. Odpowiedzi na większość pytań są tam dostępne w niecałą minutę."
         }
       ]
     },
@@ -775,7 +789,7 @@
           "Internet przeżywa kryzys zaufania i kosztuje ludzi wszystko.",
           "Według Global Anti Scam Alliance w 2023 r. globalne straty wynikające z oszustw internetowych przekroczyły 1,026 biliona dolarów. Jedna na cztery osoby na świecie stała się celem próby oszustwa internetowego. W samej Irlandii zgłoszone straty wynikające z oszustw przekroczyły w 2024 r. ponad 85 mln euro. Za każdą statystyką stoi osoba, często właściciel małej firmy, freelancer, kupujący po raz pierwszy, który obdarzył zaufaniem i został spalony.",
           "Gospodarka cyfrowa obiecała dostęp. Dla zbyt wielu to spowodowało narażenie.",
-          "Platformy zbudowane w celu łączenia ludzi stały się wektorami wyzysku. Fałszywe recenzje, fantomowi sprzedawcy, oszustwa polegające na podszywaniu się pod inne osoby, podwykonawcy-widmy – asymetria informacji, ekonomista Nagrody Nobla, George Akerlof, opisał w swojej przełomowej teorii „Rynek cytryn” rozprzestrzenił się w każdym zakątku handlu internetowego. Kiedy kupujący nie potrafią odróżnić godnego zaufania od fałszywego, płacą wyższą cenę za strach, a uczciwi sprzedawcy są wypierani.",
+          "Platformy zbudowane w celu łączenia ludzi stały się wektorami wyzysku. Fałszywe recenzje, fantomowi sprzedawcy, oszustwa polegające na podszywaniu się pod inne osoby, podwykonawcy-widmy, asymetria informacji, ekonomista Nagrody Nobla, George Akerlof, opisał w swojej przełomowej teorii „Rynek cytryn” rozprzestrzenił się w każdym zakątku handlu internetowego. Kiedy kupujący nie potrafią odróżnić godnego zaufania od fałszywego, płacą wyższą cenę za strach, a uczciwi sprzedawcy są wypierani.",
           "Z tej rany narodził się FreeTrust. Nasz założyciel został oszukany przez programistę, który zniknął wraz z kodem źródłowym całej platformy. Ta strata stała się pytaniem: jak wyglądałby handel, gdyby zaufanie nie było ryzykiem, które trzeba było podjąć samodzielnie?"
         ],
         "vision": [

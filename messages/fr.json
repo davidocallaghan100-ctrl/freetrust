@@ -178,19 +178,33 @@
     "org": "Organisation"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "Rechercher des produits, services, organisations, emplois et événements",
+      "searchMarketplace": "Rechercher sur la marketplace",
+      "askAgent": "Demander à un agent",
+      "askAgentHelp": "Votre question s’ouvrira dans FreeTrust Agents, prête à être envoyée.",
+      "categories": {
+        "aria": "Parcourir les catégories de la marketplace",
+        "products": "Produits",
+        "services": "Services",
+        "organisations": "Organisations",
+        "jobs": "Emplois",
+        "events": "Événements"
+      }
+    },
     "eyebrow": "🌍 PLATEFORME D’ÉCONOMIE COMMUNAUTAIRE",
     "headlineLead": "La place de marché où",
     "headlineAccent": "la confiance est une monnaie",
-    "subtitle": "FreeTrust est la plateforme sécurisée de l’économie communautaire — membres vérifiés, messagerie protégée, paiements intégrés et TrustCoins (₮) pour chaque contribution.",
+    "subtitle": "FreeTrust est une plateforme sécurisée pour l’économie communautaire, avec des membres vérifiés, une messagerie protégée, des paiements intégrés et des TrustCoins (₮) pour chaque contribution.",
     "joinFree": "Rejoindre FreeTrust gratuitement →",
     "seeHow": "Voir comment ça marche",
-    "freeToJoin": "Inscription gratuite — 200 ₮ à l’inscription",
-    "realPeople": "De vraies personnes uniquement — pas de bots",
+    "freeToJoin": "Inscription gratuite, avec 200 ₮ à l’inscription",
+    "realPeople": "De vraies personnes uniquement. Pas de bots.",
     "paymentsInside": "Les paiements restent dans FreeTrust",
     "members": "membres",
     "listings": "annonces",
     "communities": "communautés",
-    "liveStats": "Statistiques en direct — actualisées toutes les 60 s",
+    "liveStats": "Statistiques en direct, actualisées toutes les 60 s",
     "stats": {
       "membersGrowing": "Membres et croissance",
       "thisWeek": "+{count} cette semaine",
@@ -253,7 +267,7 @@
         {
           "icon": "💳",
           "title": "Paiements en fiducie",
-          "desc": "Transférez de l'argent d'égal à égal avec vérification de confiance intégrée. Fractionnez des factures, payez des services, envoyez à la famille, le tout protégé par la couche de réputation de FreeTrust."
+          "desc": "Transférez de l'argent d'égal à égal avec une vérification de confiance intégrée. Fractionnez des factures, payez des services ou envoyez de l'argent à votre famille. Toutes ces opérations sont protégées par la couche de réputation de FreeTrust."
         },
         {
           "icon": "🛒",
@@ -634,7 +648,7 @@
     "earnings": {
       "eyebrow": "Vos gains",
       "title": "Découvrez ce que vous gagneriez sur FreeTrust",
-      "description": "Composé TrustCoins – plus vous participez, moins vous payez de frais."
+      "description": "Composé TrustCoins. Plus vous participez, moins vous payez de frais."
     },
     "roi": {
       "sellerTab": "🏪 Je suis vendeur",
@@ -662,7 +676,7 @@
       "offPlatformFees": "frais hors plateforme",
       "unlockSavings": "Gagnez 1 000₮ pour débloquer des économies",
       "extraKept": "extra gardé par an",
-      "cta": "Commencez à gagner — Inscrivez-vous gratuitement →",
+      "cta": "Commencez à gagner. Inscrivez-vous gratuitement →",
       "perListing": "par annonce",
       "onTimeDelivery": "livraison à temps",
       "perReview": "par avis",
@@ -684,7 +698,7 @@
       "items": [
         {
           "question": "Qu’est-ce que FreeTrust ?",
-          "answer": "FreeTrust est le marché de l'économie communautaire – une plate-forme où les membres gagnent TrustCoins (₮) pour chaque contribution qu'ils apportent et les dépensent pour se développer. Vous pouvez répertorier des services, vendre des produits, publier des offres d'emploi, organiser des événements, rejoindre des communautés, publier des articles et soutenir des projets de développement durable, le tout en un seul endroit."
+          "answer": "FreeTrust est le marché de l'économie communautaire, une plate-forme où les membres gagnent TrustCoins (₮) pour chaque contribution qu'ils apportent et les dépensent pour se développer. Vous pouvez répertorier des services, vendre des produits, publier des offres d'emploi, organiser des événements, rejoindre des communautés, publier des articles et soutenir des projets de développement durable, le tout en un seul endroit."
         },
         {
           "question": "L'adhésion à FreeTrust est-elle gratuite ?",
@@ -700,7 +714,7 @@
         },
         {
           "question": "Puis-je retirer de l'argent réel de FreeTrust ?",
-          "answer": "Oui, les vendeurs connectent un compte Stripe via /seller/connect et peuvent retirer le produit en euros de toute vente finalisée directement à leur banque. Les TrustCoins eux-mêmes ne sont pas retirables, ils constituent une monnaie de réputation utilisée au sein de la plateforme."
+          "answer": "Oui, les vendeurs connectent un compte Stripe via /seller/connect et peuvent retirer le produit en euros de toute vente finalisée directement à leur banque. Les TrustCoins eux-mêmes ne sont pas retirables; ils constituent une monnaie de réputation utilisée au sein de la plateforme."
         },
         {
           "question": "Comment fonctionne la place de marché ?",
@@ -728,7 +742,7 @@
         },
         {
           "question": "Comment puis-je obtenir de l'aide ?",
-          "answer": "Chaque page dispose d'un chemin d'assistance intégré via /help, ou vous pouvez envoyer un message à l'équipe FreeTrust directement depuis /messages. Pour les problèmes de compte et de paiement, accédez d’abord à /settings pour les options libre-service – la plupart des questions y trouvent une réponse en moins d’une minute."
+          "answer": "Chaque page dispose d'un chemin d'assistance intégré via /help, ou vous pouvez envoyer un message à l'équipe FreeTrust directement depuis /messages. Pour les problèmes de compte et de paiement, accédez d’abord à /settings pour les options libre-service. La plupart des questions y trouvent une réponse en moins d’une minute."
         }
       ]
     },

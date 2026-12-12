@@ -175,19 +175,33 @@
     "org": "Organisation"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "Caută produse, servicii, organizații, locuri de muncă și evenimente",
+      "searchMarketplace": "Caută în marketplace",
+      "askAgent": "Întreabă un agent",
+      "askAgentHelp": "Întrebarea ta se va deschide în FreeTrust Agents, gata de trimis.",
+      "categories": {
+        "aria": "Explorează categoriile din marketplace",
+        "products": "Produse",
+        "services": "Servicii",
+        "organisations": "Organizații",
+        "jobs": "Locuri de muncă",
+        "events": "Evenimente"
+      }
+    },
     "eyebrow": "🌍 COMMUNITY ECONOMY PLATFORM",
     "headlineLead": "Piața unde",
     "headlineAccent": "încrederea este monedă",
-    "subtitle": "FreeTrust is the secure community economy platform — verified members, protected messaging, on-platform payments and TrustCoins (₮) for every contribution.",
+    "subtitle": "FreeTrust is the secure community economy platform for verified members, with protected messaging, on-platform payments, and TrustCoins (₮) for every contribution.",
     "joinFree": "Alătură-te gratuit FreeTrust →",
     "seeHow": "Vezi cum funcționează",
-    "freeToJoin": "Free to join — ₮200 on signup",
-    "realPeople": "Real people only — no bots",
+    "freeToJoin": "Free to join, with ₮200 on signup.",
+    "realPeople": "Real people only. No bots.",
     "paymentsInside": "Payments stay inside FreeTrust",
     "members": "members",
     "listings": "listings",
     "communities": "communities",
-    "liveStats": "Live stats — refreshes every 60s"
+    "liveStats": "Live stats, refreshed every 60 seconds."
   },
   "marketplace": {
     "title": "Marketplace",

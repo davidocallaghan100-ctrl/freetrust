@@ -175,19 +175,33 @@
     "org": "Organisation"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "उत्पाद, सेवाएँ, संगठन, नौकरियाँ और इवेंट खोजें",
+      "searchMarketplace": "मार्केटप्लेस में खोजें",
+      "askAgent": "एजेंट से पूछें",
+      "askAgentHelp": "आपका सवाल FreeTrust Agents में खुलेगा और भेजने के लिए तैयार होगा।",
+      "categories": {
+        "aria": "मार्केटप्लेस श्रेणियाँ ब्राउज़ करें",
+        "products": "उत्पाद",
+        "services": "सेवाएँ",
+        "organisations": "संगठन",
+        "jobs": "नौकरियाँ",
+        "events": "इवेंट"
+      }
+    },
     "eyebrow": "🌍 COMMUNITY ECONOMY PLATFORM",
     "headlineLead": "वह मार्केटप्लेस जहाँ",
     "headlineAccent": "विश्वास ही मुद्रा है",
-    "subtitle": "FreeTrust is the secure community economy platform — verified members, protected messaging, on-platform payments and TrustCoins (₮) for every contribution.",
+    "subtitle": "FreeTrust is the secure community economy platform for verified members, with protected messaging, on-platform payments, and TrustCoins (₮) for every contribution.",
     "joinFree": "FreeTrust से निःशुल्क जुड़ें →",
     "seeHow": "देखें यह कैसे काम करता है",
-    "freeToJoin": "Free to join — ₮200 on signup",
-    "realPeople": "Real people only — no bots",
+    "freeToJoin": "Free to join, with ₮200 on signup.",
+    "realPeople": "Real people only. No bots.",
     "paymentsInside": "Payments stay inside FreeTrust",
     "members": "members",
     "listings": "listings",
     "communities": "communities",
-    "liveStats": "Live stats — refreshes every 60s"
+    "liveStats": "Live stats, refreshed every 60 seconds."
   },
   "marketplace": {
     "title": "Marketplace",

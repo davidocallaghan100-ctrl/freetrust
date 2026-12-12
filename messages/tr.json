@@ -175,19 +175,33 @@
     "org": "Organisation"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "Ürünleri, hizmetleri, kuruluşları, işleri ve etkinlikleri ara",
+      "searchMarketplace": "Pazaryerinde ara",
+      "askAgent": "Bir ajana sor",
+      "askAgentHelp": "Sorunuz FreeTrust Agents içinde açılır ve göndermeye hazır olur.",
+      "categories": {
+        "aria": "Pazaryeri kategorilerine göz at",
+        "products": "Ürünler",
+        "services": "Hizmetler",
+        "organisations": "Kuruluşlar",
+        "jobs": "İşler",
+        "events": "Etkinlikler"
+      }
+    },
     "eyebrow": "🌍 COMMUNITY ECONOMY PLATFORM",
     "headlineLead": "Güvenin",
     "headlineAccent": "para birimi olduğu pazar yeri",
-    "subtitle": "FreeTrust is the secure community economy platform — verified members, protected messaging, on-platform payments and TrustCoins (₮) for every contribution.",
+    "subtitle": "FreeTrust is the secure community economy platform for verified members, with protected messaging, on-platform payments, and TrustCoins (₮) for every contribution.",
     "joinFree": "FreeTrust’a ücretsiz katıl →",
     "seeHow": "Nasıl çalıştığını gör",
-    "freeToJoin": "Free to join — ₮200 on signup",
-    "realPeople": "Real people only — no bots",
+    "freeToJoin": "Free to join, with ₮200 on signup.",
+    "realPeople": "Real people only. No bots.",
     "paymentsInside": "Payments stay inside FreeTrust",
     "members": "members",
     "listings": "listings",
     "communities": "communities",
-    "liveStats": "Live stats — refreshes every 60s"
+    "liveStats": "Live stats, refreshed every 60 seconds."
   },
   "marketplace": {
     "title": "Marketplace",

@@ -175,19 +175,33 @@
     "org": "Organisation"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "Produkte, Dienstleistungen, Organisationen, Jobs und Veranstaltungen suchen",
+      "searchMarketplace": "Marktplatz durchsuchen",
+      "askAgent": "Einen Agenten fragen",
+      "askAgentHelp": "Ihre Frage wird in FreeTrust Agents geöffnet und kann direkt gesendet werden.",
+      "categories": {
+        "aria": "Marktplatzkategorien durchsuchen",
+        "products": "Produkte",
+        "services": "Dienstleistungen",
+        "organisations": "Organisationen",
+        "jobs": "Jobs",
+        "events": "Veranstaltungen"
+      }
+    },
     "eyebrow": "🌍 COMMUNITY ECONOMY PLATFORM",
     "headlineLead": "Der Marktplatz, auf dem",
     "headlineAccent": "Vertrauen zur Währung wird",
-    "subtitle": "FreeTrust is the secure community economy platform — verified members, protected messaging, on-platform payments and TrustCoins (₮) for every contribution.",
+    "subtitle": "FreeTrust is the secure community economy platform for verified members, with protected messaging, on-platform payments, and TrustCoins (₮) for every contribution.",
     "joinFree": "FreeTrust kostenlos beitreten →",
     "seeHow": "So funktioniert es",
-    "freeToJoin": "Free to join — ₮200 on signup",
-    "realPeople": "Real people only — no bots",
+    "freeToJoin": "Free to join, with ₮200 on signup.",
+    "realPeople": "Real people only. No bots.",
     "paymentsInside": "Payments stay inside FreeTrust",
     "members": "members",
     "listings": "listings",
     "communities": "communities",
-    "liveStats": "Live stats — refreshes every 60s",
+    "liveStats": "Live stats, refreshed every 60 seconds.",
     "stats": {
       "membersGrowing": "Mitgliederzahl und wachsende Zahl",
       "thisWeek": "+{count} diese Woche",
@@ -250,7 +264,7 @@
         {
           "icon": "💳",
           "title": "Vertrauen Sie Zahlungen",
-          "desc": "Überweisen Sie Geld Peer-to-Peer mit integrierter Vertrauensüberprüfung. Rechnungen teilen, Dienstleistungen bezahlen, an die Familie senden – alles geschützt durch die Reputationsschicht von FreeTrust."
+          "desc": "Überweisen Sie Geld Peer-to-Peer mit integrierter Vertrauensüberprüfung. Teilen Sie Rechnungen, bezahlen Sie Dienstleistungen oder senden Sie Geld an die Familie. All das ist durch die Reputationsschicht von FreeTrust geschützt."
         },
         {
           "icon": "🛒",
@@ -260,7 +274,7 @@
         {
           "icon": "💼",
           "title": "Service-Marktplatz",
-          "desc": "Beauftragen Sie geprüfte Freiberufler und lokale Dienstleister. Vom Entwurf bis zur Konstruktion – jeder Anbieter wird von der Community als vertrauenswürdig eingestuft."
+          "desc": "Beauftragen Sie geprüfte Freiberufler und lokale Dienstleister. Vom Entwurf bis zur Konstruktion wird jeder Anbieter von der Community als vertrauenswürdig eingestuft."
         },
         {
           "icon": "🌐",
@@ -270,7 +284,7 @@
         {
           "icon": "📰",
           "title": "Newsfeed",
-          "desc": "Ein kreativer, produktiver, positiver und integrativer Feed. Teilen Sie Ideen, präsentieren Sie Arbeiten, feiern Sie Erfolge – keine toxischen Algorithmen, keine Werbung, nur Community."
+          "desc": "Ein kreativer, produktiver, positiver und integrativer Feed. Teilen Sie Ideen, präsentieren Sie Arbeiten und feiern Sie Erfolge. Keine toxischen Algorithmen, keine Werbung, nur Community."
         },
         {
           "icon": "₮",
@@ -299,7 +313,7 @@
         {
           "icon": "🛒",
           "label": "Produkte",
-          "quote": "Habe meine Lösungen aufgelistet und in einer Woche drei Sets verkauft. Keine Zeitverschwendung – jeder ist verifiziert."
+          "quote": "Habe meine Lösungen aufgelistet und in einer Woche drei Sets verkauft. Keine Zeitverschwendung. Jeder ist verifiziert."
         },
         {
           "icon": "🛠️",
@@ -407,7 +421,7 @@
     },
     "liveMarketplace": {
       "eyebrow": "Live-Marktplatz",
-      "title": "Neue Dienstleistungen, Produkte, Jobs und Events – alles in Bewegung.",
+      "title": "Neue Dienstleistungen, Produkte, Jobs und Events sind alle in Bewegung.",
       "description": "Echte FreeTrust-Daten bleiben auf der Zielseite, aufgewertet mit Premium-Darkcards, blaugrünen Vertrauensindikatoren und mobilfreundlicher horizontaler Erkennung.",
       "tabs": {
         "services": "🛠 Dienstleistungen",
@@ -580,7 +594,7 @@
     "trustScore": {
       "eyebrow": "Reputationsschicht",
       "title": "Was ist ein Trust Score?",
-      "description": "FreeTrusts Trust Score ist Ihr tragbarer Ruf – aufgebaut aus verifizierten Transaktionen, Community-Bewertungen und Plattformbeiträgen.",
+      "description": "FreeTrusts Trust Score ist Ihr tragbarer Ruf, aufgebaut aus verifizierten Transaktionen, Community-Bewertungen und Plattformbeiträgen.",
       "factors": [
         "Identität überprüft",
         "47 abgeschlossene Transaktionen",
@@ -626,12 +640,12 @@
     "featuredServices": {
       "eyebrow": "Service-Marktplatz",
       "title": "Stellen Sie vertrauenswürdige FreeTrust-Anbieter ein",
-      "description": "Entdecken Sie echte Dienstleistungen von verifizierten Mitgliedern – Webaufbau, Marketing, Strategie, Design, Forschung und praktischer Support, alles gestützt auf Reputationssignale."
+      "description": "Entdecken Sie echte Dienstleistungen von verifizierten Mitgliedern, darunter Webaufbau, Marketing, Strategie, Design, Forschung und praktische Unterstützung. Alle werden durch Reputationssignale gestützt."
     },
     "earnings": {
       "eyebrow": "Ihr Verdienst",
       "title": "Sehen Sie, was Sie bei FreeTrust verdienen würden",
-      "description": "TrustCoins-Zusammensetzung – je mehr Sie teilnehmen, desto weniger Gebühren zahlen Sie."
+      "description": "TrustCoins-Zusammensetzung. Je mehr Sie teilnehmen, desto weniger Gebühren zahlen Sie."
     },
     "roi": {
       "sellerTab": "🏪 Ich bin Verkäufer",
@@ -659,7 +673,7 @@
       "offPlatformFees": "Off-Plattform-Gebühren",
       "unlockSavings": "Verdienen Sie 1.000₮, um Ersparnisse freizuschalten",
       "extraKept": "extra gehalten pro Jahr",
-      "cta": "Beginnen Sie mit dem Verdienen – kostenlos anmelden →",
+      "cta": "Beginnen Sie mit dem Verdienen. Kostenlos anmelden →",
       "perListing": "pro Eintrag",
       "onTimeDelivery": "pünktliche Lieferung",
       "perReview": "pro Rezension",
@@ -681,7 +695,7 @@
       "items": [
         {
           "question": "Was ist FreeTrust?",
-          "answer": "FreeTrust ist der Community-Economy-Marktplatz – eine Plattform, auf der Mitglieder für jeden Beitrag, den sie leisten, TrustCoins (₮) verdienen und diese für ihr Wachstum ausgeben. Sie können Dienstleistungen auflisten, Produkte verkaufen, Jobs veröffentlichen, Veranstaltungen durchführen, Communities beitreten, Artikel veröffentlichen und Nachhaltigkeitsprojekte unterstützen – alles an einem Ort."
+          "answer": "FreeTrust ist der Community-Economy-Marktplatz, eine Plattform, auf der Mitglieder für jeden Beitrag, den sie leisten, TrustCoins (₮) verdienen und diese für ihr Wachstum ausgeben. Sie können Dienstleistungen auflisten, Produkte verkaufen, Jobs veröffentlichen, Veranstaltungen durchführen, Communities beitreten, Artikel veröffentlichen und Nachhaltigkeitsprojekte unterstützen, alles an einem Ort."
         },
         {
           "question": "Ist die Teilnahme an FreeTrust kostenlos?",
@@ -689,7 +703,7 @@
         },
         {
           "question": "Was sind TrustCoins (₮)?",
-          "answer": "TrustCoins (₮) sind die native Reputationswährung von FreeTrust. Jeder Beitrag zur Community – das Auflisten einer Dienstleistung, das Abschließen einer Bestellung, das Veröffentlichen eines Artikels, das Hinterlassen einer Bewertung – bringt Ihnen ₮ ein. Höhere ₮-Guthaben ermöglichen niedrigere Gebühren, bessere Sichtbarkeit und Zugang zu Plattformvorteilen."
+          "answer": "TrustCoins (₮) sind die native Reputationswährung von FreeTrust. Sie erhalten ₮ für jeden Beitrag zur Community, etwa für das Auflisten einer Dienstleistung, den Abschluss einer Bestellung, die Veröffentlichung eines Artikels oder das Hinterlassen einer Bewertung. Höhere ₮-Guthaben ermöglichen niedrigere Gebühren, bessere Sichtbarkeit und Zugang zu Plattformvorteilen."
         },
         {
           "question": "Wie verdiene ich TrustCoins?",
@@ -697,7 +711,7 @@
         },
         {
           "question": "Kann ich echtes Geld von FreeTrust abheben?",
-          "answer": "Ja – Verkäufer verbinden über /seller/connect ein Stripe-Konto und können den Euro-Erlös aus jedem abgeschlossenen Verkauf direkt an ihre Bank abheben. TrustCoins selbst sind nicht auszahlbar, sondern eine Reputationswährung, die innerhalb der Plattform verwendet wird."
+          "answer": "Ja, Verkäufer verbinden über /seller/connect ein Stripe-Konto und können den Euro-Erlös aus jedem abgeschlossenen Verkauf direkt an ihre Bank abheben. TrustCoins selbst sind nicht auszahlbar, sondern eine Reputationswährung, die innerhalb der Plattform verwendet wird."
         },
         {
           "question": "Wie funktioniert der Marktplatz?",
@@ -713,7 +727,7 @@
         },
         {
           "question": "Was ist der Nachhaltigkeitsfonds?",
-          "answer": "Der Nachhaltigkeitsfonds ist ein von der Gemeinschaft verwalteter Pool, der 1 % jeder Transaktion auf FreeTrust sowie direkte Spenden von ₮ erhält. Die Mitglieder stimmen vierteljährlich darüber ab, welche realen Nachhaltigkeitsprojekte finanziert werden sollen – Wiederaufforstung, saubere Energie, Meeresreinigung, Bildung und mehr."
+          "answer": "Der Nachhaltigkeitsfonds ist ein von der Gemeinschaft verwalteter Pool, der 1 % jeder Transaktion auf FreeTrust sowie direkte Spenden von ₮ erhält. Die Mitglieder stimmen vierteljährlich darüber ab, welche realen Nachhaltigkeitsprojekte finanziert werden sollen: Wiederaufforstung, saubere Energie, Meeresreinigung, Bildung und mehr."
         },
         {
           "question": "Wie erstelle ich eine Organisation auf FreeTrust?",
@@ -725,7 +739,7 @@
         },
         {
           "question": "Wie erhalte ich Unterstützung?",
-          "answer": "Jede Seite verfügt über einen integrierten Supportpfad über /help, oder Sie können dem FreeTrust-Team direkt über /messages eine Nachricht senden. Bei Konto- und Zahlungsproblemen gehen Sie zunächst zu /settings für Selbstbedienungsoptionen – die meisten Fragen werden dort in weniger als einer Minute beantwortet."
+          "answer": "Jede Seite verfügt über einen integrierten Supportpfad über /help, oder Sie können dem FreeTrust-Team direkt über /messages eine Nachricht senden. Bei Konto- und Zahlungsproblemen gehen Sie zunächst zu /settings für Selbstbedienungsoptionen. Die meisten Fragen werden dort in weniger als einer Minute beantwortet."
         }
       ]
     },
@@ -775,7 +789,7 @@
           "Das Internet hat eine Vertrauenskrise und kostet die Menschen alles.",
           "Laut der Global Anti Scam Alliance beliefen sich die weltweiten Verluste durch Online-Betrug im Jahr 2023 auf über 1,026 Billionen US-Dollar. Jeder vierte Mensch weltweit wurde Opfer eines Online-Betrugsversuchs. Allein in Irland stiegen die gemeldeten Betrugsverluste im Jahr 2024 auf über 85 Millionen Euro. Hinter jeder Statistik steht eine Person, oft ein Kleinunternehmer, ein Freiberufler, ein Erstkäufer, der Vertrauen schenkte und verbrannt wurde.",
           "Die digitale Wirtschaft versprach Zugang. Was es für zu viele bedeutete, war Bekanntheit.",
-          "Plattformen, die gebaut wurden, um Menschen zu verbinden, wurden zu Vektoren der Ausbeutung. Gefälschte Bewertungen, Phantomverkäufer, betrügerische Identitätsdiebstahl, Geisterunternehmer – die Informationsasymmetrie, die der Nobelökonom George Akerlof in seiner bahnbrechenden Theorie „Market for Lemons“ beschrieben hat, hat sich in allen Bereichen des Online-Handels ausgebreitet. Wenn Käufer nicht zwischen vertrauenswürdigen und betrügerischen Produkten unterscheiden können, zahlen sie aus Angst einen Aufschlag und ehrliche Verkäufer werden vertrieben.",
+          "Plattformen, die gebaut wurden, um Menschen zu verbinden, wurden zu Vektoren der Ausbeutung. Gefälschte Bewertungen, Phantomverkäufer, betrügerische Identitätsdiebstahl, Geisterunternehmer, die Informationsasymmetrie, die der Nobelökonom George Akerlof in seiner bahnbrechenden Theorie „Market for Lemons“ beschrieben hat, hat sich in allen Bereichen des Online-Handels ausgebreitet. Wenn Käufer nicht zwischen vertrauenswürdigen und betrügerischen Produkten unterscheiden können, zahlen sie aus Angst einen Aufschlag und ehrliche Verkäufer werden vertrieben.",
           "FreeTrust wurde aus dieser Wunde geboren. Unser Gründer wurde von einem Entwickler betrogen, der mit dem Quellcode einer gesamten Plattform verschwand. Dieser Verlust wurde zu einer Frage: Wie würde der Handel aussehen, wenn Vertrauen kein Risiko wäre, das man alleine tragen müsste?"
         ],
         "vision": [

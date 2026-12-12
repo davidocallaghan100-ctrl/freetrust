@@ -175,19 +175,33 @@
     "org": "Organisation"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "상품, 서비스, 단체, 채용 정보, 이벤트 검색",
+      "searchMarketplace": "마켓플레이스 검색",
+      "askAgent": "에이전트에게 질문하기",
+      "askAgentHelp": "질문이 FreeTrust Agents에서 열리고 전송할 준비가 됩니다.",
+      "categories": {
+        "aria": "마켓플레이스 카테고리 둘러보기",
+        "products": "상품",
+        "services": "서비스",
+        "organisations": "단체",
+        "jobs": "채용 정보",
+        "events": "이벤트"
+      }
+    },
     "eyebrow": "🌍 COMMUNITY ECONOMY PLATFORM",
     "headlineLead": "신뢰가",
     "headlineAccent": "통화가 되는 마켓플레이스",
-    "subtitle": "FreeTrust is the secure community economy platform — verified members, protected messaging, on-platform payments and TrustCoins (₮) for every contribution.",
+    "subtitle": "FreeTrust is the secure community economy platform for verified members, with protected messaging, on-platform payments, and TrustCoins (₮) for every contribution.",
     "joinFree": "FreeTrust 무료 가입 →",
     "seeHow": "작동 방식 보기",
-    "freeToJoin": "Free to join — ₮200 on signup",
-    "realPeople": "Real people only — no bots",
+    "freeToJoin": "Free to join, with ₮200 on signup.",
+    "realPeople": "Real people only. No bots.",
     "paymentsInside": "Payments stay inside FreeTrust",
     "members": "members",
     "listings": "listings",
     "communities": "communities",
-    "liveStats": "Live stats — refreshes every 60s"
+    "liveStats": "Live stats, refreshed every 60 seconds."
   },
   "marketplace": {
     "title": "Marketplace",

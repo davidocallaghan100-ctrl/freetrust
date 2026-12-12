@@ -175,19 +175,33 @@
     "org": "Organisation"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "Busca productos, servicios, organizaciones, empleos y eventos",
+      "searchMarketplace": "Buscar en el marketplace",
+      "askAgent": "Preguntar a un agente",
+      "askAgentHelp": "Tu pregunta se abrirá en FreeTrust Agents, lista para enviar.",
+      "categories": {
+        "aria": "Explorar categorías del marketplace",
+        "products": "Productos",
+        "services": "Servicios",
+        "organisations": "Organizaciones",
+        "jobs": "Empleos",
+        "events": "Eventos"
+      }
+    },
     "eyebrow": "🌍 COMMUNITY ECONOMY PLATFORM",
     "headlineLead": "El mercado donde",
     "headlineAccent": "la confianza es moneda",
-    "subtitle": "FreeTrust is the secure community economy platform — verified members, protected messaging, on-platform payments and TrustCoins (₮) for every contribution.",
+    "subtitle": "FreeTrust is the secure community economy platform for verified members, with protected messaging, on-platform payments, and TrustCoins (₮) for every contribution.",
     "joinFree": "Únete gratis a FreeTrust →",
     "seeHow": "Ver cómo funciona",
-    "freeToJoin": "Free to join — ₮200 on signup",
-    "realPeople": "Real people only — no bots",
+    "freeToJoin": "Free to join, with ₮200 on signup.",
+    "realPeople": "Real people only. No bots.",
     "paymentsInside": "Payments stay inside FreeTrust",
     "members": "members",
     "listings": "listings",
     "communities": "communities",
-    "liveStats": "Live stats — refreshes every 60s",
+    "liveStats": "Live stats, refreshed every 60 seconds.",
     "stats": {
       "membersGrowing": "Miembros y creciendo",
       "thisWeek": "+{count} esta semana",
@@ -659,7 +673,7 @@
       "offPlatformFees": "tarifas fuera de la plataforma",
       "unlockSavings": "Gana 1,000₮ para desbloquear ahorros",
       "extraKept": "extra mantenido por año",
-      "cta": "Comience a ganar - Únase gratis →",
+      "cta": "Comience a ganar. Únase gratis →",
       "perListing": "por listado",
       "onTimeDelivery": "entrega a tiempo",
       "perReview": "por reseña",

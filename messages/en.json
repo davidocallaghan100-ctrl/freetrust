@@ -178,19 +178,33 @@
     "org": "Organisation"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "Search products, services, organisations, jobs and events",
+      "searchMarketplace": "Search Marketplace",
+      "askAgent": "Ask an Agent",
+      "askAgentHelp": "Your question opens in FreeTrust Agents so you can review and send it.",
+      "categories": {
+        "aria": "Browse marketplace categories",
+        "products": "Products",
+        "services": "Services",
+        "organisations": "Organisations",
+        "jobs": "Jobs",
+        "events": "Events"
+      }
+    },
     "eyebrow": "🌍 COMMUNITY ECONOMY PLATFORM",
     "headlineLead": "The marketplace where",
     "headlineAccent": "trust is currency",
-    "subtitle": "FreeTrust is the secure community economy platform — verified members, protected messaging, on-platform payments and TrustCoins (₮) for every contribution.",
+    "subtitle": "FreeTrust is the secure community economy platform for verified members, with protected messaging, on-platform payments, and TrustCoins (₮) for every contribution.",
     "joinFree": "Join FreeTrust Free →",
     "seeHow": "See how it works",
-    "freeToJoin": "Free to join — ₮200 on signup",
-    "realPeople": "Real people only — no bots",
+    "freeToJoin": "Free to join, with ₮200 on signup.",
+    "realPeople": "Real people only. No bots.",
     "paymentsInside": "Payments stay inside FreeTrust",
     "members": "members",
     "listings": "listings",
     "communities": "communities",
-    "liveStats": "Live stats — refreshes every 60s",
+    "liveStats": "Live stats, refreshed every 60 seconds.",
     "stats": {
       "membersGrowing": "Members & growing",
       "thisWeek": "+{count} this week",
@@ -257,7 +271,7 @@
         {
           "icon": "💳",
           "title": "Trust Payments",
-          "desc": "Transfer money peer-to-peer with trust verification built in. Split bills, pay for services, send to family — all protected by FreeTrust’s reputation layer."
+          "desc": "Transfer money peer-to-peer with trust verification built in. Split bills, pay for services, or send money to family. Every transaction is protected by FreeTrust’s reputation layer."
         },
         {
           "icon": "🛒",
@@ -267,7 +281,7 @@
         {
           "icon": "💼",
           "title": "Service Marketplace",
-          "desc": "Hire verified freelancers and local service providers. From design to construction — every provider is trust-rated by the community."
+          "desc": "Hire verified freelancers and local service providers. From design to construction, every provider is trust-rated by the community."
         },
         {
           "icon": "🌐",
@@ -277,7 +291,7 @@
         {
           "icon": "📰",
           "title": "Newsfeed",
-          "desc": "A creative, productive, positive, and inclusive feed. Share ideas, showcase work, celebrate wins — no toxic algorithms, with clearly labeled partner spots when relevant."
+          "desc": "A creative, productive, positive, and inclusive feed. Share ideas, showcase work, and celebrate wins in a community with no toxic algorithms and clearly labeled partner spots when relevant."
         },
         {
           "icon": "₮",
@@ -306,7 +320,7 @@
         {
           "icon": "🛒",
           "label": "Products",
-          "quote": "Listed my solutions and sold three sets in a week. No time-wasters — everyone’s verified."
+          "quote": "Listed my solutions and sold three sets in a week. No time-wasters. Everyone’s verified."
         },
         {
           "icon": "🛠️",
@@ -426,7 +440,7 @@
     },
     "liveMarketplace": {
       "eyebrow": "Live marketplace",
-      "title": "Fresh services, jobs, and events — all in motion.",
+      "title": "Fresh services, jobs, and events are all in motion.",
       "description": "Real FreeTrust data stays in the landing page, upgraded with premium dark cards, teal trust indicators, and mobile-friendly horizontal discovery.",
       "tabs": {
         "services": "🛠 Services",
@@ -599,7 +613,7 @@
     "trustScore": {
       "eyebrow": "Reputation layer",
       "title": "What is a Trust Score?",
-      "description": "FreeTrust's Trust Score is your portable reputation — built from verified transactions, community reviews, and platform contributions.",
+      "description": "FreeTrust's Trust Score is your portable reputation, built from verified transactions, community reviews, and platform contributions.",
       "factors": [
         "Identity Verified",
         "47 Completed Transactions",
@@ -645,12 +659,12 @@
     "featuredServices": {
       "eyebrow": "Service marketplace",
       "title": "Hire trusted FreeTrust providers",
-      "description": "Explore real services from verified members — web builds, marketing, strategy, design, research, and practical support, all backed by reputation signals."
+      "description": "Explore real services from verified members: web builds, marketing, strategy, design, research, and practical support, all backed by reputation signals."
     },
     "earnings": {
       "eyebrow": "Your earnings",
       "title": "See what you’d earn on FreeTrust",
-      "description": "TrustCoins compound — the more you participate, the less you pay in fees."
+      "description": "TrustCoins compound. The more you participate, the less you pay in fees."
     },
     "roi": {
       "sellerTab": "🏪 I'm a Seller",
@@ -678,7 +692,7 @@
       "offPlatformFees": "off platform fees",
       "unlockSavings": "Earn 1,000₮ to unlock savings",
       "extraKept": "extra kept per year",
-      "cta": "Start Earning — Join Free →",
+      "cta": "Start Earning. Join Free →",
       "perListing": "per listing",
       "onTimeDelivery": "on-time delivery",
       "perReview": "per review",
@@ -700,7 +714,7 @@
       "items": [
         {
           "question": "What is FreeTrust?",
-          "answer": "FreeTrust is the community economy marketplace — a platform where members earn TrustCoins (₮) for every contribution they make and spend them to grow. You can list services, sell products, post jobs, run events, join communities, publish articles and support sustainability projects, all in one place."
+          "answer": "FreeTrust is the community economy marketplace, a platform where members earn TrustCoins (₮) for every contribution they make and spend them to grow. You can list services, sell products, post jobs, run events, join communities, publish articles and support sustainability projects, all in one place."
         },
         {
           "question": "Is FreeTrust free to join?",
@@ -708,7 +722,7 @@
         },
         {
           "question": "What are TrustCoins (₮)?",
-          "answer": "TrustCoins (₮) are the native reputation currency of FreeTrust. Every contribution to the community — listing a service, completing an order, publishing an article, leaving a review — earns you ₮. Higher ₮ balances unlock lower fees, better visibility and access to platform perks."
+          "answer": "TrustCoins (₮) are the native reputation currency of FreeTrust. Every contribution to the community, such as listing a service, completing an order, publishing an article, or leaving a review, earns you ₮. Higher ₮ balances unlock lower fees, better visibility and access to platform perks."
         },
         {
           "question": "How do I earn TrustCoins?",
@@ -716,7 +730,7 @@
         },
         {
           "question": "Can I withdraw real money from FreeTrust?",
-          "answer": "Yes — sellers connect a Stripe account via /seller/connect and can withdraw the euro proceeds from any completed sale directly to their bank. TrustCoins themselves are not withdrawable, they are a reputation currency used inside the platform."
+          "answer": "Yes, sellers connect a Stripe account via /seller/connect and can withdraw the euro proceeds from any completed sale directly to their bank. TrustCoins themselves are not withdrawable; they are a reputation currency used inside the platform."
         },
         {
           "question": "How does the marketplace work?",
@@ -732,7 +746,7 @@
         },
         {
           "question": "What is the Sustainability Fund?",
-          "answer": "The Sustainability Fund is a community-governed pool that receives 1% of every transaction on FreeTrust plus direct ₮ donations. Members vote quarterly on which real-world sustainability projects to fund — reforestation, clean energy, ocean clean-ups, education and more."
+          "answer": "The Sustainability Fund is a community-governed pool that receives 1% of every transaction on FreeTrust plus direct ₮ donations. Members vote quarterly on which real-world sustainability projects to fund: reforestation, clean energy, ocean clean-ups, education and more."
         },
         {
           "question": "How do I create an organisation on FreeTrust?",
@@ -744,7 +758,7 @@
         },
         {
           "question": "How do I get support?",
-          "answer": "Every page has a built-in support path via /help, or you can message the FreeTrust team directly from /messages. For account and payment issues, head to /settings for self-serve options first — most questions are answered in under a minute there."
+          "answer": "Every page has a built-in support path via /help, or you can message the FreeTrust team directly from /messages. For account and payment issues, head to /settings for self-serve options first; most questions are answered in under a minute there."
         }
       ]
     },

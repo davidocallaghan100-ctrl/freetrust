@@ -20,15 +20,15 @@ const SHARE_IMAGE = `${BASE_URL}/icons/freetrust-share-logo-20260524.png`
 // / Bing / ChatGPT / Perplexity / Claude search results when someone
 // queries "FreeTrust" or related terms.
 export const metadata: Metadata = {
-  title:       "FreeTrust — The Community Economy Marketplace | Earn & Spend TrustCoins",
-  description: "Join FreeTrust — the secure community economy marketplace. Verified members, protected messaging, on-platform payments, TrustCoins, listings, jobs, events and reviews.",
+  title:       "FreeTrust: The Community Economy Marketplace | Earn & Spend TrustCoins",
+  description: "Join FreeTrust, the secure community economy marketplace. Verified members, protected messaging, on-platform payments, TrustCoins, listings, jobs, events and reviews.",
   alternates:  { canonical: BASE_URL },
   openGraph: {
     type:        'website',
     url:         BASE_URL,
     siteName:    'FreeTrust',
-    title:       "FreeTrust — The Community Economy Marketplace | Earn & Spend TrustCoins",
-    description: "Join FreeTrust — the secure community economy marketplace. Verified members, protected messaging, on-platform payments, TrustCoins, listings, jobs, events and reviews.",
+    title:       "FreeTrust: The Community Economy Marketplace | Earn & Spend TrustCoins",
+    description: "Join FreeTrust, the secure community economy marketplace. Verified members, protected messaging, on-platform payments, TrustCoins, listings, jobs, events and reviews.",
     images: [
       {
         url:    SHARE_IMAGE,
@@ -41,8 +41,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card:        'summary_large_image',
-    title:       "FreeTrust — The Community Economy Marketplace | Earn & Spend TrustCoins",
-    description: "Join FreeTrust — the secure community economy marketplace with verified members, protected messaging and on-platform payments.",
+    title:       "FreeTrust: The Community Economy Marketplace | Earn & Spend TrustCoins",
+    description: "Join FreeTrust, the secure community economy marketplace with verified members, protected messaging and on-platform payments.",
     images:      [SHARE_IMAGE],
     creator:     '@freetrust',
   },
@@ -105,7 +105,7 @@ export default async function Page() {
     name:              'FreeTrust',
     alternateName:     ['FreeTrust.co', 'FreeTrust Community Economy'],
     url:               BASE_URL,
-    description:       "FreeTrust is the community economy marketplace where trust is currency — verified members, protected messaging, on-platform payments, TrustCoins, listings, jobs, events, articles and communities.",
+    description:       "FreeTrust is the community economy marketplace where trust is currency, with verified members, protected messaging, on-platform payments, TrustCoins, listings, jobs, events, articles and communities.",
     logo:              `${BASE_URL}/icons/icon-512x512.png`,
     image:             `${BASE_URL}/icons/freetrust-share-logo-20260524.png`,
     slogan:            'The community economy marketplace where trust is currency.',

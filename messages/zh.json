@@ -175,19 +175,33 @@
     "org": "Organisation"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "搜索商品、服务、组织、工作和活动",
+      "searchMarketplace": "搜索市场",
+      "askAgent": "询问智能助手",
+      "askAgentHelp": "你的问题将在 FreeTrust Agents 中打开，准备好发送。",
+      "categories": {
+        "aria": "浏览市场分类",
+        "products": "商品",
+        "services": "服务",
+        "organisations": "组织",
+        "jobs": "工作",
+        "events": "活动"
+      }
+    },
     "eyebrow": "🌍 COMMUNITY ECONOMY PLATFORM",
     "headlineLead": "一个让",
     "headlineAccent": "信任成为货币的市场",
-    "subtitle": "FreeTrust is the secure community economy platform — verified members, protected messaging, on-platform payments and TrustCoins (₮) for every contribution.",
+    "subtitle": "FreeTrust is the secure community economy platform for verified members, with protected messaging, on-platform payments, and TrustCoins (₮) for every contribution.",
     "joinFree": "免费加入 FreeTrust →",
     "seeHow": "了解运作方式",
-    "freeToJoin": "Free to join — ₮200 on signup",
-    "realPeople": "Real people only — no bots",
+    "freeToJoin": "Free to join, with ₮200 on signup.",
+    "realPeople": "Real people only. No bots.",
     "paymentsInside": "Payments stay inside FreeTrust",
     "members": "members",
     "listings": "listings",
     "communities": "communities",
-    "liveStats": "Live stats — refreshes every 60s"
+    "liveStats": "Live stats, refreshed every 60 seconds."
   },
   "marketplace": {
     "title": "Marketplace",

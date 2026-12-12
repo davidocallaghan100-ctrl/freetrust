@@ -1321,14 +1321,15 @@ export default function AgentsPage() {
   async function runAgent() {
     const trimmed = input.trim();
     if (!selectedAgent || (!trimmed && attachments.length === 0)) return;
-    const cleanedInput = stripChatFormattingMarkers(trimmed);
-    const runWithAgent = resolveAgentForInput(cleanedInput, selectedAgent);
+    // Keep member-authored punctuation intact, especially when the prompt came from homepage search.
+    const userInput = trimmed;
+    const runWithAgent = resolveAgentForInput(userInput, selectedAgent);
     if (runWithAgent.name !== selectedAgent.name) setSelectedAgent(runWithAgent);
 
-    const userMessage: ChatMessage = { id: makeId('msg'), role: 'user', content: cleanedInput || 'Use the attached files/photos as context.', attachments };
+    const userMessage: ChatMessage = { id: makeId('msg'), role: 'user', content: userInput || 'Use the attached files/photos as context.', attachments };
     const conversationForModel = [...messages, userMessage].slice(-12).map((message) => ({ role: message.role, content: message.content }));
     const hasPhoto = attachments.some(hasUsableImageAttachment);
-    if (runWithAgent.name === 'listingCreator' && /\b(service|gig|lesson|consultation)\b/i.test(cleanedInput) && !hasPhoto) {
+    if (runWithAgent.name === 'listingCreator' && /\b(service|gig|lesson|consultation)\b/i.test(userInput) && !hasPhoto) {
       setMessages((current) => [...current, userMessage, {
         id: makeId('msg'),
         role: 'assistant',
@@ -1354,7 +1355,7 @@ export default function AgentsPage() {
         const res = await fetch('/api/agents/stream', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ agent: runWithAgent.name, input: cleanedInput, attachments: userMessage.attachments, history: conversationForModel, taskSummary: taskState }),
+          body: JSON.stringify({ agent: runWithAgent.name, input: userInput, attachments: userMessage.attachments, history: conversationForModel, taskSummary: taskState }),
         });
         if (res.status === 401) throw new AgentRequestError('You need to sign in to run agents.', 401, 'unauthorized');
         if (res.status === 402) throw new AgentRequestError(`Not enough AI Credits. You need ${runWithAgent.creditCost}.`, 402, 'insufficient_funds');
@@ -1404,7 +1405,7 @@ export default function AgentsPage() {
       const res = await fetch('/api/agents/run', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ agent: runWithAgent.name, input: cleanedInput, attachments: userMessage.attachments, history: conversationForModel, taskSummary: taskState }),
+          body: JSON.stringify({ agent: runWithAgent.name, input: userInput, attachments: userMessage.attachments, history: conversationForModel, taskSummary: taskState }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -1431,9 +1432,9 @@ export default function AgentsPage() {
       const message = err instanceof Error ? err.message : 'Agent run failed.';
       const requestError = err instanceof AgentRequestError ? err : null;
       const conversion = requestError?.status === 401
-        ? { kind: 'signup' as const, agentName: runWithAgent.name, prompt: cleanedInput }
+        ? { kind: 'signup' as const, agentName: runWithAgent.name, prompt: userInput }
         : requestError?.status === 402
-          ? { kind: 'credits' as const, agentName: runWithAgent.name, prompt: cleanedInput }
+          ? { kind: 'credits' as const, agentName: runWithAgent.name, prompt: userInput }
           : undefined;
       if (conversion) {
         setError(null);

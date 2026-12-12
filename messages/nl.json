@@ -175,19 +175,33 @@
     "org": "Organisation"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "Zoek producten, diensten, organisaties, vacatures en evenementen",
+      "searchMarketplace": "Zoek op de marktplaats",
+      "askAgent": "Vraag het een agent",
+      "askAgentHelp": "Je vraag wordt geopend in FreeTrust Agents en staat klaar om te versturen.",
+      "categories": {
+        "aria": "Marktplaatscategorieën bekijken",
+        "products": "Producten",
+        "services": "Diensten",
+        "organisations": "Organisaties",
+        "jobs": "Vacatures",
+        "events": "Evenementen"
+      }
+    },
     "eyebrow": "🌍 COMMUNITY ECONOMY PLATFORM",
     "headlineLead": "De marktplaats waar",
     "headlineAccent": "vertrouwen valuta is",
-    "subtitle": "FreeTrust is the secure community economy platform — verified members, protected messaging, on-platform payments and TrustCoins (₮) for every contribution.",
+    "subtitle": "FreeTrust is the secure community economy platform for verified members, with protected messaging, on-platform payments, and TrustCoins (₮) for every contribution.",
     "joinFree": "Word gratis lid van FreeTrust →",
     "seeHow": "Bekijk hoe het werkt",
-    "freeToJoin": "Free to join — ₮200 on signup",
-    "realPeople": "Real people only — no bots",
+    "freeToJoin": "Free to join, with ₮200 on signup.",
+    "realPeople": "Real people only. No bots.",
     "paymentsInside": "Payments stay inside FreeTrust",
     "members": "members",
     "listings": "listings",
     "communities": "communities",
-    "liveStats": "Live stats — refreshes every 60s",
+    "liveStats": "Live stats, refreshed every 60 seconds.",
     "stats": {
       "membersGrowing": "Leden en groeiend",
       "thisWeek": "+{count} deze week",
@@ -250,7 +264,7 @@
         {
           "icon": "💳",
           "title": "Vertrouw op betalingen",
-          "desc": "Maak peer-to-peer geld over met ingebouwde vertrouwensverificatie. Splits rekeningen, betaal voor diensten, stuur naar familie - allemaal beschermd door de reputatielaag van FreeTrust."
+          "desc": "Maak peer-to-peer geld over met ingebouwde vertrouwensverificatie. Splits rekeningen, betaal voor diensten of stuur geld naar familie. Dit alles wordt beschermd door de reputatielaag van FreeTrust."
         },
         {
           "icon": "🛒",
@@ -270,7 +284,7 @@
         {
           "icon": "📰",
           "title": "Nieuwsfeed",
-          "desc": "Een creatieve, productieve, positieve en inclusieve feed. Deel ideeën, laat werk zien, vier overwinningen – geen giftige algoritmen, geen advertenties, alleen een community."
+          "desc": "Een creatieve, productieve, positieve en inclusieve feed. Deel ideeën, laat werk zien en vier overwinningen. Geen giftige algoritmen, geen advertenties, alleen een community."
         },
         {
           "icon": "₮",
@@ -407,7 +421,7 @@
     },
     "liveMarketplace": {
       "eyebrow": "Live marktplaats",
-      "title": "Nieuwe diensten, producten, banen en evenementen – allemaal in beweging.",
+      "title": "Nieuwe diensten, producten, banen en evenementen zijn allemaal in beweging.",
       "description": "Echte FreeTrust-gegevens blijven op de landingspagina staan, geüpgraded met premium dark cards, blauwgroen vertrouwensindicatoren en mobielvriendelijke horizontale ontdekking.",
       "tabs": {
         "services": "🛠 Diensten",
@@ -580,7 +594,7 @@
     "trustScore": {
       "eyebrow": "Reputatielaag",
       "title": "Wat is een Trust Score?",
-      "description": "FreeTrust's Trust Score is uw draagbare reputatie - opgebouwd uit geverifieerde transacties, communityrecensies en platformbijdragen.",
+      "description": "FreeTrust's Trust Score is uw draagbare reputatie, opgebouwd uit geverifieerde transacties, communityrecensies en platformbijdragen.",
       "factors": [
         "Identiteit geverifieerd",
         "47 Voltooide transacties",
@@ -631,7 +645,7 @@
     "earnings": {
       "eyebrow": "Uw inkomsten",
       "title": "Bekijk wat u zou verdienen op FreeTrust",
-      "description": "TrustCoins-compound — hoe meer u deelneemt, hoe minder u aan kosten betaalt."
+      "description": "TrustCoins-compound. Hoe meer u deelneemt, hoe minder u aan kosten betaalt."
     },
     "roi": {
       "sellerTab": "🏪 Ik ben een verkoper",
@@ -659,7 +673,7 @@
       "offPlatformFees": "buitenplatformkosten",
       "unlockSavings": "Verdien 1.000₮ om spaargeld vrij te spelen",
       "extraKept": "extra per jaar bewaard",
-      "cta": "Begin met verdienen - Doe gratis mee →",
+      "cta": "Begin met verdienen. Doe gratis mee →",
       "perListing": "per vermelding",
       "onTimeDelivery": "tijdige levering",
       "perReview": "per recensie",
@@ -689,7 +703,7 @@
         },
         {
           "question": "Wat zijn TrustCoins (₮)?",
-          "answer": "TrustCoins (₮) is de oorspronkelijke reputatievaluta van FreeTrust. Elke bijdrage aan de gemeenschap – het aanbieden van een dienst, het voltooien van een bestelling, het publiceren van een artikel, het achterlaten van een recensie – levert u ₮ op. Hogere ₮-saldi zorgen voor lagere kosten, betere zichtbaarheid en toegang tot platformvoordelen."
+          "answer": "TrustCoins (₮) is de oorspronkelijke reputatievaluta van FreeTrust. Elke bijdrage aan de gemeenschap, zoals het aanbieden van een dienst, het voltooien van een bestelling, het publiceren van een artikel of het achterlaten van een recensie, levert u ₮ op. Hogere ₮-saldi zorgen voor lagere kosten, betere zichtbaarheid en toegang tot platformvoordelen."
         },
         {
           "question": "Hoe verdien ik TrustCoins?",
@@ -697,7 +711,7 @@
         },
         {
           "question": "Kan ik echt geld opnemen bij FreeTrust?",
-          "answer": "Ja – verkopers koppelen een Stripe-rekening via /seller/connect en kunnen de euro-opbrengsten van elke voltooide verkoop rechtstreeks bij hun bank opnemen. TrustCoins zelf is niet opneembaar, het is een reputatievaluta die binnen het platform wordt gebruikt."
+          "answer": "Ja, verkopers koppelen een Stripe-rekening via /seller/connect en kunnen de euro-opbrengsten van elke voltooide verkoop rechtstreeks bij hun bank opnemen. TrustCoins zelf is niet opneembaar; het is een reputatievaluta die binnen het platform wordt gebruikt."
         },
         {
           "question": "Hoe werkt de marktplaats?",

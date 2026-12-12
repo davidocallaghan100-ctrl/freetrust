@@ -175,19 +175,33 @@
     "org": "Organisation"
   },
   "landing": {
+    "searchPanel": {
+      "placeholder": "Hledejte produkty, služby, organizace, pracovní nabídky a události",
+      "searchMarketplace": "Prohledat tržiště",
+      "askAgent": "Zeptat se agenta",
+      "askAgentHelp": "Vaše otázka se otevře v sekci FreeTrust Agents a bude připravena k odeslání.",
+      "categories": {
+        "aria": "Procházet kategorie tržiště",
+        "products": "Produkty",
+        "services": "Služby",
+        "organisations": "Organizace",
+        "jobs": "Pracovní nabídky",
+        "events": "Události"
+      }
+    },
     "eyebrow": "🌍 COMMUNITY ECONOMY PLATFORM",
     "headlineLead": "Tržiště, kde",
     "headlineAccent": "je důvěra měnou",
-    "subtitle": "FreeTrust is the secure community economy platform — verified members, protected messaging, on-platform payments and TrustCoins (₮) for every contribution.",
+    "subtitle": "FreeTrust is the secure community economy platform for verified members, with protected messaging, on-platform payments, and TrustCoins (₮) for every contribution.",
     "joinFree": "Připojit se k FreeTrust zdarma →",
     "seeHow": "Podívat se, jak to funguje",
-    "freeToJoin": "Free to join — ₮200 on signup",
-    "realPeople": "Real people only — no bots",
+    "freeToJoin": "Free to join, with ₮200 on signup.",
+    "realPeople": "Real people only. No bots.",
     "paymentsInside": "Payments stay inside FreeTrust",
     "members": "members",
     "listings": "listings",
     "communities": "communities",
-    "liveStats": "Live stats — refreshes every 60s"
+    "liveStats": "Live stats, refreshed every 60 seconds."
   },
   "marketplace": {
     "title": "Marketplace",
