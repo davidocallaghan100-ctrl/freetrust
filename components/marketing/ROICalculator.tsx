@@ -2,6 +2,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { withDashFreeCopyTranslator } from '@/lib/landingCopy'
 
 // ── Animated counter ──────────────────────────────────────────────────────────
 function AnimatedNum({ value, prefix = '', suffix = '' }: { value: number; prefix?: string; suffix?: string }) {
@@ -85,7 +86,8 @@ function getTier(annual: number, labels: Record<string, string>): { label: strin
 
 // ── Main component ────────────────────────────────────────────────────────────
 export default function ROICalculator() {
-  const t = useTranslations('landing.roi')
+  const translate = useTranslations('landing.roi')
+  const t = useMemo(() => withDashFreeCopyTranslator(translate), [translate])
   const [mode, setMode] = useState<'seller' | 'buyer'>('seller')
 
   // Seller inputs

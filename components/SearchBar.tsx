@@ -30,6 +30,7 @@ interface SearchBarProps {
   homepageActions?: {
     marketplaceLabel: string
     askAgentLabel: string
+    rotatingExamples: string[]
   }
 }
 
@@ -60,9 +61,31 @@ export default function SearchBar({ variant = 'global', initialQuery = '', onSea
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
+  const [inputFocused, setInputFocused] = useState(false)
+  const [reducedMotion, setReducedMotion] = useState(false)
+  const [exampleIndex, setExampleIndex] = useState(0)
   const containerRef = useRef<HTMLDivElement>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const requestRef = useRef<AbortController | null>(null)
+  const rotatingExamples = homepageActions?.rotatingExamples ?? []
+
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const updatePreference = () => setReducedMotion(preference.matches)
+    updatePreference()
+    preference.addEventListener('change', updatePreference)
+    return () => preference.removeEventListener('change', updatePreference)
+  }, [])
+
+  useEffect(() => {
+    if (rotatingExamples.length < 2 || inputFocused || query.trim() || reducedMotion) {
+      return
+    }
+    const interval = window.setInterval(() => {
+      setExampleIndex((index) => (index + 1) % rotatingExamples.length)
+    }, 3200)
+    return () => window.clearInterval(interval)
+  }, [inputFocused, query, reducedMotion, rotatingExamples.length])
 
   const stopSuggestions = useCallback(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current)
@@ -169,6 +192,7 @@ export default function SearchBar({ variant = 'global', initialQuery = '', onSea
   const flatResults = Object.values(grouped).flat()
   const activeDescendant = activeIndex >= 0 ? `freetrust-search-option-${activeIndex}` : undefined
   const resolvedPlaceholder = placeholder || t('placeholder')
+  const showRotatingPlaceholder = Boolean(homepageActions && !inputFocused && !query.trim() && rotatingExamples.length > 0)
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
@@ -179,12 +203,13 @@ export default function SearchBar({ variant = 'global', initialQuery = '', onSea
 
   const goToAgent = () => {
     const cleanQuery = query.trim()
-    if (!cleanQuery) return
     stopSuggestions()
     setOpen(false)
     setActiveIndex(-1)
-    const params = new URLSearchParams({ prompt: cleanQuery })
-    router.push(`/agents?${params.toString()}`)
+    const params = new URLSearchParams()
+    if (cleanQuery) params.set('prompt', cleanQuery)
+    const suffix = params.toString()
+    router.push(suffix ? `/agents?${suffix}` : '/agents')
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -231,9 +256,10 @@ export default function SearchBar({ variant = 'global', initialQuery = '', onSea
               type="search"
               value={query}
               onChange={handleChange}
-              onFocus={() => { if (query.trim().length >= 2) setOpen(true) }}
+              onFocus={() => { setInputFocused(true); if (query.trim().length >= 2) setOpen(true) }}
+              onBlur={() => setInputFocused(false)}
               onKeyDown={handleKeyDown}
-              placeholder={resolvedPlaceholder}
+              placeholder={showRotatingPlaceholder ? ' ' : resolvedPlaceholder}
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="off"
@@ -250,6 +276,14 @@ export default function SearchBar({ variant = 'global', initialQuery = '', onSea
               onFocusCapture={(event) => { event.currentTarget.style.borderColor = 'var(--ft-accent)' }}
               onBlurCapture={(event) => { event.currentTarget.style.borderColor = 'var(--ft-border-strong)' }}
             />
+            {showRotatingPlaceholder && (
+              <span
+                key={exampleIndex}
+                className="freetrust-search-placeholder"
+                aria-hidden="true"
+                style={{ position: 'absolute', top: '50%', left: dir === 'rtl' ? undefined : 40, right: dir === 'rtl' ? 40 : 48, transform: 'translateY(-50%)', overflow: 'hidden', color: 'var(--ft-text-tertiary)', fontSize: 14, lineHeight: 1.3, whiteSpace: 'nowrap', textOverflow: 'ellipsis', pointerEvents: 'none', animation: reducedMotion ? 'none' : 'freetrust-search-placeholder 3.2s ease both' }}
+              >{rotatingExamples[exampleIndex] ?? rotatingExamples[0]}</span>
+            )}
             {query && (
               <button
                 type="button"
@@ -266,10 +300,10 @@ export default function SearchBar({ variant = 'global', initialQuery = '', onSea
           )}
           {isPageVariant && homepageActions && (
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <button type="submit" style={{ minHeight: 48, flex: '1 1 180px', border: 0, borderRadius: 12, padding: '11px 20px', color: 'var(--ft-bg)', background: 'var(--ft-accent)', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', boxShadow: '0 8px 24px rgba(0,194,203,.22)' }}>
+              <button type="button" onClick={() => goToSearchPage(query)} style={{ minHeight: 48, flex: '1 1 180px', border: 0, borderRadius: 12, padding: '11px 20px', color: 'var(--ft-bg)', background: 'var(--ft-accent)', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', boxShadow: '0 8px 24px rgba(0,194,203,.22)' }}>
                 {homepageActions.marketplaceLabel}
               </button>
-              <button type="button" onClick={goToAgent} disabled={!query.trim()} style={{ minHeight: 48, flex: '1 1 180px', border: '1px solid rgba(0,194,203,.55)', borderRadius: 12, padding: '11px 20px', color: 'var(--ft-text)', background: 'rgba(0,194,203,.08)', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: query.trim() ? 'pointer' : 'not-allowed', opacity: query.trim() ? 1 : 0.58 }}>
+              <button type="button" onClick={goToAgent} style={{ minHeight: 48, flex: '1 1 180px', border: '1px solid rgba(0,194,203,.55)', borderRadius: 12, padding: '11px 20px', color: 'var(--ft-text)', background: 'rgba(0,194,203,.08)', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer' }}>
                 <span aria-hidden="true" style={{ marginInlineEnd: 7 }}>✦</span>{homepageActions.askAgentLabel}
               </button>
             </div>
@@ -336,6 +370,7 @@ export default function SearchBar({ variant = 'global', initialQuery = '', onSea
           </div>
         )}
       </div>
+      <style>{`@keyframes freetrust-search-placeholder { 0% { opacity: 0; transform: translateY(calc(-50% + 5px)); } 12%, 84% { opacity: 1; transform: translateY(-50%); } 100% { opacity: 0; transform: translateY(calc(-50% - 4px)); } } @media (prefers-reduced-motion: reduce) { .freetrust-search-placeholder { animation: none !important; } }`}</style>
     </div>
   )
 }

@@ -175,10 +175,12 @@
     "org": "Organisation"
   },
   "landing": {
+    "formats": { "salaryRange": "{min}부터 {max}까지", "notAvailable": "사용 불가" },
     "searchPanel": {
       "placeholder": "상품, 서비스, 단체, 채용 정보, 이벤트 검색",
       "searchMarketplace": "마켓플레이스 검색",
-      "askAgent": "에이전트에게 질문하기",
+      "askAgent": "FreeTrust 에이전트에게 질문하기",
+      "rotatingExamples": ["마케터를 찾고 있어요", "AI 전문가를 찾고 있어요", "개발자를 찾고 있어요"],
       "categories": {
         "aria": "마켓플레이스 카테고리 둘러보기",
         "products": "상품",

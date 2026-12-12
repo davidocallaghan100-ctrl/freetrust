@@ -175,10 +175,12 @@
     "org": "Organisation"
   },
   "landing": {
+    "formats": { "salaryRange": "{min} bis {max}", "notAvailable": "Nicht verfügbar" },
     "searchPanel": {
       "placeholder": "Produkte, Dienstleistungen, Organisationen, Jobs und Veranstaltungen suchen",
       "searchMarketplace": "Marktplatz durchsuchen",
-      "askAgent": "Einen Agenten fragen",
+      "askAgent": "FreeTrust-Agent fragen",
+      "rotatingExamples": ["Suche einen Marketingprofi", "Suche einen KI-Spezialisten", "Suche einen Entwickler"],
       "categories": {
         "aria": "Marktplatzkategorien durchsuchen",
         "products": "Produkte",

@@ -175,10 +175,12 @@
     "org": "Organisation"
   },
   "landing": {
+    "formats": { "salaryRange": "od {min} do {max}", "notAvailable": "Niedostępne" },
     "searchPanel": {
       "placeholder": "Szukaj produktów, usług, organizacji, ofert pracy i wydarzeń",
       "searchMarketplace": "Szukaj na marketplace",
-      "askAgent": "Zapytaj agenta",
+      "askAgent": "Zapytaj agenta FreeTrust",
+      "rotatingExamples": ["Szukam marketera", "Szukam specjalisty AI", "Szukam programisty"],
       "categories": {
         "aria": "Przeglądaj kategorie marketplace",
         "products": "Produkty",

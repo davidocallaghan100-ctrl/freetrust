@@ -260,7 +260,7 @@ export default function CookieConsentBar() {
       >
         <div style={{ flex: '1 1 320px', minWidth: 0 }}>
           <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.5, color: 'var(--ft-text-secondary)' }}>
-            Optional analytics measure profile, service, product, article, and post views and interactions to improve FreeTrust. They stay off unless you allow them. Your profile-visitor identity choice is separate.{' '}
+            Optional analytics measure profile, service, product, article, and post views and interactions to improve FreeTrust. They stay off unless you allow them. Your identity choice for profile visits is separate.{' '}
             <Link href="/settings?tab=privacy" style={{ color: 'var(--ft-accent)', textDecoration: 'underline' }}>
               Manage privacy settings
             </Link>

@@ -175,10 +175,12 @@
     "org": "Organisation"
   },
   "landing": {
+    "formats": { "salaryRange": "{min} से {max} तक", "notAvailable": "उपलब्ध नहीं" },
     "searchPanel": {
       "placeholder": "उत्पाद, सेवाएँ, संगठन, नौकरियाँ और इवेंट खोजें",
       "searchMarketplace": "मार्केटप्लेस में खोजें",
-      "askAgent": "एजेंट से पूछें",
+      "askAgent": "FreeTrust एजेंट से पूछें",
+      "rotatingExamples": ["मार्केटर चाहिए", "AI विशेषज्ञ चाहिए", "डेवलपर चाहिए"],
       "categories": {
         "aria": "मार्केटप्लेस श्रेणियाँ ब्राउज़ करें",
         "products": "उत्पाद",

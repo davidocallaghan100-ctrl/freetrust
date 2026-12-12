@@ -175,10 +175,12 @@
     "org": "Organisation"
   },
   "landing": {
+    "formats": { "salaryRange": "від {min} до {max}", "notAvailable": "Недоступно" },
     "searchPanel": {
       "placeholder": "Шукайте товари, послуги, організації, вакансії та події",
       "searchMarketplace": "Шукати на маркетплейсі",
-      "askAgent": "Запитати агента",
+      "askAgent": "Запитати агента FreeTrust",
+      "rotatingExamples": ["Шукаю маркетолога", "Шукаю фахівця з ШІ", "Шукаю розробника"],
       "categories": {
         "aria": "Переглянути категорії маркетплейсу",
         "products": "Товари",

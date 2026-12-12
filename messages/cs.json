@@ -175,10 +175,12 @@
     "org": "Organisation"
   },
   "landing": {
+    "formats": { "salaryRange": "od {min} do {max}", "notAvailable": "Není k dispozici" },
     "searchPanel": {
       "placeholder": "Hledejte produkty, služby, organizace, pracovní nabídky a události",
       "searchMarketplace": "Prohledat tržiště",
-      "askAgent": "Zeptat se agenta",
+      "askAgent": "Zeptat se agenta FreeTrust",
+      "rotatingExamples": ["Hledám marketingového specialistu", "Hledám specialistu na AI", "Hledám vývojáře"],
       "categories": {
         "aria": "Procházet kategorie tržiště",
         "products": "Produkty",

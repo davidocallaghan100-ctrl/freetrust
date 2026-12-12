@@ -175,10 +175,12 @@
     "org": "Eagraíocht"
   },
   "landing": {
+    "formats": { "salaryRange": "ó {min} go {max}", "notAvailable": "Níl ar fáil" },
     "searchPanel": {
       "placeholder": "Cuardaigh táirgí, seirbhísí, eagraíochtaí, poist agus imeachtaí",
       "searchMarketplace": "Cuardaigh sa mhargadh",
-      "askAgent": "Cuir ceist ar ghníomhaire",
+      "askAgent": "Cuir ceist ar ghníomhaire FreeTrust",
+      "rotatingExamples": ["Tá margóir á lorg agam", "Tá speisialtóir AI á lorg agam", "Tá forbróir á lorg agam"],
       "categories": {
         "aria": "Brabhsáil catagóirí an mhargaidh",
         "products": "Táirgí",

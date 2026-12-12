@@ -175,10 +175,12 @@
     "org": "Organisation"
   },
   "landing": {
+    "formats": { "salaryRange": "{min} 至 {max}", "notAvailable": "暂不可用" },
     "searchPanel": {
       "placeholder": "搜索商品、服务、组织、工作和活动",
       "searchMarketplace": "搜索市场",
-      "askAgent": "询问智能助手",
+      "askAgent": "询问 FreeTrust 智能助手",
+      "rotatingExamples": ["寻找营销专员", "寻找 AI 专家", "寻找开发者"],
       "categories": {
         "aria": "浏览市场分类",
         "products": "商品",

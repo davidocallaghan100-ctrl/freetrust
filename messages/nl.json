@@ -175,10 +175,12 @@
     "org": "Organisation"
   },
   "landing": {
+    "formats": { "salaryRange": "{min} tot {max}", "notAvailable": "Niet beschikbaar" },
     "searchPanel": {
       "placeholder": "Zoek producten, diensten, organisaties, vacatures en evenementen",
       "searchMarketplace": "Zoek op de marktplaats",
-      "askAgent": "Vraag het een agent",
+      "askAgent": "Vraag het de FreeTrust-agent",
+      "rotatingExamples": ["Ik zoek een marketeer", "Ik zoek een AI-specialist", "Ik zoek een ontwikkelaar"],
       "categories": {
         "aria": "Marktplaatscategorieën bekijken",
         "products": "Producten",

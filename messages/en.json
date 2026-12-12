@@ -178,10 +178,12 @@
     "org": "Organisation"
   },
   "landing": {
+    "formats": { "salaryRange": "{min} to {max}", "notAvailable": "Unavailable" },
     "searchPanel": {
       "placeholder": "Search products, services, organisations, jobs and events",
       "searchMarketplace": "Search Marketplace",
-      "askAgent": "Ask an Agent",
+      "askAgent": "Ask FreeTrust agent",
+      "rotatingExamples": ["Looking for a Marketer", "Looking for an AI Specialist", "Looking for a Developer"],
       "categories": {
         "aria": "Browse marketplace categories",
         "products": "Products",

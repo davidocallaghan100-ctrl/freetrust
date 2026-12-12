@@ -175,10 +175,12 @@
     "org": "مؤسسة"
   },
   "landing": {
+    "formats": { "salaryRange": "{min} إلى {max}", "notAvailable": "غير متاح" },
     "searchPanel": {
       "placeholder": "ابحث عن المنتجات والخدمات والمؤسسات والوظائف والفعاليات",
       "searchMarketplace": "ابحث في السوق",
-      "askAgent": "اسأل وكيلاً",
+      "askAgent": "اسأل وكيل FreeTrust",
+      "rotatingExamples": ["أبحث عن مسوّق", "أبحث عن متخصص في الذكاء الاصطناعي", "أبحث عن مطوّر"],
       "categories": {
         "aria": "تصفح فئات السوق",
         "products": "المنتجات",

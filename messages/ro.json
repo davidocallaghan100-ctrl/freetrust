@@ -175,10 +175,12 @@
     "org": "Organisation"
   },
   "landing": {
+    "formats": { "salaryRange": "între {min} și {max}", "notAvailable": "Indisponibil" },
     "searchPanel": {
       "placeholder": "Caută produse, servicii, organizații, locuri de muncă și evenimente",
       "searchMarketplace": "Caută în marketplace",
-      "askAgent": "Întreabă un agent",
+      "askAgent": "Întreabă agentul FreeTrust",
+      "rotatingExamples": ["Caut un specialist în marketing", "Caut un specialist AI", "Caut un dezvoltator"],
       "categories": {
         "aria": "Explorează categoriile din marketplace",
         "products": "Produse",

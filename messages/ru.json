@@ -175,10 +175,12 @@
     "org": "Organisation"
   },
   "landing": {
+    "formats": { "salaryRange": "от {min} до {max}", "notAvailable": "Недоступно" },
     "searchPanel": {
       "placeholder": "Поиск товаров, услуг, организаций, вакансий и событий",
       "searchMarketplace": "Поиск по маркетплейсу",
-      "askAgent": "Спросить агента",
+      "askAgent": "Спросить агента FreeTrust",
+      "rotatingExamples": ["Ищу маркетолога", "Ищу специалиста по ИИ", "Ищу разработчика"],
       "categories": {
         "aria": "Категории маркетплейса",
         "products": "Товары",

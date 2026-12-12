@@ -175,10 +175,12 @@
     "org": "Organisation"
   },
   "landing": {
+    "formats": { "salaryRange": "{min} till {max}", "notAvailable": "Ej tillgängligt" },
     "searchPanel": {
       "placeholder": "Sök produkter, tjänster, organisationer, jobb och evenemang",
       "searchMarketplace": "Sök på marknadsplatsen",
-      "askAgent": "Fråga en agent",
+      "askAgent": "Fråga FreeTrust-agenten",
+      "rotatingExamples": ["Söker en marknadsförare", "Söker en AI-specialist", "Söker en utvecklare"],
       "categories": {
         "aria": "Bläddra bland marknadsplatsens kategorier",
         "products": "Produkter",

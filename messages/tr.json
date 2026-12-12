@@ -175,10 +175,12 @@
     "org": "Organisation"
   },
   "landing": {
+    "formats": { "salaryRange": "{min} ile {max} arasında", "notAvailable": "Mevcut değil" },
     "searchPanel": {
       "placeholder": "Ürünleri, hizmetleri, kuruluşları, işleri ve etkinlikleri ara",
       "searchMarketplace": "Pazaryerinde ara",
-      "askAgent": "Bir ajana sor",
+      "askAgent": "FreeTrust ajanına sor",
+      "rotatingExamples": ["Pazarlama uzmanı arıyorum", "Yapay zekâ uzmanı arıyorum", "Geliştirici arıyorum"],
       "categories": {
         "aria": "Pazaryeri kategorilerine göz at",
         "products": "Ürünler",

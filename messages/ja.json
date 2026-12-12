@@ -175,10 +175,12 @@
     "org": "Organisation"
   },
   "landing": {
+    "formats": { "salaryRange": "{min}から{max}まで", "notAvailable": "利用できません" },
     "searchPanel": {
       "placeholder": "商品、サービス、団体、仕事、イベントを検索",
       "searchMarketplace": "マーケットプレイスを検索",
-      "askAgent": "エージェントに質問",
+      "askAgent": "FreeTrustエージェントに質問",
+      "rotatingExamples": ["マーケターを探しています", "AIスペシャリストを探しています", "開発者を探しています"],
       "categories": {
         "aria": "マーケットプレイスのカテゴリを表示",
         "products": "商品",
