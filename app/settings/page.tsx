@@ -1996,7 +1996,7 @@ function IdentityVerificationCard() {
           <circle cx="520" cy="42" r="3" fill="#34d399" />
         </svg>
         <div className="identity-visual-content">
-          <img className="identity-visual-mark" src="/icons/freetrust-mark-perfect-transparent-20260521.png" alt="" />
+          <img className="identity-visual-mark" src="/icons/freetrust-trust-mark-20261213.svg" alt="" />
           <div className="identity-visual-kicker">TRUST THAT TRAVELS</div>
           <div className="identity-visual-copy">One secure identity check. A stronger trust signal across your FreeTrust profile.</div>
         </div>

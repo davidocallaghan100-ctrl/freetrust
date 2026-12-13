@@ -15,7 +15,7 @@ import { isFreeTrustAdminEmail } from '@/lib/admin/emails'
 import { useTheme } from '@/context/ThemeContext'
 import { useUnreadCount } from '@/hooks/useUnreadCount'
 
-const FREETRUST_LOGO_SRC = '/icons/freetrust-mark-perfect-transparent-20260521.png'
+const FREETRUST_LOGO_SRC = '/icons/freetrust-trust-mark-20261213.svg'
 const FREETRUST_LOGO_STYLE = {
   flexShrink: 0,
   display: 'block',
@@ -455,9 +455,10 @@ export default function Nav() {
         )}
 
         {/* Logo — always links to landing page */}
-        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', flexShrink: 0 }}>
-          <img src={FREETRUST_LOGO_SRC} alt="FreeTrust" style={{ ...FREETRUST_LOGO_STYLE, width: '34px', height: '34px' }} />
-          <span style={{ color: 'var(--ft-text)', fontWeight: 700, fontSize: '15px', letterSpacing: '-0.3px' }}>FreeTrust</span>
+        <Link href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }}>
+          <svg role="img" aria-label="FreeTrust" viewBox="0 0 320 100" style={{ display: 'block', width: 112, height: 35, color: 'var(--ft-text)', flexShrink: 0 }}>
+            <use href="/icons/freetrust-wordmark-20261213.svg#freetrust-wordmark" />
+          </svg>
         </Link>
 
         <div style={{ flex: 1 }} />

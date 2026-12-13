@@ -351,9 +351,9 @@ export default function RegisterPage() {
           height: 40px;
           border-radius: 10px;
           display: block;
-          object-fit: cover;
+          object-fit: contain;
           flex-shrink: 0;
-          box-shadow: 0 3px 12px rgba(20,100,220,0.12);
+          filter: drop-shadow(0 3px 8px rgba(20,100,220,0.14));
         }
         .auth-logo-text { font-size: 19px; font-weight: 800; color: #122449; letter-spacing: -0.35px; }
         .auth-logo-text span { color: #0b6be8; }
@@ -692,7 +692,7 @@ export default function RegisterPage() {
       <div className="auth-page">
         <header className="signup-header">
           <Link href="/" className="auth-logo">
-            <Image className="auth-logo-mark" src="/icons/freetrust-logo-website-20260521.png" alt="FreeTrust" width={40} height={40} />
+            <Image className="auth-logo-mark" src="/icons/freetrust-trust-mark-20261213.svg" alt="FreeTrust" width={40} height={40} unoptimized />
             <span className="auth-logo-text">Free<span>Trust</span></span>
           </Link>
           <nav className="signup-nav" aria-label="Main navigation">

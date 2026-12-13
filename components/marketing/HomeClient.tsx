@@ -330,7 +330,7 @@ function LegacyTopDesign({
               <HeroGlobe size={220} />
               <img
                 className="hero-frameless-logo"
-                src="/icons/freetrust-mark-perfect-transparent-20260521.png"
+                src="/icons/freetrust-trust-mark-20261213.svg"
                 alt="FreeTrust trust knot logo"
                 style={{
                   width: 140,
@@ -914,6 +914,21 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
         [data-theme="light"] .ft-home-root .ft-sao-sponsored-card-landing > div[aria-hidden="true"] {
           opacity: .12;
         }
+        [data-theme="light"] .ft-home-root .ft-premium-hero .ft-hero-benefit {
+          background: rgba(255,255,255,.9) !important;
+          border-color: #cbd5e1 !important;
+          color: #475569 !important;
+          box-shadow: 0 8px 22px rgba(15,23,42,.06) !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-premium-hero .ft-float-badge {
+          background: rgba(255,255,255,.94) !important;
+          border-color: #bfdbfe !important;
+          color: #0f172a !important;
+          box-shadow: 0 14px 36px rgba(15,23,42,.12) !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-premium-hero .ft-float-badge-detail {
+          color: #475569 !important;
+        }
        `}</style>
 
       <LegacyTopDesign
@@ -943,18 +958,18 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
                 <a href="#how-it-works" style={{ minHeight: 52, padding: '0 22px', borderRadius: 999, fontWeight: 850, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', color: '#fff', border: '1px solid rgba(255,255,255,.22)', background: 'rgba(255,255,255,.04)' }}>{t('premiumHero.secondaryCta')}</a>
               </div>
               <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', color: '#94a3b8', fontWeight: 750, fontSize: 14 }}>
-                <span style={{ padding: '10px 13px', borderRadius: 999, background: 'rgba(17,24,39,.65)', border: '1px solid rgba(148,163,184,.16)' }}>{t('premiumHero.membersBadge', {count: tm.toLocaleString()})}</span>
-                <span style={{ padding: '10px 13px', borderRadius: 999, background: 'rgba(17,24,39,.65)', border: '1px solid rgba(148,163,184,.16)' }}>{t('premiumHero.welcomeBonus')}</span>
-                <span style={{ padding: '10px 13px', borderRadius: 999, background: 'rgba(17,24,39,.65)', border: '1px solid rgba(148,163,184,.16)' }}>{t('premiumHero.noSubscription')}</span>
+                <span className="ft-hero-benefit" style={{ padding: '10px 13px', borderRadius: 999, background: 'rgba(17,24,39,.65)', border: '1px solid rgba(148,163,184,.16)' }}>{t('premiumHero.membersBadge', {count: tm.toLocaleString()})}</span>
+                <span className="ft-hero-benefit" style={{ padding: '10px 13px', borderRadius: 999, background: 'rgba(17,24,39,.65)', border: '1px solid rgba(148,163,184,.16)' }}>{t('premiumHero.welcomeBonus')}</span>
+                <span className="ft-hero-benefit" style={{ padding: '10px 13px', borderRadius: 999, background: 'rgba(17,24,39,.65)', border: '1px solid rgba(148,163,184,.16)' }}>{t('premiumHero.noSubscription')}</span>
               </div>
             </div>
             <div className="ft-phone-stage" style={{ height: 620, position: 'relative', perspective: 1200 }}>
               <div style={{ position: 'absolute', width: 430, height: 430, right: 68, top: 92, borderRadius: '50%', background: 'radial-gradient(circle,rgba(0,194,203,.55),rgba(0,119,182,.18) 42%,transparent 70%)', filter: 'blur(34px)' }} />
               <div className="ft-secondary-phone" style={{ position: 'absolute', right: 300, top: 94, zIndex: 2, opacity: .93 }}><PhoneMockup src={screenshots.wallet} label={t('alt.walletScreenshot')} tilt="right" /></div>
               <div style={{ position: 'absolute', right: 110, top: 48, zIndex: 3 }}><PhoneMockup src={screenshots.products} label={t('alt.productScreenshot')} tilt="left" /></div>
-              <div style={{ position: 'absolute', zIndex: 4, right: 34, top: 118, padding: '13px 15px', borderRadius: 18, background: 'rgba(0,194,203,.15)', backdropFilter: 'blur(10px)', border: '1px solid rgba(0,194,203,.3)', boxShadow: '0 18px 44px rgba(0,0,0,.3)', fontWeight: 850 }}>{t('floatingBadges.balance', {amount: tc === null ? t('formats.notAvailable') : tc.toLocaleString()})}<div style={{ color: '#c8fbff', fontSize: 11, marginTop: 3 }}>{t('floatingBadges.trustCoinReady')}</div></div>
-              <div className="ft-float-verified" style={{ position: 'absolute', zIndex: 4, left: 62, bottom: 136, padding: '13px 15px', borderRadius: 18, background: 'rgba(0,194,203,.15)', backdropFilter: 'blur(10px)', border: '1px solid rgba(0,194,203,.3)', boxShadow: '0 18px 44px rgba(0,0,0,.3)', fontWeight: 850 }}>{t('floatingBadges.verifiedMember')}<div style={{ color: '#c8fbff', fontSize: 11, marginTop: 3 }}>{t('floatingBadges.identityProtected')}</div></div>
-              <div className="ft-float-score" style={{ position: 'absolute', zIndex: 4, right: 12, bottom: 214, padding: '13px 15px', borderRadius: 18, background: 'rgba(255,255,255,.11)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,.18)', boxShadow: '0 18px 44px rgba(0,0,0,.3)', fontWeight: 850 }}>{t('floatingBadges.trustScore')}<div style={{ color: '#c8fbff', fontSize: 11, marginTop: 3 }}>{t('floatingBadges.portableReputation')}</div></div>
+              <div className="ft-float-badge ft-float-balance" style={{ position: 'absolute', zIndex: 4, right: 34, top: 118, padding: '13px 15px', borderRadius: 18, background: 'rgba(0,194,203,.15)', backdropFilter: 'blur(10px)', border: '1px solid rgba(0,194,203,.3)', boxShadow: '0 18px 44px rgba(0,0,0,.3)', fontWeight: 850 }}>{t('floatingBadges.balance', {amount: tc === null ? t('formats.notAvailable') : tc.toLocaleString()})}<div className="ft-float-badge-detail" style={{ color: '#c8fbff', fontSize: 11, marginTop: 3 }}>{t('floatingBadges.trustCoinReady')}</div></div>
+              <div className="ft-float-badge ft-float-verified" style={{ position: 'absolute', zIndex: 4, left: 62, bottom: 136, padding: '13px 15px', borderRadius: 18, background: 'rgba(0,194,203,.15)', backdropFilter: 'blur(10px)', border: '1px solid rgba(0,194,203,.3)', boxShadow: '0 18px 44px rgba(0,0,0,.3)', fontWeight: 850 }}>{t('floatingBadges.verifiedMember')}<div className="ft-float-badge-detail" style={{ color: '#c8fbff', fontSize: 11, marginTop: 3 }}>{t('floatingBadges.identityProtected')}</div></div>
+              <div className="ft-float-badge ft-float-score" style={{ position: 'absolute', zIndex: 4, right: 12, bottom: 214, padding: '13px 15px', borderRadius: 18, background: 'rgba(255,255,255,.11)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,.18)', boxShadow: '0 18px 44px rgba(0,0,0,.3)', fontWeight: 850 }}>{t('floatingBadges.trustScore')}<div className="ft-float-badge-detail" style={{ color: '#c8fbff', fontSize: 11, marginTop: 3 }}>{t('floatingBadges.portableReputation')}</div></div>
             </div>
           </div>
         </div>
@@ -1236,7 +1251,7 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
 
       <footer style={{ background: '#060b16', borderTop: '1px solid #111827', color: '#fff' }}>
         <div className="ft-container ft-footer-grid" style={{ paddingTop: 48, paddingBottom: 44, display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: 34, color: SLATE }}>
-          <div><div style={{ display: 'flex', alignItems: 'center', gap: 12, color: '#fff', fontWeight: 900, fontSize: 24 }}><img src="/icons/freetrust-mark-perfect-transparent-20260521.png" alt="" style={{ width: 38, height: 38 }} />FreeTrust</div><p style={{ lineHeight: 1.7 }}>{t('footer.tagline')}</p><button type="button" onClick={() => setIsLegalLibraryOpen(true)} style={{ color: '#99f6e4', background: 'rgba(45,212,191,.06)', border: '1px solid rgba(45,212,191,.24)', borderRadius: 999, minHeight: 44, padding: '0.65rem 1.15rem', fontSize: 14, fontWeight: 850, font: 'inherit', cursor: 'pointer' }}>{t('footer.legal')}</button></div>
+          <div><div style={{ display: 'flex', alignItems: 'center', color: '#fff', fontWeight: 900, fontSize: 24 }}><svg role="img" aria-label="FreeTrust" viewBox="0 0 320 100" style={{ display: 'block', width: 160, height: 50, color: 'inherit', flexShrink: 0 }}><use href="/icons/freetrust-wordmark-20261213.svg#freetrust-wordmark" /></svg></div><p style={{ lineHeight: 1.7 }}>{t('footer.tagline')}</p><button type="button" onClick={() => setIsLegalLibraryOpen(true)} style={{ color: '#99f6e4', background: 'rgba(45,212,191,.06)', border: '1px solid rgba(45,212,191,.24)', borderRadius: 999, minHeight: 44, padding: '0.65rem 1.15rem', fontSize: 14, fontWeight: 850, font: 'inherit', cursor: 'pointer' }}>{t('footer.legal')}</button></div>
           <div>
           <div className="ft-footer-links" style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 12 }}>
             {footerLinks.map(([label, href]) => <Link key={href} href={href} style={{ color: '#94a3b8', textDecoration: 'none', fontWeight: 750 }}>{label}</Link>)}

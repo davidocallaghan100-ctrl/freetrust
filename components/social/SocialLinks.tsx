@@ -109,7 +109,7 @@ const PLATFORMS: PlatformConfig[] = [
   { key: 'linkedin',  field: 'linkedin_url',  label: 'LinkedIn',  brand: '#0a66c2', Icon: LinkedInIcon  },
   { key: 'website',   field: 'website_url',   label: 'Website',   brand: 'var(--ft-accent)', Icon: GlobeIcon     },
   { key: 'instagram', field: 'instagram_url', label: 'Instagram', brand: '#e1306c', Icon: InstagramIcon },
-  { key: 'twitter',   field: 'twitter_url',   label: 'X (Twitter)', brand: '#ffffff', Icon: TwitterIcon },
+  { key: 'twitter',   field: 'twitter_url',   label: 'X (Twitter)', brand: 'var(--ft-social-neutral)', Icon: TwitterIcon },
   { key: 'github',    field: 'github_url',    label: 'GitHub',    brand: 'var(--ft-text)', Icon: GitHubIcon    },
   { key: 'tiktok',    field: 'tiktok_url',    label: 'TikTok',    brand: '#69c9d0', Icon: TikTokIcon    },
   { key: 'youtube',   field: 'youtube_url',   label: 'YouTube',   brand: '#ff0000', Icon: YouTubeIcon   },
@@ -176,8 +176,8 @@ export default function SocialLinks({
             width: dims.chip,
             height: dims.chip,
             borderRadius: flat ? 0 : 8,
-            background: flat ? 'transparent' : 'rgba(15,23,42,0.6)',
-            border: flat ? 'none' : '1px solid rgba(148,163,184,0.18)',
+            background: flat ? 'transparent' : 'var(--ft-control-bg)',
+            border: flat ? 'none' : '1px solid var(--ft-card-border)',
             color: p.brand,
             textDecoration: 'none',
             transition: 'transform 0.12s, border-color 0.12s, background 0.12s',
@@ -186,15 +186,15 @@ export default function SocialLinks({
           onMouseEnter={e => {
             ;(e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)'
             if (!flat) {
-              ;(e.currentTarget as HTMLElement).style.borderColor = p.brand + '60'
-              ;(e.currentTarget as HTMLElement).style.background = p.brand + '14'
+              ;(e.currentTarget as HTMLElement).style.borderColor = `color-mix(in srgb, ${p.brand} 38%, transparent)`
+              ;(e.currentTarget as HTMLElement).style.background = `color-mix(in srgb, ${p.brand} 8%, transparent)`
             }
           }}
           onMouseLeave={e => {
             ;(e.currentTarget as HTMLElement).style.transform = ''
             if (!flat) {
-              ;(e.currentTarget as HTMLElement).style.borderColor = 'rgba(148,163,184,0.18)'
-              ;(e.currentTarget as HTMLElement).style.background = 'rgba(15,23,42,0.6)'
+              ;(e.currentTarget as HTMLElement).style.borderColor = 'var(--ft-card-border)'
+              ;(e.currentTarget as HTMLElement).style.background = 'var(--ft-control-bg)'
             }
           }}
         >

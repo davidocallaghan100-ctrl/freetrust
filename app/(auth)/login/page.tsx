@@ -222,9 +222,9 @@ function LoginForm() {
           width: 34px; height: 34px;
           border-radius: 9px;
           display: block;
-          object-fit: cover;
+          object-fit: contain;
           flex-shrink: 0;
-          box-shadow: 0 0 18px rgba(56,189,248,0.22);
+          filter: drop-shadow(0 3px 8px rgba(56,189,248,0.2));
         }
         .auth-logo-text { font-size: 18px; font-weight: 800; color: #f1f5f9; letter-spacing: -0.3px; }
         .auth-logo-text span { color: #38bdf8; }
@@ -481,7 +481,7 @@ function LoginForm() {
 
         <div className="auth-card">
           <Link href="/" className="auth-logo">
-            <img className="auth-logo-mark" src="/icons/freetrust-logo-website-20260521.png" alt="FreeTrust" />
+            <img className="auth-logo-mark" src="/icons/freetrust-trust-mark-20261213.svg" alt="FreeTrust" />
             <span className="auth-logo-text">Free<span>Trust</span></span>
           </Link>
 

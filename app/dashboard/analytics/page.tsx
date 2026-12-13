@@ -36,7 +36,7 @@ type ProfileSummary = {
   trust_balance: number | null
 }
 
-const LOGO_SRC = '/icons/freetrust-mark-perfect-transparent-20260521.png'
+const LOGO_SRC = '/icons/freetrust-trust-mark-20261213.svg'
 const RANGE_OPTIONS: RangeDays[] = [7, 30, 90]
 const BRAND = {
   navy: '#0A1628',
@@ -281,7 +281,7 @@ export default function DashboardAnalyticsPage() {
           <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 18, flexWrap: 'wrap' }}>
             <div style={{ minWidth: 0, flex: '1 1 420px' }}>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '7px 12px', borderRadius: 999, background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.18)', marginBottom: 16 }}>
-                <Image src={LOGO_SRC} alt="FreeTrust logo" width={26} height={26} style={{ width: 26, height: 26, objectFit: 'contain', filter: 'drop-shadow(0 0 12px rgba(255,255,255,0.35))' }} />
+                <Image src={LOGO_SRC} alt="FreeTrust logo" width={26} height={26} unoptimized style={{ width: 26, height: 26, objectFit: 'contain', filter: 'drop-shadow(0 0 8px rgba(255,255,255,0.24))' }} />
                 <span style={{ fontSize: 13, fontWeight: 900, letterSpacing: '0.08em', textTransform: 'uppercase' }}>FreeTrust Analytics</span>
               </div>
               <h1 style={{ margin: 0, fontSize: isMobile ? 34 : 'clamp(30px, 6vw, 56px)', lineHeight: 0.95, letterSpacing: '-0.065em', fontWeight: 950 }}>Your trust graph, in real time.</h1>

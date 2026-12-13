@@ -1806,7 +1806,7 @@ export default function AgentsPage() {
 
         <main className={`stage ${conversationActive ? 'has-messages' : ''}`}>
           {!conversationActive && <section className="brand-center" aria-label="FreeTrust Agents">
-            <div className="logo-orb"><img src="/icons/freetrust-mark-perfect-transparent-20260521.png" alt="FreeTrust" /></div>
+            <div className="logo-orb"><img src="/icons/freetrust-trust-mark-20261213.svg" alt="FreeTrust" /></div>
             <h1 className="greeting">FreeTrust</h1>
             <p className="sub-greeting">Ready to take action?</p>
             <div className="idea-stream-wrap">
@@ -1889,7 +1889,7 @@ export default function AgentsPage() {
               <div className="composer-left">
                 <input ref={fileInputRef} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,text/plain,text/markdown,text/csv,application/json,.txt,.md,.csv,.json,.pdf" style={{ display: 'none' }} onChange={(e) => onPickFiles(e.target.files)} />
                 <button type="button" className="attach-btn" onClick={() => fileInputRef.current?.click()} disabled={running || attachments.length >= MAX_ATTACHMENTS} aria-label="Attach files">+</button>
-                <button type="button" className="agent-pill" onClick={() => setIdeaOpen(true)} aria-label="Choose agent"><img src="/icons/freetrust-mark-perfect-transparent-20260521.png" alt="" /><span>FreeTrust Agent</span><span className="agent-pill-chevron">⌄</span></button>
+                <button type="button" className="agent-pill" onClick={() => setIdeaOpen(true)} aria-label="Choose agent"><img src="/icons/freetrust-trust-mark-20261213.svg" alt="" /><span>FreeTrust Agent</span><span className="agent-pill-chevron">⌄</span></button>
               </div>
               <div className="composer-right">
                 <button type="button" className="mic-btn" aria-label="Voice input coming soon" disabled><AgentLineIcon name="mic" /></button>

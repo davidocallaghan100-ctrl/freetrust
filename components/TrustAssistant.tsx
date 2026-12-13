@@ -382,10 +382,10 @@ export default function TrustAssistant() {
         }
         .ta-bubble:hover { transform: scale(1.06) !important; }
         .ta-send:hover { background: #0ea5e9 !important; }
-        .ta-quick:hover { background: rgba(56,189,248,0.15) !important; border-color: rgba(56,189,248,0.4) !important; }
-        .ta-escalate:hover { background: rgba(251,191,36,0.15) !important; }
+        .ta-quick:hover { background: var(--ft-assistant-quick-hover-bg) !important; border-color: var(--ft-assistant-quick-hover-border) !important; }
+        .ta-escalate:hover { background: var(--ft-assistant-escalate-hover-bg) !important; }
         .ta-msg-user { background: linear-gradient(135deg,var(--ft-accent),#0284c7); color: var(--ft-bg); border-radius: 16px 16px 4px 16px; }
-        .ta-msg-bot { background: var(--ft-surface); color: var(--ft-text); border-radius: 16px 16px 16px 4px; border: 1px solid rgba(56,189,248,0.12); }
+        .ta-msg-bot { background: var(--ft-surface); color: var(--ft-text); border-radius: 16px 16px 16px 4px; border: 1px solid var(--ft-assistant-message-border); }
       `}</style>
 
       {/* ── Hint badge ── */}
@@ -452,27 +452,27 @@ export default function TrustAssistant() {
           position: 'fixed', bottom: chatBottom, right: 16, zIndex: 9998,
           width: 'min(380px, calc(100vw - 32px))',
           height: 'min(560px, calc(100vh - 120px))',
-          background: '#0d1627',
-          border: `1px solid rgba(56,189,248,0.2)`,
+          background: 'var(--ft-assistant-bg)',
+          border: '1px solid var(--ft-assistant-border)',
           borderRadius: 20,
-          boxShadow: '0 20px 60px rgba(0,0,0,0.6)',
+          boxShadow: 'var(--ft-assistant-shadow)',
           display: 'flex', flexDirection: 'column',
           animation: 'ta-slide-up 0.25s ease',
           overflow: 'hidden',
         }}>
 
           {/* Header */}
-          <div style={{ background: 'linear-gradient(135deg,rgba(56,189,248,0.15),rgba(2,132,199,0.1))', borderBottom: '1px solid rgba(56,189,248,0.15)', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+          <div style={{ background: 'var(--ft-panel-header-bg)', borderBottom: '1px solid var(--ft-assistant-header-border)', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
             <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'linear-gradient(135deg,var(--ft-accent),#0284c7)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><span style={{ fontWeight: 900, fontSize: 20, color: '#fff', letterSpacing: '-0.5px', fontFamily: 'system-ui, sans-serif', lineHeight: 1 }}>₮</span></div>
             <div style={{ flex: 1 }}>
               <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--ft-text)' }}>{t('title')}</div>
-              <div style={{ fontSize: '0.7rem', color: '#34d399', display: 'flex', alignItems: 'center', gap: 4 }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#34d399', display: 'inline-block' }} />
+              <div style={{ fontSize: '0.7rem', color: 'var(--ft-assistant-online-text)', display: 'flex', alignItems: 'center', gap: 4 }}>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--ft-assistant-online-text)', display: 'inline-block' }} />
                 {t('status')}
               </div>
             </div>
             {user && (
-              <div style={{ background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.2)', borderRadius: 8, padding: '3px 8px', fontSize: '0.72rem', fontWeight: 700, color: accent }}>
+              <div style={{ background: 'var(--ft-assistant-balance-bg)', border: '1px solid var(--ft-assistant-balance-border)', borderRadius: 8, padding: '3px 8px', fontSize: '0.72rem', fontWeight: 700, color: accent }}>
                 ₮{user.trustBalance}
               </div>
             )}
@@ -506,7 +506,7 @@ export default function TrustAssistant() {
             <div style={{ padding: '6px 14px', display: 'flex', gap: 6, flexWrap: 'wrap', flexShrink: 0 }}>
               {quickReplies.map(q => (
                 <button key={q} className="ta-quick" onClick={() => send(q)}
-                  style={{ background: 'rgba(56,189,248,0.08)', border: '1px solid rgba(56,189,248,0.2)', borderRadius: 999, padding: '5px 10px', fontSize: '0.72rem', color: accent, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s', whiteSpace: 'nowrap' }}>
+                  style={{ background: 'var(--ft-assistant-quick-bg)', border: '1px solid var(--ft-assistant-quick-border)', borderRadius: 999, padding: '5px 10px', fontSize: '0.72rem', color: accent, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s', whiteSpace: 'nowrap' }}>
                   {q}
                 </button>
               ))}
@@ -517,21 +517,21 @@ export default function TrustAssistant() {
           {messages.length >= 4 && !escalated && (
             <div style={{ padding: '4px 14px', flexShrink: 0 }}>
               <button className="ta-escalate" onClick={escalate} disabled={escalating}
-                style={{ width: '100%', background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.2)', borderRadius: 8, padding: '7px', fontSize: '0.75rem', color: '#fbbf24', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}>
+                style={{ width: '100%', background: 'var(--ft-assistant-escalate-bg)', border: '1px solid var(--ft-assistant-escalate-border)', borderRadius: 8, padding: '7px', fontSize: '0.75rem', color: 'var(--ft-assistant-escalate-text)', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s' }}>
                 {escalating ? t('escalation.creating') : t('escalation.talkToHuman')}
               </button>
             </div>
           )}
 
           {/* Input */}
-          <div style={{ padding: '10px 14px', borderTop: '1px solid rgba(56,189,248,0.1)', display: 'flex', gap: 8, flexShrink: 0 }}>
+          <div style={{ padding: '10px 14px', borderTop: '1px solid var(--ft-assistant-input-divider)', display: 'flex', gap: 8, flexShrink: 0 }}>
             <input
               ref={inputRef}
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), send())}
               placeholder={t('input.placeholder')}
-              style={{ flex: 1, background: 'var(--ft-surface)', border: '1px solid rgba(56,189,248,0.15)', borderRadius: 10, padding: '9px 12px', fontSize: '0.85rem', color: 'var(--ft-text)', outline: 'none', fontFamily: 'inherit' }}
+              style={{ flex: 1, background: 'var(--ft-surface)', border: '1px solid var(--ft-assistant-input-border)', borderRadius: 10, padding: '9px 12px', fontSize: 16, color: 'var(--ft-text)', outline: 'none', fontFamily: 'inherit' }}
             />
             <button className="ta-send" onClick={() => send()} disabled={!input.trim() || loading}
               style={{ background: accent, border: 'none', borderRadius: 10, width: 38, height: 38, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, opacity: !input.trim() || loading ? 0.5 : 1, transition: 'background 0.15s' }}>
@@ -540,7 +540,7 @@ export default function TrustAssistant() {
           </div>
 
           {/* Footer */}
-          <div style={{ textAlign: 'center', padding: '4px 0 8px', fontSize: '0.62rem', color: 'var(--ft-border-strong)', flexShrink: 0 }}>
+          <div style={{ textAlign: 'center', padding: '4px 0 8px', fontSize: '0.62rem', color: 'var(--ft-assistant-footer-text)', flexShrink: 0 }}>
             {t('footer')}
           </div>
         </div>
