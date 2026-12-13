@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react'
 import nextDynamic from 'next/dynamic'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useCurrency } from '@/context/CurrencyContext'
 import { useNativePlatform } from '@/lib/nativeApp'
 import NativeIOSRestriction from '@/components/NativeIOSRestriction'
@@ -609,6 +609,7 @@ function TransferModal({ walletData, onClose, onSuccess }: { walletData: WalletD
 }
 
 function WalletPageInner() {
+  const router = useRouter()
   const { currency: curr } = useCurrency()
   const nativePlatform = useNativePlatform()
   const sym = curr.symbol
@@ -831,6 +832,10 @@ function WalletPageInner() {
       }
       console.log('[wallet] /api/stripe/connect GET response', { status: res.status, ...d })
       if (!res.ok) {
+        if (d.code === 'country_required') {
+          router.push('/seller/connect')
+          return
+        }
         // Stripe Connect hasn't been enabled on the platform's Stripe
         // account yet — not a user-level error. Show the message a bit
         // longer so people actually read it.

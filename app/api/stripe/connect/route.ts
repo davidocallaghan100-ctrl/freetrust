@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient } from '@/lib/supabase/server'
 import { isHeldPayoutFlowEnabled } from '@/lib/settlement/held-payout'
+import { normalizeStripeConnectCountryCode } from '@/lib/stripe/connect-countries'
 
 const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-04-10' })
@@ -188,7 +189,7 @@ async function fetchProfileStripeFields(
 // GET — return onboarding link for current user, OR { onboarded: true } if
 // Stripe confirms the account has charges + payouts enabled (regardless of
 // whether the stripe_onboarded DB column is in sync).
-export async function GET() {
+export async function GET(req: NextRequest) {
   console.log('[GET /api/stripe/connect] start')
 
   if (!stripe) {
@@ -222,11 +223,32 @@ export async function GET() {
 
     // Create a new Connect account if none exists
     if (!accountId) {
+      const requestedCountry = req.nextUrl.searchParams.get('country')
+      if (requestedCountry === null || requestedCountry.trim() === '') {
+        return NextResponse.json(
+          {
+            error: 'Choose the country where your Stripe account is registered before continuing.',
+            code: 'country_required',
+          },
+          { status: 409 },
+        )
+      }
+      const accountCountry = normalizeStripeConnectCountryCode(requestedCountry)
+      if (!accountCountry) {
+        return NextResponse.json(
+          {
+            error: 'That country is not currently available for payouts from FreeTrust through Stripe Connect.',
+            code: 'unsupported_country',
+          },
+          { status: 400 },
+        )
+      }
+
       console.log(`[GET /api/stripe/connect] creating new Connect account for user=${user.id}`)
       try {
         const account = await stripe.accounts.create({
           type: 'express',
-          country: 'IE',
+          country: accountCountry,
           email: user.email!,
           capabilities: {
             card_payments: { requested: true },
@@ -312,6 +334,7 @@ export async function GET() {
         onboarded: true,
         charges_enabled: account.charges_enabled,
         payouts_enabled: account.payouts_enabled,
+        account_country: account.country,
         account_id: accountId,
       })
     }
@@ -339,7 +362,7 @@ export async function GET() {
     }
 
     console.log(`[GET /api/stripe/connect] returning onboarding url for account=${accountId}`)
-    return NextResponse.json({ url: onboardingUrl, account_id: accountId })
+    return NextResponse.json({ url: onboardingUrl, account_country: account.country, account_id: accountId })
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     console.error('[GET /api/stripe/connect] unhandled:', msg, err)
@@ -456,6 +479,7 @@ export async function POST(req: NextRequest) {
       charges_enabled: account.charges_enabled,
       payouts_enabled: account.payouts_enabled,
       details_submitted: account.details_submitted,
+      account_country: account.country,
       account_id: profile.stripe_account_id,
     })
   } catch (err) {

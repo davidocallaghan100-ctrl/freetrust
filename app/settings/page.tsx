@@ -3,6 +3,7 @@
 
 import { useEffect, useState, useRef, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
 import type { User } from '@supabase/supabase-js'
@@ -1576,20 +1577,6 @@ function ReferralTab() {
 function StripeTab({ profile }: { profile: Profile }) {
   const isConnected = !!profile.stripe_account_id
   const stripeFullyOnboarded = Boolean(profile.stripe_onboarded || profile.stripe_onboarding_complete)
-  const [connectUrl, setConnectUrl] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
-
-  const handleConnect = useCallback(async () => {
-    setLoading(true)
-    try {
-      const res = await fetch('/api/stripe/connect')
-      const data = await res.json()
-      if (data.url) setConnectUrl(data.url)
-    } catch {
-      // silently fail
-    }
-    setLoading(false)
-  }, [])
 
   return (
     <div>
@@ -1661,15 +1648,9 @@ function StripeTab({ profile }: { profile: Profile }) {
               Accept payments for your services, products, and events directly on FreeTrust. You keep 92–95% of every sale — FreeTrust only takes a small platform fee.
             </div>
 
-            {connectUrl ? (
-              <a href={connectUrl} className="stripe-btn" target="_blank" rel="noopener noreferrer">
-                Continue on Stripe →
-              </a>
-            ) : (
-              <button className="stripe-btn" onClick={handleConnect} disabled={loading}>
-                {loading ? 'Loading…' : 'Connect Stripe to get paid'}
-              </button>
-            )}
+            <Link href="/seller/connect" className="stripe-btn">
+              Choose country and connect Stripe →
+            </Link>
           </div>
         )}
       </div>

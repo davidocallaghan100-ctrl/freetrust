@@ -1,11 +1,18 @@
 'use client'
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { COUNTRIES_BY_CODE, countryLabel } from '@/lib/countries'
+import { STRIPE_CONNECT_COUNTRY_CODES } from '@/lib/stripe/connect-countries'
+
+const STRIPE_CONNECT_COUNTRIES = STRIPE_CONNECT_COUNTRY_CODES
+  .map(code => COUNTRIES_BY_CODE[code])
+  .sort((a, b) => a.name.localeCompare(b.name))
 
 export default function SellerConnectPage() {
   const [status, setStatus] = useState<'loading' | 'not_started' | 'pending' | 'complete'>('loading')
-  const [info, setInfo] = useState<{ charges_enabled?: boolean; payouts_enabled?: boolean; account_id?: string } | null>(null)
+  const [info, setInfo] = useState<{ charges_enabled?: boolean; payouts_enabled?: boolean; account_id?: string; account_country?: string | null } | null>(null)
   const [redirecting, setRedirecting] = useState(false)
+  const [selectedCountry, setSelectedCountry] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [paypalEmail, setPaypalEmail] = useState('')
   const [paypalSaving, setPaypalSaving] = useState(false)
@@ -62,7 +69,8 @@ export default function SellerConnectPage() {
     setRedirecting(true)
     try {
       setError(null)
-      const res = await fetch('/api/stripe/connect')
+      const countryQuery = status === 'not_started' ? `?country=${encodeURIComponent(selectedCountry)}` : ''
+      const res = await fetch(`/api/stripe/connect${countryQuery}`)
       const data = await res.json()
       if (!res.ok) {
         setError(data.error ?? `Could not start Stripe onboarding (HTTP ${res.status})`)
@@ -156,11 +164,29 @@ export default function SellerConnectPage() {
               <p style={{ color: 'var(--ft-text-tertiary)', fontSize: '0.88rem', lineHeight: 1.7, marginBottom: '1.25rem' }}>
                 Connect your bank account through Stripe to receive payments for your services and products. FreeTrust takes a small platform fee — you keep the rest, paid out directly to your bank.
               </p>
+              <label htmlFor="stripe-account-country" style={{ display: 'block', fontSize: '0.88rem', fontWeight: 700, marginBottom: 8 }}>
+                Country where your Stripe account is based
+              </label>
+              <select
+                id="stripe-account-country"
+                required
+                value={selectedCountry}
+                onChange={event => setSelectedCountry(event.target.value)}
+                style={{ width: '100%', minHeight: 48, marginBottom: 8, padding: '0.7rem 0.8rem', borderRadius: 10, border: '1px solid var(--ft-border-strong)', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontSize: 16 }}
+              >
+                <option value="">Choose your country</option>
+                {STRIPE_CONNECT_COUNTRIES.map(country => (
+                  <option key={country.code} value={country.code}>{country.flag} {country.name}</option>
+                ))}
+              </select>
+              <p style={{ color: 'var(--ft-text-tertiary)', fontSize: '0.76rem', lineHeight: 1.55, margin: '0 0 1.25rem' }}>
+                Choose the country where your Stripe account and payout details are registered. Stripe locks this country when the account is created. FreeTrust supports Stripe Connect payouts in the EEA, United Kingdom, United States, Canada, and Switzerland.
+              </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginBottom: '1.5rem' }}>
                 {[
                   { icon: '🔒', text: 'Bank-grade security via Stripe' },
                   { icon: '⚡', text: 'Fast payouts — 2 business days' },
-                  { icon: '🌍', text: 'Supports global accounts' },
+                  { icon: '🌍', text: 'EEA, UK, US, Canada & Switzerland' },
                   { icon: '📱', text: 'Apple Pay & Google Pay for buyers' },
                 ].map(({ icon, text }) => (
                   <div key={text} style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.88rem', color: 'var(--ft-text-secondary)' }}>
@@ -168,8 +194,8 @@ export default function SellerConnectPage() {
                   </div>
                 ))}
               </div>
-              <button onClick={startOnboarding} disabled={redirecting} style={{ width: '100%', background: 'linear-gradient(135deg,var(--ft-accent),#0284c7)', border: 'none', borderRadius: 10, padding: '0.85rem', fontSize: '1rem', fontWeight: 800, color: 'var(--ft-bg)', cursor: redirecting ? 'not-allowed' : 'pointer', opacity: redirecting ? 0.7 : 1 }}>
-                {redirecting ? 'Redirecting to Stripe…' : 'Connect Bank Account →'}
+              <button onClick={startOnboarding} disabled={redirecting || !selectedCountry} style={{ width: '100%', background: 'linear-gradient(135deg,var(--ft-accent),#0284c7)', border: 'none', borderRadius: 10, padding: '0.85rem', fontSize: '1rem', fontWeight: 800, color: 'var(--ft-bg)', cursor: redirecting || !selectedCountry ? 'not-allowed' : 'pointer', opacity: redirecting || !selectedCountry ? 0.55 : 1 }}>
+                {redirecting ? 'Redirecting to Stripe…' : 'Connect Stripe Account →'}
               </button>
             </div>
             <p style={{ textAlign: 'center', fontSize: '0.75rem', color: 'var(--ft-text-faint)' }}>
@@ -184,6 +210,11 @@ export default function SellerConnectPage() {
               <div style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>⏳</div>
               <h2 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--ft-warning-text)' }}>Onboarding incomplete</h2>
               <p style={{ color: 'var(--ft-text-tertiary)', fontSize: '0.88rem', lineHeight: 1.7 }}>Your Stripe account has been created but needs more information before you can accept payments.</p>
+              {info?.account_country && (
+                <p style={{ color: 'var(--ft-text-secondary)', fontSize: '0.82rem', lineHeight: 1.55, margin: '0.75rem 0 0' }}>
+                  Stripe account country: <strong>{countryLabel(info.account_country)}</strong>. Stripe does not allow this country to be changed after creation. If it is incorrect, contact us through the <Link href="/resolution-centre" style={{ color: 'var(--ft-accent)' }}>Resolution Centre</Link> before continuing.
+                </p>
+              )}
             </div>
             <button onClick={startOnboarding} disabled={redirecting} style={{ width: '100%', background: '#fbbf24', border: 'none', borderRadius: 10, padding: '0.85rem', fontSize: '1rem', fontWeight: 800, color: '#0f172a', cursor: redirecting ? 'not-allowed' : 'pointer', opacity: redirecting ? 0.7 : 1 }}>
               {redirecting ? 'Redirecting…' : 'Complete Setup →'}
