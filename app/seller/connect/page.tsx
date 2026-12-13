@@ -13,6 +13,10 @@ export default function SellerConnectPage() {
   const [info, setInfo] = useState<{ charges_enabled?: boolean; payouts_enabled?: boolean; account_id?: string; account_country?: string | null } | null>(null)
   const [redirecting, setRedirecting] = useState(false)
   const [selectedCountry, setSelectedCountry] = useState('')
+  const [replacementCountry, setReplacementCountry] = useState('')
+  const [replacementConfirmed, setReplacementConfirmed] = useState(false)
+  const [replacingAccount, setReplacingAccount] = useState(false)
+  const [replacementMessage, setReplacementMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [paypalEmail, setPaypalEmail] = useState('')
   const [paypalSaving, setPaypalSaving] = useState(false)
@@ -82,6 +86,28 @@ export default function SellerConnectPage() {
       setError(err instanceof Error ? err.message : 'Could not start Stripe onboarding')
     } finally {
       setRedirecting(false)
+    }
+  }
+
+  const startCountryReplacement = async () => {
+    if (!replacementCountry || !replacementConfirmed || replacementCountry === info?.account_country) return
+    setReplacingAccount(true)
+    setReplacementMessage(null)
+    setError(null)
+    try {
+      const res = await fetch('/api/stripe/connect/replace', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ country: replacementCountry, confirm: replacementConfirmed }),
+      })
+      const data = await res.json() as { url?: string; error?: string }
+      if (!res.ok) throw new Error(data.error ?? `Could not start country recovery (HTTP ${res.status})`)
+      if (data.url) window.location.href = data.url
+      else throw new Error('Stripe did not return a new onboarding link. Refresh Seller Payments to retry safely.')
+    } catch (err) {
+      setReplacementMessage(err instanceof Error ? err.message : 'Could not start country recovery')
+    } finally {
+      setReplacingAccount(false)
     }
   }
 
@@ -212,13 +238,61 @@ export default function SellerConnectPage() {
               <p style={{ color: 'var(--ft-text-tertiary)', fontSize: '0.88rem', lineHeight: 1.7 }}>Your Stripe account has been created but needs more information before you can accept payments.</p>
               {info?.account_country && (
                 <p style={{ color: 'var(--ft-text-secondary)', fontSize: '0.82rem', lineHeight: 1.55, margin: '0.75rem 0 0' }}>
-                  Stripe account country: <strong>{countryLabel(info.account_country)}</strong>. Stripe does not allow this country to be changed after creation. If it is incorrect, contact us through the <Link href="/resolution-centre" style={{ color: 'var(--ft-accent)' }}>Resolution Centre</Link> before continuing.
+                  Current Stripe account country: <strong>{countryLabel(info.account_country)}</strong>. Stripe locks this country when an account is created. Continue below only if this is the country where your Stripe account and payout details are registered.
                 </p>
               )}
             </div>
             <button onClick={startOnboarding} disabled={redirecting} style={{ width: '100%', background: '#fbbf24', border: 'none', borderRadius: 10, padding: '0.85rem', fontSize: '1rem', fontWeight: 800, color: '#0f172a', cursor: redirecting ? 'not-allowed' : 'pointer', opacity: redirecting ? 0.7 : 1 }}>
-              {redirecting ? 'Redirecting…' : 'Complete Setup →'}
+              {redirecting ? 'Redirecting…' : info?.account_country ? `Continue with ${countryLabel(info.account_country)} account →` : 'Complete Setup →'}
             </button>
+
+            <div style={{ marginTop: '1.25rem', background: 'var(--ft-surface)', border: '1px solid var(--ft-border-strong)', borderRadius: 16, padding: '1.25rem' }}>
+              <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800 }}>Need a different payout country?</h3>
+              <p style={{ color: 'var(--ft-text-tertiary)', fontSize: '0.82rem', lineHeight: 1.6, margin: '0.55rem 0 1rem' }}>
+                Stripe cannot change the country on your existing account. If it is wrong, FreeTrust can try to create a new account in your selected country after checking for payments, transfers, balances, orders, and settlement history. If anything is found or cannot be verified, we will stop for manual review. Your existing Stripe account will not be deleted.
+              </p>
+              <label htmlFor="stripe-replacement-country" style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, marginBottom: 7 }}>
+                Country where your Stripe account and payout details are registered
+              </label>
+              <select
+                id="stripe-replacement-country"
+                value={replacementCountry}
+                onChange={event => setReplacementCountry(event.target.value)}
+                style={{ width: '100%', minHeight: 48, marginBottom: 10, padding: '0.7rem 0.8rem', borderRadius: 10, border: '1px solid var(--ft-border-strong)', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontSize: 16 }}
+              >
+                <option value="">Choose a payout country</option>
+                {STRIPE_CONNECT_COUNTRIES.map(country => (
+                  <option key={country.code} value={country.code} disabled={country.code === info?.account_country}>
+                    {country.flag} {country.name}{country.code === info?.account_country ? ' (current account)' : ''}
+                  </option>
+                ))}
+              </select>
+              <p style={{ color: 'var(--ft-text-faint)', fontSize: '0.74rem', lineHeight: 1.5, margin: '0 0 0.85rem' }}>
+                Options are the countries currently eligible for cross-border payouts from FreeTrust’s Ireland-based Stripe platform, not every country where Stripe operates.
+              </p>
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: 9, color: 'var(--ft-text-secondary)', fontSize: '0.78rem', lineHeight: 1.5, marginBottom: 12, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={replacementConfirmed}
+                  onChange={event => setReplacementConfirmed(event.target.checked)}
+                  style={{ marginTop: 2, accentColor: '#2563eb' }}
+                />
+                <span>I confirm this is the country where my Stripe account or legal entity is registered. I understand this creates a new Stripe account; the old account stays at Stripe and cannot be merged.</span>
+              </label>
+              {replacementMessage && (
+                <div role="alert" style={{ marginBottom: 10, background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.28)', borderRadius: 10, padding: '0.75rem', color: 'var(--ft-danger-text)', fontSize: '0.8rem', lineHeight: 1.5 }}>
+                  {replacementMessage}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={startCountryReplacement}
+                disabled={replacingAccount || !replacementCountry || !replacementConfirmed || replacementCountry === info?.account_country}
+                style={{ width: '100%', background: '#2563eb', border: 'none', borderRadius: 10, padding: '0.8rem', fontSize: '0.9rem', fontWeight: 800, color: '#fff', cursor: replacingAccount ? 'wait' : 'pointer', opacity: replacingAccount || !replacementCountry || !replacementConfirmed || replacementCountry === info?.account_country ? 0.55 : 1 }}
+              >
+                {replacingAccount ? 'Checking account safety…' : 'Create a new account in this country →'}
+              </button>
+            </div>
           </div>
         )}
 
