@@ -5,6 +5,7 @@ export type ProfileCompletionRecord = {
   last_name?: string | null
   full_name?: string | null
   avatar_url?: string | null
+  cover_url?: unknown
   bio?: string | null
   location?: string | null
   hobbies?: unknown
@@ -81,6 +82,11 @@ export function hasRealName(profile: ProfileCompletionRecord | null | undefined)
 export function hasProfilePhoto(profile: ProfileCompletionRecord | null | undefined) {
   const avatar = cleanText(profile?.avatar_url)
   return /^https?:\/\//i.test(avatar) || avatar.startsWith('/')
+}
+
+export function hasCoverPhoto(profile: ProfileCompletionRecord | null | undefined) {
+  const cover = cleanText(profile?.cover_url)
+  return /^https?:\/\//i.test(cover) || cover.startsWith('/')
 }
 
 export function hasHobbies(profile: ProfileCompletionRecord | null | undefined) {

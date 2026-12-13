@@ -2,6 +2,7 @@
 
 import { useState, useEffect, type ReactNode } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { detectInAppBrowser, type InAppBrowserInfo } from '@/lib/auth/in-app-browser'
@@ -115,8 +116,7 @@ export default function RegisterPage() {
     : onboardingDestination
   const encodedOnboardingDestination = encodeURIComponent(postSignupDestination)
 
-  const [form, setForm] = useState({ first_name: '', last_name: '', email: '', password: '', confirm: '', website_url: '' })
-  const [agreeHuman, setAgreeHuman] = useState(false)
+  const [form, setForm] = useState({ full_name: '', email: '', password: '', website_url: '' })
   const [loading, setLoading] = useState(false)
   const [oauthLoading, setOauthLoading] = useState<OAuthProvider | null>(null)
   const [error, setError] = useState('')
@@ -128,7 +128,6 @@ export default function RegisterPage() {
   const [needsConfirmation, setNeedsConfirmation] = useState(false)
   const [confirmationEmail, setConfirmationEmail] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [showConfirm, setShowConfirm] = useState(false)
   const [trustToast, setTrustToast] = useState(false)
   const [inAppInfo, setInAppInfo] = useState<InAppBrowserInfo | null>(null)
 
@@ -140,22 +139,6 @@ export default function RegisterPage() {
     const t = setTimeout(() => router.push(onboardingDestination), 1500)
     return () => clearTimeout(t)
   }, [success, needsConfirmation, router, onboardingDestination])
-
-  // Password strength
-  const pwStrength = (() => {
-    const pw = form.password
-    if (!pw) return 0
-    let score = 0
-    if (pw.length >= 8) score++
-    if (pw.length >= 12) score++
-    if (/[A-Z]/.test(pw)) score++
-    if (/[0-9]/.test(pw)) score++
-    if (/[^A-Za-z0-9]/.test(pw)) score++
-    return score
-  })()
-
-  const pwLabel = ['', 'Weak', 'Fair', 'Good', 'Strong', 'Very strong'][Math.min(pwStrength, 5)]
-  const pwColor = ['', '#ef4444', '#f97316', '#eab308', '#22c55e', '#16a34a'][Math.min(pwStrength, 5)]
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value })
@@ -197,32 +180,26 @@ export default function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    if (!form.first_name.trim()) { setError('Please enter your first name.'); return }
-    if (!form.last_name.trim())  { setError('Please enter your last name.');  return }
-    if (!form.email) { setError('Please enter your email address.'); return }
+    const fullName = form.full_name.trim()
+    const nameParts = fullName.split(/\s+/).filter(Boolean)
+    const email = form.email.trim()
+    if (nameParts.length < 2) { setError('Please enter your full name.'); return }
+    if (!email) { setError('Please enter your email address.'); return }
     if (!form.password) { setError('Please choose a password.'); return }
-    // Strong password enforcement
-    if (form.password.length < 8) { setError('Password must be at least 8 characters.'); return }
-    if (!/[A-Z]/.test(form.password)) { setError('Password must contain at least one uppercase letter.'); return }
-    if (!/[0-9]/.test(form.password)) { setError('Password must contain at least one number.'); return }
-    if (!/[^A-Za-z0-9]/.test(form.password)) { setError('Password must contain at least one special character (e.g. ! @ # $).'); return }
-    if (form.password !== form.confirm) { setError('Passwords don\'t match.'); return }
+    if (form.password.length < 8) { setError('Please use at least 8 characters for your password.'); return }
 
-    // Honeypot: bots fill the hidden field, humans don't
+    // Quiet honeypot check; keep the field hidden from normal visitors.
     if (form.website_url) {
-      // Silently fake success so bots don't learn to bypass this
+      // Silently discard the submission without exposing the check.
       setSuccess(true)
       return
     }
-    if (!agreeHuman) { setError('Please confirm you are a real person to continue.'); return }
-
     setLoading(true)
     try {
-      const firstName = form.first_name.trim()
-      const lastName  = form.last_name.trim()
-      const fullName  = `${firstName} ${lastName}`.trim()
+      const firstName = nameParts[0]
+      const lastName = nameParts.slice(1).join(' ')
       const { data: signUpData, error } = await supabase.auth.signUp({
-        email: form.email,
+        email,
         password: form.password,
         options: {
           // handle_new_user() reads the name fields from raw_user_meta_data.
@@ -268,7 +245,6 @@ export default function RegisterPage() {
       // can silently return success with an empty identities array instead
       // of an error. Detect that here so the user isn't left thinking they
       // created a new account.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const identities = (signUpData.user as any)?.identities
       if (signUpData.user && Array.isArray(identities) && identities.length === 0) {
         throw new Error('An account with this email already exists. Try signing in instead.')
@@ -286,7 +262,7 @@ export default function RegisterPage() {
         void issueSignupBonus()
         setSuccess(true)
       } else {
-        setConfirmationEmail(form.email)
+        setConfirmationEmail(email)
         setNeedsConfirmation(true)
         setSuccess(true)
       }
@@ -346,182 +322,281 @@ export default function RegisterPage() {
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         .auth-page {
           min-height: 100vh;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          padding: 16px;
-          background: #0f172a;
+          padding: 0 28px 36px;
+          background: #f7faff;
+          color: #102142;
           position: relative;
           overflow-x: hidden;
-          overflow-y: auto;
+          font-family: inherit;
         }
-        .auth-page::before {
-          content: '';
-          position: absolute;
-          inset: 0;
-          background-image:
-            linear-gradient(rgba(56,189,248,0.04) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(56,189,248,0.04) 1px, transparent 1px);
-          background-size: 40px 40px;
-          pointer-events: none;
+        .signup-header {
+          max-width: 1320px;
+          min-height: 78px;
+          margin: 0 auto;
+          display: grid;
+          grid-template-columns: auto 1fr auto;
+          align-items: center;
+          gap: 30px;
+          border-bottom: 1px solid #e8edf5;
         }
-        .blob { position: absolute; border-radius: 50%; filter: blur(70px); pointer-events: none; }
-        .blob-1 { width: 320px; height: 320px; background: radial-gradient(circle, rgba(16,185,129,0.12) 0%, transparent 70%); top: -100px; left: -80px; }
-        .blob-2 { width: 280px; height: 280px; background: radial-gradient(circle, rgba(56,189,248,0.1) 0%, transparent 70%); bottom: -80px; right: -60px; }
+        .auth-logo {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          text-decoration: none;
+          white-space: nowrap;
+        }
+        .auth-logo-mark {
+          width: 40px;
+          height: 40px;
+          border-radius: 10px;
+          display: block;
+          object-fit: cover;
+          flex-shrink: 0;
+          box-shadow: 0 3px 12px rgba(20,100,220,0.12);
+        }
+        .auth-logo-text { font-size: 19px; font-weight: 800; color: #122449; letter-spacing: -0.35px; }
+        .auth-logo-text span { color: #0b6be8; }
+        .signup-nav { display: flex; align-items: center; justify-content: center; gap: 30px; }
+        .signup-nav a { color: #52617b; font-size: 14px; font-weight: 550; transition: color 0.15s; }
+        .signup-nav a:hover { color: #0b67df; }
+        .signup-header-actions { display: flex; align-items: center; gap: 12px; }
+        .signup-header-hint { color: #64728a; font-size: 13px; white-space: nowrap; }
+        .header-login {
+          display: inline-flex;
+          min-height: 42px;
+          align-items: center;
+          justify-content: center;
+          padding: 0 18px;
+          color: #0a5fce;
+          background: #fff;
+          border: 1px solid #b7c9e5;
+          border-radius: 999px;
+          font-size: 14px;
+          font-weight: 650;
+          text-decoration: none;
+          transition: background 0.15s, border-color 0.15s;
+        }
+        .header-login:hover { background: #f1f7ff; border-color: #83a9e3; }
+        .signup-main {
+          width: 100%;
+          max-width: 1240px;
+          min-height: calc(100vh - 115px);
+          margin: 0 auto;
+          padding: 42px 0 46px;
+          display: grid;
+          grid-template-columns: minmax(0, 1.12fr) minmax(390px, 0.88fr);
+          align-items: center;
+          gap: clamp(36px, 6vw, 82px);
+        }
+        .signup-hero { min-width: 0; }
+        .hero-heading {
+          max-width: 700px;
+          margin: 0 0 18px;
+          color: #102143;
+          font-size: clamp(42px, 5.1vw, 64px);
+          font-weight: 820;
+          line-height: 1.06;
+          letter-spacing: -0.055em;
+        }
+        .hero-heading span { color: #0b6be8; }
+        .hero-sub {
+          max-width: 590px;
+          color: #33415d;
+          font-size: clamp(16px, 1.35vw, 19px);
+          line-height: 1.55;
+        }
+        .benefit-list { display: grid; gap: 14px; margin: 24px 0 24px; }
+        .benefit-item { display: flex; align-items: center; gap: 12px; }
+        .benefit-icon {
+          display: flex;
+          width: 44px;
+          height: 44px;
+          flex: 0 0 44px;
+          align-items: center;
+          justify-content: center;
+          color: #0b68e5;
+          background: #eaf2ff;
+          border-radius: 50%;
+        }
+        .benefit-icon svg { width: 23px; height: 23px; }
+        .benefit-copy strong { display: block; color: #132448; font-size: 15px; font-weight: 750; line-height: 1.3; }
+        .benefit-copy span { display: block; margin-top: 2px; color: #64728a; font-size: 13px; line-height: 1.4; }
+        .community-photo {
+          display: block;
+          position: relative;
+          width: 100%;
+          height: 260px;
+          overflow: hidden;
+          border-radius: 20px;
+          box-shadow: 0 12px 28px rgba(20,45,90,0.12);
+        }
+        .community-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 48%; }
         .auth-card {
           position: relative;
           z-index: 1;
           width: 100%;
-          max-width: 420px;
-          background: rgba(30,41,59,0.65);
-          border: 1px solid rgba(16,185,129,0.18);
-          border-radius: 20px;
-          padding: 32px 28px;
-          backdrop-filter: blur(20px);
-          -webkit-backdrop-filter: blur(20px);
-          box-shadow: 0 0 0 1px rgba(16,185,129,0.05), 0 24px 48px rgba(0,0,0,0.45);
+          max-width: 480px;
+          justify-self: end;
+          padding: 30px;
+          background: #fff;
+          border: 1px solid #e2e9f3;
+          border-radius: 22px;
+          box-shadow: 0 20px 60px rgba(19,42,81,0.10);
         }
-        .auth-logo { display: flex; align-items: center; gap: 8px; text-decoration: none; margin-bottom: 24px; }
-        .auth-logo-mark {
-          width: 34px; height: 34px;
-          border-radius: 9px;
-          display: block;
-          object-fit: cover;
-          flex-shrink: 0;
-          box-shadow: 0 0 18px rgba(16,185,129,0.22);
-        }
-        .auth-logo-text { font-size: 18px; font-weight: 800; color: #f1f5f9; letter-spacing: -0.3px; }
-        .auth-logo-text span { color: #38bdf8; }
-
         .trust-toast {
           position: fixed;
           bottom: 24px;
           right: 24px;
-          background: linear-gradient(135deg, rgba(56,189,248,0.15), rgba(52,211,153,0.1));
-          border: 1px solid rgba(56,189,248,0.3);
+          background: #edf5ff;
+          border: 1px solid #b9d5ff;
           border-radius: 12px;
           padding: 12px 18px;
           font-size: 14px;
           font-weight: 600;
-          color: #38bdf8;
+          color: #075bc8;
           z-index: 9999;
           animation: slideIn 0.3s ease;
           display: flex;
           align-items: center;
           gap: 8px;
-          box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+          box-shadow: 0 8px 24px rgba(20,45,90,0.12);
         }
         @keyframes slideIn {
           from { transform: translateY(20px); opacity: 0; }
           to { transform: translateY(0); opacity: 1; }
         }
 
-        .perks-strip {
+        .auth-heading { color: #122449; font-size: 25px; font-weight: 780; letter-spacing: -0.035em; margin-bottom: 4px; }
+        .auth-sub { color: #68758b; font-size: 14px; line-height: 1.5; margin-bottom: 18px; }
+        .account-type-label { color: #62718b; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+        .intent-switch {
           display: flex;
-          align-items: center;
-          gap: 12px;
-          background: rgba(16,185,129,0.07);
-          border: 1px solid rgba(16,185,129,0.15);
+          gap: 4px;
+          padding: 4px;
+          margin-bottom: 16px;
+          background: #f4f7fc;
+          border: 1px solid #e4eaf3;
           border-radius: 10px;
-          padding: 10px 12px;
-          margin-bottom: 22px;
-          flex-wrap: wrap;
         }
-        .perk { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #6ee7b7; font-weight: 500; }
-
-        .auth-heading { font-size: 22px; font-weight: 800; color: #f1f5f9; letter-spacing: -0.4px; margin-bottom: 4px; }
-        .auth-sub { font-size: 14px; color: #64748b; margin-bottom: 20px; }
-        .auth-sub a { color: #38bdf8; text-decoration: none; font-weight: 600; }
-        .auth-sub a:hover { text-decoration: underline; }
-
-        .oauth-list { display: grid; gap: 10px; margin-bottom: 2px; }
-        .btn-oauth {
-          width: 100%;
-          display: flex; align-items: center; justify-content: center; gap: 10px;
-          padding: 13px 16px;
-          background: #fff;
-          border: none; border-radius: 12px;
-          color: #1e293b; font-size: 15px; font-weight: 600;
-          cursor: pointer; transition: all 0.15s;
+        .intent-btn {
+          flex: 1;
+          min-height: 40px;
+          border: 1px solid transparent;
+          background: transparent;
+          color: #64728a;
+          border-radius: 7px;
+          padding: 8px 12px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
           font-family: inherit;
-          box-shadow: 0 1px 4px rgba(0,0,0,0.35);
-          min-height: 48px;
+          transition: background 0.15s, color 0.15s, border-color 0.15s;
         }
-        .btn-oauth:hover:not(:disabled) { background: #f8fafc; transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0,0,0,0.3); }
-        .btn-oauth:disabled { opacity: 0.6; cursor: not-allowed; }
-
-        .auth-divider { display: flex; align-items: center; gap: 10px; margin: 16px 0; }
-        .auth-divider-line { flex: 1; height: 1px; background: rgba(148,163,184,0.15); }
-        .auth-divider-text { font-size: 12px; color: #475569; white-space: nowrap; }
-
-        .auth-field { margin-bottom: 12px; }
-        .auth-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        @media (max-width: 420px) { .auth-row { grid-template-columns: 1fr; gap: 0; } }
-        .auth-label { font-size: 13px; font-weight: 500; color: #94a3b8; display: block; margin-bottom: 5px; }
+        .intent-btn.active {
+          color: #075bc8;
+          background: #fff;
+          border-color: #d2e2fa;
+          box-shadow: 0 1px 3px rgba(16,47,91,0.07);
+        }
+        .auth-field { margin-bottom: 11px; }
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
         .auth-input-wrap { position: relative; }
+        .field-icon { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: #1568d6; pointer-events: none; }
+        .field-icon svg { width: 100%; height: 100%; }
         .auth-input {
           width: 100%;
-          background: rgba(15,23,42,0.7);
-          border: 1px solid rgba(148,163,184,0.18);
+          min-height: 50px;
+          padding: 12px 14px;
+          background: #fff;
+          border: 1px solid #d7e0ed;
           border-radius: 10px;
-          padding: 11px 14px;
+          color: #172847;
+          font-family: inherit;
           font-size: 16px;
-          color: #f1f5f9;
           outline: none;
-          transition: border-color 0.2s, box-shadow 0.2s;
-          font-family: inherit;
+          transition: border-color 0.18s, box-shadow 0.18s;
           -webkit-appearance: none;
-          min-height: 46px;
         }
-        .auth-input::placeholder { color: #334155; }
-        .auth-input:focus { border-color: rgba(16,185,129,0.45); box-shadow: 0 0 0 3px rgba(16,185,129,0.1); }
+        .auth-input.has-leading-icon { padding-left: 43px; }
         .auth-input.has-toggle { padding-right: 48px; }
-
+        .auth-input::placeholder { color: #8793a6; }
+        .auth-input:focus { border-color: #4d91ef; box-shadow: 0 0 0 3px rgba(25,111,231,0.12); }
         .pw-toggle {
-          position: absolute; right: 4px; top: 50%;
+          position: absolute;
+          top: 50%;
+          right: 3px;
+          display: flex;
+          width: 44px;
+          height: 44px;
+          align-items: center;
+          justify-content: center;
           transform: translateY(-50%);
-          background: none; border: none;
-          color: #475569; cursor: pointer;
-          display: flex; align-items: center; justify-content: center;
-          width: 44px; height: 44px; font-size: 14px;
+          color: #64728a;
+          background: none;
+          border: none;
+          cursor: pointer;
         }
-        .pw-toggle:hover { color: #94a3b8; }
-
-        .pw-strength { margin-top: 6px; }
-        .pw-strength-bar {
-          height: 3px;
-          background: rgba(148,163,184,0.15);
-          border-radius: 99px;
-          overflow: hidden;
-          margin-bottom: 4px;
-        }
-        .pw-strength-fill { height: 100%; border-radius: 99px; transition: width 0.3s, background 0.3s; }
-        .pw-strength-label { font-size: 11px; }
-
+        .pw-toggle svg { width: 19px; height: 19px; }
+        .pw-toggle:hover { color: #0b66dc; }
         .auth-error {
-          background: rgba(239,68,68,0.08);
-          border: 1px solid rgba(239,68,68,0.25);
-          border-radius: 10px;
-          padding: 11px 13px;
-          font-size: 13px; color: #fca5a5;
-          margin-bottom: 14px;
-          display: flex; align-items: flex-start; gap: 8px; line-height: 1.45;
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
+          margin-bottom: 12px;
+          padding: 10px 12px;
+          color: #9d2f27;
+          background: #fff4f2;
+          border: 1px solid #f2c7c2;
+          border-radius: 9px;
+          font-size: 13px;
+          line-height: 1.45;
         }
-
         .btn-primary {
-          width: 100%; padding: 13px;
-          background: linear-gradient(135deg, #10b981, #059669);
-          border: none; border-radius: 12px;
-          color: #fff; font-size: 15px; font-weight: 700;
-          cursor: pointer; transition: opacity 0.15s, transform 0.15s;
+          display: flex;
+          width: 100%;
+          min-height: 50px;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          padding: 12px 16px;
+          color: #fff;
+          background: #0b6bea;
+          border: 0;
+          border-radius: 10px;
+          box-shadow: 0 5px 13px rgba(11,107,234,0.18);
           font-family: inherit;
-          min-height: 48px;
-          display: flex; align-items: center; justify-content: center; gap: 6px;
+          font-size: 15px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
         }
-        .btn-primary:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
-        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
-
+        .btn-primary:hover:not(:disabled) { background: #075bc9; transform: translateY(-1px); box-shadow: 0 8px 18px rgba(11,107,234,0.22); }
+        .btn-primary:disabled { opacity: 0.58; cursor: not-allowed; }
+        .auth-divider { display: flex; align-items: center; gap: 11px; margin: 17px 0 13px; }
+        .auth-divider-line { flex: 1; height: 1px; background: #e4eaf2; }
+        .auth-divider-text { color: #7a879b; font-size: 12px; white-space: nowrap; }
+        .oauth-list { display: grid; gap: 9px; }
+        .btn-oauth {
+          display: flex;
+          width: 100%;
+          min-height: 46px;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          padding: 11px 16px;
+          background: #fff;
+          border: 1px solid #d8e1ed;
+          border-radius: 10px;
+          color: #263651;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: background 0.15s, border-color 0.15s;
+          font-family: inherit;
+        }
+        .btn-oauth:hover:not(:disabled) { background: #f6faff; border-color: #b6cce9; }
+        .btn-oauth:disabled { opacity: 0.6; cursor: not-allowed; }
         .spinner {
           display: inline-block;
           width: 15px; height: 15px;
@@ -534,63 +609,59 @@ export default function RegisterPage() {
         @keyframes spin { to { transform: rotate(360deg); } }
 
         .auth-terms {
+          margin-top: 12px;
+          color: #78859a;
           font-size: 11px;
-          color: #475569;
           text-align: center;
-          margin-top: 14px;
           line-height: 1.6;
         }
-        .auth-terms a { color: #38bdf8; text-decoration: none; }
+        .auth-terms a { color: #075fcf; text-decoration: none; font-weight: 600; }
         .auth-terms a:hover { text-decoration: underline; }
-
-        .real-person-banner {
-          display: flex; align-items: center; gap: 8px;
-          background: rgba(52,211,153,0.07);
-          border: 1px solid rgba(52,211,153,0.2);
-          border-radius: 10px;
-          padding: 9px 12px;
-          margin-bottom: 18px;
-          font-size: 12px; color: #6ee7b7; font-weight: 600;
-        }
-        .human-checkbox-row {
-          display: flex; align-items: flex-start; gap: 10px;
-          margin-bottom: 14px;
-          background: rgba(56,189,248,0.04);
-          border: 1px solid rgba(56,189,248,0.15);
-          border-radius: 10px;
-          padding: 11px 13px;
-          cursor: pointer;
-        }
-        .human-checkbox-row input[type="checkbox"] { margin-top: 2px; flex-shrink: 0; accent-color: #38bdf8; width: 15px; height: 15px; cursor: pointer; }
-        .human-checkbox-label { font-size: 12px; color: #94a3b8; line-height: 1.5; user-select: none; }
-
-        .intent-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
-        .intent-btn { border: 1px solid rgba(148,163,184,0.18); background: rgba(15,23,42,0.55); color: #94a3b8; border-radius: 12px; padding: 10px 11px; text-align: left; cursor: pointer; font-family: inherit; }
-        .intent-btn strong { display: block; color: #e2e8f0; font-size: 13px; margin-bottom: 3px; }
-        .intent-btn span { display: block; font-size: 11px; line-height: 1.35; }
-        .intent-btn.active { border-color: rgba(56,189,248,0.5); background: rgba(56,189,248,0.1); box-shadow: 0 0 0 1px rgba(56,189,248,0.08); }
-
-        .success-box { text-align: center; padding: 8px 0; }
+        .success-box { text-align: center; padding: 12px 0; }
         .success-icon {
           width: 64px; height: 64px;
-          background: rgba(16,185,129,0.1);
-          border: 1px solid rgba(16,185,129,0.25);
+          background: #eaf2ff;
+          border: 1px solid #c9dcf8;
           border-radius: 50%;
           display: flex; align-items: center; justify-content: center;
           font-size: 28px;
           margin: 0 auto 18px;
         }
-        .success-heading { font-size: 22px; font-weight: 800; color: #f1f5f9; margin-bottom: 8px; }
-        .success-sub { font-size: 14px; color: #64748b; line-height: 1.65; margin-bottom: 20px; }
-
-        @media (max-width: 420px) {
-          .auth-card { padding: 22px 16px; border-radius: 16px; }
-          .auth-heading { font-size: 20px; }
-          .intent-switch { grid-template-columns: 1fr; }
-          .perks-strip { gap: 8px; padding: 8px 10px; }
-          .perk { font-size: 11px; }
-          .btn-oauth { font-size: 14px; }
-          .trust-toast { bottom: 16px; right: 16px; left: 16px; }
+        .success-heading { color: #122449; font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+        .success-sub { color: #68758b; font-size: 14px; line-height: 1.65; margin-bottom: 20px; }
+        @media (max-width: 1020px) {
+          .signup-header { gap: 18px; }
+          .signup-nav { gap: 18px; }
+          .signup-header-hint { display: none; }
+          .signup-main { grid-template-columns: minmax(0, 1fr) minmax(360px, 0.92fr); gap: 32px; }
+          .hero-heading { font-size: clamp(40px, 5.5vw, 56px); }
+          .community-photo { height: 230px; }
+        }
+        @media (max-width: 760px) {
+          .auth-page { padding: 0 16px 28px; }
+          .signup-header { min-height: 68px; grid-template-columns: 1fr auto; gap: 12px; }
+          .auth-logo-mark { width: 36px; height: 36px; }
+          .auth-logo-text { font-size: 18px; }
+          .signup-nav { display: none; }
+          .signup-header-actions { gap: 8px; }
+          .header-login { min-height: 40px; padding: 0 15px; }
+          .signup-main { min-height: auto; display: flex; flex-direction: column; align-items: stretch; gap: 18px; padding: 25px 0 12px; }
+          .hero-heading { max-width: 520px; margin-bottom: 9px; font-size: clamp(30px, 8vw, 38px); line-height: 1.08; letter-spacing: -0.045em; }
+          .hero-sub { max-width: 540px; font-size: 15px; line-height: 1.45; }
+          .benefit-list, .community-photo { display: none; }
+          .auth-card { max-width: none; justify-self: stretch; padding: 23px 20px 20px; border-radius: 18px; }
+          .auth-heading { font-size: 23px; }
+          .auth-sub { margin-bottom: 15px; font-size: 13px; }
+          .intent-switch { margin-bottom: 13px; }
+          .auth-field { margin-bottom: 10px; }
+          .auth-input { min-height: 49px; font-size: 16px; }
+          .btn-primary { min-height: 49px; }
+          .btn-oauth { min-height: 45px; font-size: 14px; }
+          .trust-toast { right: 16px; bottom: 16px; left: 16px; }
+        }
+        @media (max-width: 360px) {
+          .auth-page { padding-right: 12px; padding-left: 12px; }
+          .auth-card { padding-right: 16px; padding-left: 16px; }
         }
       `}</style>
 
@@ -619,14 +690,81 @@ export default function RegisterPage() {
       )}
 
       <div className="auth-page">
-        <div className="blob blob-1" />
-        <div className="blob blob-2" />
-
-        <div className="auth-card">
+        <header className="signup-header">
           <Link href="/" className="auth-logo">
-            <img className="auth-logo-mark" src="/icons/freetrust-logo-website-20260521.png" alt="FreeTrust" />
+            <Image className="auth-logo-mark" src="/icons/freetrust-logo-website-20260521.png" alt="FreeTrust" width={40} height={40} />
             <span className="auth-logo-text">Free<span>Trust</span></span>
           </Link>
+          <nav className="signup-nav" aria-label="Main navigation">
+            <Link href="/">Explore</Link>
+            <Link href="/services">Services</Link>
+            <Link href="/products">Products</Link>
+            <Link href="/communities">Community</Link>
+          </nav>
+          <div className="signup-header-actions">
+            <span className="signup-header-hint">Already have an account?</span>
+            <Link href="/login" className="header-login">Log in</Link>
+          </div>
+        </header>
+
+        <main className="signup-main">
+          <section className="signup-hero" aria-labelledby="signup-headline">
+            <h1 className="hero-heading" id="signup-headline">
+              Connect. Collaborate.<br />
+              <span>Grow together.</span>
+            </h1>
+            <p className="hero-sub">
+              Discover useful services, products and people in a community built on trust.
+            </p>
+
+            <div className="benefit-list">
+              <div className="benefit-item">
+                <span className="benefit-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M2.5 4h2l2.2 11h11.6l2.2-7.5H6" />
+                    <circle cx="9" cy="19" r="1.25" />
+                    <circle cx="18" cy="19" r="1.25" />
+                  </svg>
+                </span>
+                <span className="benefit-copy">
+                  <strong>Buy &amp; sell</strong>
+                  <span>Explore products and services.</span>
+                </span>
+              </div>
+              <div className="benefit-item">
+                <span className="benefit-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 3 19 6v5c0 4.5-2.8 7.8-7 10-4.2-2.2-7-5.5-7-10V6l7-3Z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                </span>
+                <span className="benefit-copy">
+                  <strong>Build trust</strong>
+                  <span>Clear profiles and transparent reviews.</span>
+                </span>
+              </div>
+              <div className="benefit-item">
+                <span className="benefit-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="9" cy="8" r="3" />
+                    <circle cx="17" cy="9" r="2.5" />
+                    <path d="M3.5 19c.4-3.1 2.2-5 5.5-5s5.1 1.9 5.5 5" />
+                    <path d="M15 14c2.9-.2 4.7 1.4 5.2 4" />
+                  </svg>
+                </span>
+                <span className="benefit-copy">
+                  <strong>Grow your network</strong>
+                  <span>Meet people and organisations with shared interests.</span>
+                </span>
+              </div>
+            </div>
+
+            <div className="community-photo">
+              <Image src="/signup-assets/community-collaboration.webp" alt="People sharing ideas around a laptop" width={1000} height={500} priority />
+            </div>
+          </section>
+
+          <div className="auth-card">
 
           {success && needsConfirmation ? (
             <div className="success-box">
@@ -635,26 +773,25 @@ export default function RegisterPage() {
               <p className="success-sub">
                 We&rsquo;ve sent a confirmation link to
                 <br />
-                <strong style={{ color: '#f1f5f9' }}>{confirmationEmail}</strong>
+                <strong style={{ color: '#14264a' }}>{confirmationEmail}</strong>
               </p>
               <div style={{
-                background: 'rgba(56,189,248,0.06)',
-                border: '1px solid rgba(56,189,248,0.18)',
+                background: '#f1f7ff',
+                border: '1px solid #d6e6fb',
                 borderRadius: 10,
                 padding: '14px 16px',
                 margin: '20px 0 16px',
                 fontSize: 13,
-                color: '#cbd5e1',
+                color: '#43536e',
                 lineHeight: 1.6,
                 textAlign: 'left',
               }}>
-                <strong style={{ color: '#38bdf8' }}>Next step:</strong> click the link in that email
-                to activate your account. You&rsquo;ll then get <strong style={{ color: '#38bdf8' }}>₮200 Trust</strong>
-                {' '}as a founding member bonus and be redirected to {signupIntent === 'business' ? 'organisation setup' : 'profile setup'}.
+                Click the link in that email to finish creating your account. We&rsquo;ll then guide you through
+                {' '}{signupIntent === 'business' ? 'setting up your organisation' : 'setting up your profile'}.
               </div>
               <p style={{ fontSize: 12, color: '#64748b', textAlign: 'center', margin: 0 }}>
                 Can&rsquo;t find it? Check your spam folder or{' '}
-                <Link href="/login" style={{ color: '#38bdf8' }}>sign in</Link>
+                <Link href="/login" style={{ color: '#0b65d9' }}>sign in</Link>
                 {' '}if you already have an account.
               </p>
             </div>
@@ -671,200 +808,116 @@ export default function RegisterPage() {
             </div>
           ) : (
             <>
-              <div className="auth-heading">Join FreeTrust</div>
-              <p className="auth-sub">Already have an account? <Link href="/login">Sign in →</Link></p>
+              <div className="auth-heading">Create your account</div>
+              <p className="auth-sub">A thoughtful community to connect and grow.</p>
 
-              <div className="perks-strip">
-                <div className="perk">✅ Free forever</div>
-                <div className="perk">🙋 Real people only</div>
-                <div className="perk">₮ Earn ₮200 on signup</div>
-              </div>
-
-              <div className="real-person-banner">
-                <span style={{ fontSize: '16px' }}>🛡️</span>
-                <span>No bots. No fake profiles. <strong>Real trust.</strong> FreeTrust is a human-only platform.</span>
-              </div>
-
-              <div className="intent-switch" aria-label="Choose signup type">
-                <button type="button" className={`intent-btn${signupIntent === 'individual' ? ' active' : ''}`} onClick={() => setIntent('individual')}>
-                  <strong>Sign up as a person</strong>
-                  <span>Set up your member profile.</span>
+              <div className="account-type-label">I&rsquo;m joining as</div>
+              <div className="intent-switch" role="group" aria-label="Account type">
+                <button
+                  type="button"
+                  className={`intent-btn${signupIntent === 'individual' ? ' active' : ''}`}
+                  aria-pressed={signupIntent === 'individual'}
+                  onClick={() => setIntent('individual')}
+                >
+                  Personal
                 </button>
-                <button type="button" className={`intent-btn${signupIntent === 'business' ? ' active' : ''}`} onClick={() => setIntent('business')}>
-                  <strong>Sign up as a business</strong>
-                  <span>Create an organisation page after signup.</span>
+                <button
+                  type="button"
+                  className={`intent-btn${signupIntent === 'business' ? ' active' : ''}`}
+                  aria-pressed={signupIntent === 'business'}
+                  onClick={() => setIntent('business')}
+                >
+                  Business
                 </button>
-              </div>
-
-              <div style={{
-                display: 'flex', alignItems: 'flex-start', gap: 8,
-                background: 'rgba(251,191,36,0.07)',
-                border: '1px solid rgba(251,191,36,0.2)',
-                borderRadius: 10,
-                padding: '10px 12px',
-                marginBottom: 18,
-                fontSize: 12,
-                color: '#fde68a',
-                lineHeight: 1.55,
-              }}>
-                <span style={{ fontSize: 15, flexShrink: 0 }}>📷</span>
-                <span>
-                  <strong>Real face photo required.</strong> During onboarding you&rsquo;ll upload a profile photo showing your face. Accounts without a genuine face photo will be archived. No logos, avatars, or stock images.
-                </span>
-              </div>
-
-               {visibleOauthProviders.length > 0 && (
-                 <div className="oauth-list" aria-label="Social sign-up options">
-                 {visibleOauthProviders.map(({ provider, label, icon, queryParams }) => {
-                  const isLoading = oauthLoading === provider
-                  return (
-                    <button
-                      key={provider}
-                      className="btn-oauth"
-                      type="button"
-                      onClick={() => handleOAuthSignup(provider, queryParams)}
-                      disabled={oauthLoading !== null}
-                    >
-                      {isLoading ? (
-                        <span className="spinner" style={{ borderColor: 'rgba(30,41,59,0.2)', borderTopColor: '#1e293b' }} />
-                      ) : icon}
-                      {isLoading ? 'Redirecting…' : label}
-                    </button>
-                  )
-                 })}
-                 </div>
-               )}
-
-               {isNativeApp && (
-                 <div style={{
-                   background: 'rgba(16,185,129,0.06)',
-                   border: '1px solid rgba(16,185,129,0.16)',
-                   borderRadius: 10,
-                   padding: '10px 12px',
-                   color: '#94a3b8',
-                   fontSize: 12,
-                   lineHeight: 1.5,
-                   marginBottom: 16,
-                 }}>
-                   Create your account with email directly in the FreeTrust app.
-                 </div>
-               )}
-
-              <div className="auth-divider">
-                <div className="auth-divider-line" />
-                <span className="auth-divider-text">or register with email</span>
-                <div className="auth-divider-line" />
               </div>
 
               <form id="email-form" onSubmit={handleSubmit} noValidate>
-                <div className="auth-row">
-                  <div className="auth-field">
-                    <label className="auth-label" htmlFor="reg-first-name">First name</label>
-                    <input
-                      id="reg-first-name"
-                      className="auth-input"
-                      name="first_name"
-                      type="text"
-                      autoComplete="given-name"
-                      autoCapitalize="words"
-                      placeholder="David"
-                      value={form.first_name}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-                  <div className="auth-field">
-                    <label className="auth-label" htmlFor="reg-last-name">Last name</label>
-                    <input
-                      id="reg-last-name"
-                      className="auth-input"
-                      name="last_name"
-                      type="text"
-                      autoComplete="family-name"
-                      autoCapitalize="words"
-                      placeholder="O&rsquo;Callaghan"
-                      value={form.last_name}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-                </div>
                 <div className="auth-field">
-                  <label className="auth-label" htmlFor="reg-email">Email address</label>
-                  <input
-                    id="reg-email"
-                    className="auth-input"
-                    name="email"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck="false"
-                    placeholder="you@example.com"
-                    value={form.email}
-                    onChange={handleChange}
-                  />
-                </div>
-                <div className="auth-field">
-                  <label className="auth-label" htmlFor="reg-password">Password</label>
+                  <label className="sr-only" htmlFor="reg-full-name">Full name</label>
                   <div className="auth-input-wrap">
+                    <span className="field-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="8" r="3.2" />
+                        <path d="M5 20c.5-3.4 2.8-5.4 7-5.4s6.5 2 7 5.4" />
+                      </svg>
+                    </span>
+                    <input
+                      id="reg-full-name"
+                      className="auth-input has-leading-icon"
+                      name="full_name"
+                      type="text"
+                      autoComplete="name"
+                      autoCapitalize="words"
+                      placeholder="Full name"
+                      value={form.full_name}
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="auth-field">
+                  <label className="sr-only" htmlFor="reg-email">Email address</label>
+                  <div className="auth-input-wrap">
+                    <span className="field-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="5" width="18" height="14" rx="2" />
+                        <path d="m4 7 8 6 8-6" />
+                      </svg>
+                    </span>
+                    <input
+                      id="reg-email"
+                      className="auth-input has-leading-icon"
+                      name="email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck="false"
+                      placeholder="Email address"
+                      value={form.email}
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="auth-field">
+                  <label className="sr-only" htmlFor="reg-password">Password (at least 8 characters)</label>
+                  <div className="auth-input-wrap">
+                    <span className="field-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="4" y="10" width="16" height="11" rx="2" />
+                        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                        <path d="M12 14v3" />
+                      </svg>
+                    </span>
                     <input
                       id="reg-password"
-                      className="auth-input has-toggle"
+                      className="auth-input has-leading-icon has-toggle"
                       name="password"
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="new-password"
-                      placeholder="Min. 8 characters"
+                      placeholder="Password (8+ characters)"
+                      minLength={8}
                       value={form.password}
                       onChange={handleChange}
+                      required
                     />
-                    <button type="button" className="pw-toggle" onClick={() => setShowPassword(p => !p)} aria-label={showPassword ? 'Hide' : 'Show'}>
-                      {showPassword ? '🙈' : '👁️'}
+                    <button
+                      type="button"
+                      className="pw-toggle"
+                      onClick={() => setShowPassword(p => !p)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M2.5 12s3.3-6.2 9.5-6.2 9.5 6.2 9.5 6.2-3.3 6.2-9.5 6.2S2.5 12 2.5 12Z" />
+                        <circle cx="12" cy="12" r="2.8" />
+                        {showPassword && <path d="m4 4 16 16" />}
+                      </svg>
                     </button>
                   </div>
-                  {form.password && (
-                    <div className="pw-strength">
-                      <div className="pw-strength-bar">
-                        <div
-                          className="pw-strength-fill"
-                          style={{ width: `${(pwStrength / 5) * 100}%`, background: pwColor }}
-                        />
-                      </div>
-                      <span className="pw-strength-label" style={{ color: pwColor }}>{pwLabel}</span>
-                    </div>
-                  )}
                 </div>
-                <div className="auth-field">
-                  <label className="auth-label" htmlFor="reg-confirm">Confirm password</label>
-                  <div className="auth-input-wrap">
-                    <input
-                      id="reg-confirm"
-                      className="auth-input has-toggle"
-                      name="confirm"
-                      type={showConfirm ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      placeholder="Repeat your password"
-                      value={form.confirm}
-                      onChange={handleChange}
-                      style={{
-                        borderColor: form.confirm && form.password !== form.confirm
-                          ? 'rgba(239,68,68,0.4)'
-                          : form.confirm && form.password === form.confirm
-                            ? 'rgba(16,185,129,0.4)'
-                            : undefined
-                      }}
-                    />
-                    <button type="button" className="pw-toggle" onClick={() => setShowConfirm(p => !p)} aria-label={showConfirm ? 'Hide' : 'Show'}>
-                      {showConfirm ? '🙈' : '👁️'}
-                    </button>
-                  </div>
-                  {form.confirm && form.password === form.confirm && (
-                    <div style={{ fontSize: '11px', color: '#10b981', marginTop: '4px' }}>✓ Passwords match</div>
-                  )}
-                </div>
-
-                {/* Honeypot — hidden from humans, filled by bots */}
+                {/* Hidden honeypot for quiet abuse filtering. */}
                 <div style={{ position: 'absolute', left: '-9999px', opacity: 0, pointerEvents: 'none', tabIndex: -1 } as React.CSSProperties} aria-hidden="true">
                   <input
                     name="website_url"
@@ -876,18 +929,6 @@ export default function RegisterPage() {
                   />
                 </div>
 
-                {/* Real-person acknowledgement */}
-                <label className="human-checkbox-row">
-                  <input
-                    type="checkbox"
-                    checked={agreeHuman}
-                    onChange={e => setAgreeHuman(e.target.checked)}
-                  />
-                  <span className="human-checkbox-label">
-                    I confirm I am a real person and will not use automated tools or fake identities on this platform.
-                  </span>
-                </label>
-
                 {error && (
                   <div className="auth-error">
                     <span>⚠️</span>
@@ -895,21 +936,50 @@ export default function RegisterPage() {
                   </div>
                 )}
 
-                <button type="submit" className="btn-primary" disabled={loading || !agreeHuman}>
+                <button type="submit" className="btn-primary" disabled={loading}>
                   {loading && <span className="spinner" />}
-                  {loading ? 'Creating account…' : 'Create free account'}
+                  {loading ? 'Creating account…' : 'Create account'}
                 </button>
 
                 <p className="auth-terms">
-                  By signing up you agree to our{' '}
+                  By creating an account, you agree to our{' '}
                   <Link href="/terms">Terms of Service</Link> and{' '}
                   <Link href="/privacy">Privacy Policy</Link>.
-                  You&apos;ll receive ₮200 Trust tokens to start.
                 </p>
               </form>
+
+              {visibleOauthProviders.length > 0 && (
+                <>
+                  <div className="auth-divider">
+                    <div className="auth-divider-line" />
+                    <span className="auth-divider-text">or continue with</span>
+                    <div className="auth-divider-line" />
+                  </div>
+                  <div className="oauth-list" aria-label="Social sign-up options">
+                    {visibleOauthProviders.map(({ provider, label, icon, queryParams }) => {
+                      const isLoading = oauthLoading === provider
+                      return (
+                        <button
+                          key={provider}
+                          className="btn-oauth"
+                          type="button"
+                          onClick={() => handleOAuthSignup(provider, queryParams)}
+                          disabled={oauthLoading !== null}
+                        >
+                          {isLoading ? (
+                            <span className="spinner" style={{ borderColor: 'rgba(30,41,59,0.2)', borderTopColor: '#1e293b' }} />
+                          ) : icon}
+                          {isLoading ? 'Redirecting…' : label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </>
+              )}
             </>
           )}
         </div>
+        </main>
       </div>
     </>
   )

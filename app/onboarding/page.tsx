@@ -3,7 +3,7 @@ import React, { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { compressImage } from '@/lib/image-compression'
-import { isCommunityVisibleProfile } from '@/lib/profile/completion'
+import { hasCoverPhoto, isCommunityVisibleProfile } from '@/lib/profile/completion'
 
 const SKILLS = ['Design','Development','Marketing','Writing','Sales','Finance','Operations','Photography','Video','Music','Coaching','Legal','Consulting','Education','Data','AI / Automation','Sustainability','Community','Healthcare','Trades']
 const CATEGORIES = ['Tech & Software','Design & Creative','Marketing & Growth','Finance & Business','Legal & Compliance','Education & Learning','Health & Wellness','Trades & Services','Food & Catering','Arts & Culture','Community & Charity','Events & Entertainment']
@@ -70,15 +70,14 @@ export default function OnboardingPage() {
   // Both are REQUIRED before the user can leave step 2.
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
-  const [nameError, setNameError] = useState<string | null>(null)
+  const [profileError, setProfileError] = useState<string | null>(null)
   const [bio, setBio] = useState('')
   const [location, setLocation] = useState('')
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [photoUploading, setPhotoUploading] = useState(false)
-  // Cover photo is OPTIONAL — users can skip it and continue. Uploaded
-  // via /api/upload/media (same pattern as products/gigs) so the file
-  // goes through the server-side MIME sniffing + HEIC-safe upload path
-  // instead of direct client-to-Supabase-storage like the avatar does.
+  const [photoError, setPhotoError] = useState<string | null>(null)
+  // Uploaded via /api/upload/media for server-side MIME sniffing and
+  // the HEIC-safe upload path used elsewhere in the app.
   const [coverUrl, setCoverUrl] = useState<string | null>(null)
   const [coverUploading, setCoverUploading] = useState(false)
   const [coverError, setCoverError] = useState<string | null>(null)
@@ -187,10 +186,12 @@ export default function OnboardingPage() {
   }
 
   const handlePhotoUpload = async (rawFile: File) => {
+    setPhotoError(null)
+    setProfileError(null)
     setPhotoUploading(true)
     try {
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
+      if (!user) throw new Error('Please sign in again to add your photo.')
       // Avatars get an aggressive 1 MB cap — they're displayed at
       // ≤128 px so anything bigger is pure waste. Also fixes HTTP 413
       // on mobile camera selfies (8–15 MB originals).
@@ -200,23 +201,23 @@ export default function OnboardingPage() {
       const { error } = await supabase.storage
         .from('avatars')
         .upload(path, file, { contentType: file.type, upsert: true })
-      if (!error) {
-        const { data } = supabase.storage.from('avatars').getPublicUrl(path)
-        setAvatarUrl(data.publicUrl)
-        await supabase.from('profiles').update({ avatar_url: data.publicUrl }).eq('id', user.id)
-      }
-    } catch { /* silent */ }
+      if (error) throw new Error('Could not upload that photo. Please try again.')
+      const { data } = supabase.storage.from('avatars').getPublicUrl(path)
+      setAvatarUrl(data.publicUrl)
+      await supabase.from('profiles').update({ avatar_url: data.publicUrl }).eq('id', user.id)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not upload that photo. Please try again.'
+      setPhotoError(message)
+    }
     finally { setPhotoUploading(false) }
   }
 
-  // Cover photo upload — goes through /api/upload/media so it benefits
-  // from the HEIC-safe MIME sniffing and the synthetic-path sanitiser
-  // landed in 097ecd2. Does NOT block onboarding progression: if the
-  // upload fails we show an inline error but the Continue button stays
-  // enabled.
+  // Cover photo upload goes through /api/upload/media so it benefits
+  // from the HEIC-safe MIME sniffing and synthetic-path sanitiser.
   const handleCoverUpload = async (rawFile: File) => {
     setCoverUploading(true)
     setCoverError(null)
+    setProfileError(null)
     try {
       // Client-side compression — mobile camera photos are 8–15 MB and
       // exceed Vercel's 4.5 MB body limit (HTTP 413). Shrinks to ~2 MB
@@ -338,7 +339,7 @@ export default function OnboardingPage() {
         .ob-chip { padding: 0.4rem 0.85rem; border-radius: 999px; font-size: 0.8rem; cursor: pointer; border: 1px solid rgba(148,163,184,0.2); background: transparent; color: var(--ft-text-secondary); transition: all 0.12s; }
         .ob-chip.active { background: rgba(56,189,248,0.1); border-color: rgba(56,189,248,0.35); color: var(--ft-accent); font-weight: 600; }
         .ob-chip:hover { border-color: rgba(56,189,248,0.3); color: var(--ft-text-secondary); }
-        .ob-input { width: 100%; background: var(--ft-bg); border: 1px solid rgba(56,189,248,0.15); border-radius: 10px; padding: 0.75rem 1rem; font-size: 0.92rem; color: var(--ft-text); outline: none; box-sizing: border-box; font-family: inherit; }
+        .ob-input { width: 100%; background: var(--ft-bg); border: 1px solid rgba(56,189,248,0.15); border-radius: 10px; padding: 0.75rem 1rem; font-size: 16px; color: var(--ft-text); outline: none; box-sizing: border-box; font-family: inherit; }
         .ob-input:focus { border-color: rgba(56,189,248,0.4); }
         .ob-label { font-size: 0.8rem; font-weight: 600; color: var(--ft-text-tertiary); margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.06em; display: block; }
         .ob-btn-primary { width: 100%; padding: 0.85rem; background: linear-gradient(135deg,var(--ft-accent),#0284c7); border: none; border-radius: 10px; font-size: 0.95rem; font-weight: 700; color: var(--ft-bg); cursor: pointer; transition: opacity 0.15s; font-family: inherit; }
@@ -387,7 +388,7 @@ export default function OnboardingPage() {
           <div>
             <div style={{ marginBottom: '1.75rem' }}>
               <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--ft-text)', margin: '0 0 0.3rem' }}>Set up your profile</h2>
-              <p style={{ color: 'var(--ft-text-tertiary)', fontSize: '0.88rem', margin: 0 }}>Required before your account is visible to members — bio is optional and can be added later</p>
+              <p style={{ color: 'var(--ft-text-tertiary)', fontSize: '0.88rem', margin: 0 }}>Add a profile photo, cover photo and a few details to finish setting up.</p>
             </div>
 
             {/* Photo upload */}
@@ -414,8 +415,13 @@ export default function OnboardingPage() {
                   {photoUploading ? 'Uploading…' : avatarUrl ? '✓ Change photo' : 'Upload photo'}
                 </button>
                 <div style={{ fontSize: '0.72rem', color: avatarUrl ? '#34d399' : 'var(--ft-danger)', fontWeight: 600 }}>
-                  {avatarUrl ? '✓ Photo set' : '* Required — must show your face'}
+                  {avatarUrl ? '✓ Photo added' : 'Required to continue'}
                 </div>
+                {photoError && (
+                  <div style={{ fontSize: '0.72rem', color: '#fca5a5', marginTop: '0.35rem' }}>
+                    {photoError}
+                  </div>
+                )}
               </div>
               <input
                 ref={photoInputRef}
@@ -426,7 +432,7 @@ export default function OnboardingPage() {
               />
             </div>
 
-            {/* Cover photo upload (optional — does NOT gate Continue) */}
+            {/* Required cover photo — selected during post-signup profile setup */}
             <div style={{ marginBottom: '1.5rem' }}>
               <div
                 onClick={() => !coverUploading && coverInputRef.current?.click()}
@@ -445,7 +451,7 @@ export default function OnboardingPage() {
                   justifyContent: 'center',
                   transition: 'border-color 0.15s',
                 }}
-                title="Upload cover photo (optional)"
+                title="Add cover photo"
               >
                 {coverUrl ? (
                   <>
@@ -477,7 +483,7 @@ export default function OnboardingPage() {
                       {coverUploading ? 'Uploading…' : 'Add cover photo'}
                     </div>
                     <div style={{ fontSize: '0.7rem', color: 'var(--ft-text-faint)', marginTop: '0.15rem' }}>
-                      Optional — can skip and add later
+                      Required to continue
                     </div>
                   </div>
                 )}
@@ -509,7 +515,7 @@ export default function OnboardingPage() {
                   <input
                     className="ob-input"
                     value={firstName}
-                    onChange={e => { setFirstName(e.target.value); setNameError(null) }}
+                    onChange={e => { setFirstName(e.target.value); setProfileError(null) }}
                     placeholder="David"
                     autoComplete="given-name"
                     autoCapitalize="words"
@@ -520,16 +526,16 @@ export default function OnboardingPage() {
                   <input
                     className="ob-input"
                     value={lastName}
-                    onChange={e => { setLastName(e.target.value); setNameError(null) }}
+                    onChange={e => { setLastName(e.target.value); setProfileError(null) }}
                     placeholder="O&rsquo;Callaghan"
                     autoComplete="family-name"
                     autoCapitalize="words"
                   />
                 </div>
               </div>
-              {nameError && (
+              {profileError && (
                 <div style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)', borderRadius: 10, padding: '0.55rem 0.8rem', fontSize: '0.78rem', color: '#fca5a5' }}>
-                  ⚠️ {nameError}
+                  {profileError}
                 </div>
               )}
               <div>
@@ -546,9 +552,9 @@ export default function OnboardingPage() {
               </div>
             </div>
 
-            {!avatarUrl && firstName.trim() && lastName.trim() && (
-              <div style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)', borderRadius: 10, padding: '0.6rem 0.85rem', fontSize: '0.8rem', color: '#fca5a5', marginBottom: '0.75rem' }}>
-                📷 A real photo of your face is required. Accounts without one will be archived.
+            {(!avatarUrl || !hasCoverPhoto({ cover_url: coverUrl })) && firstName.trim() && lastName.trim() && (
+              <div style={{ fontSize: '0.78rem', color: 'var(--ft-text-tertiary)', marginBottom: '0.75rem' }}>
+                Add both photos above to continue.
               </div>
             )}
             <div style={{ display: 'flex', gap: '0.75rem' }}>
@@ -556,20 +562,17 @@ export default function OnboardingPage() {
               <button
                 className="ob-btn-primary"
                 onClick={() => {
-                  // Hard gate — both names must be non-empty before we
-                  // can move past this step. Show an inline banner if
-                  // either is blank so the reason is obvious on mobile
-                  // where the disabled button can look like dead UI.
-                  if (!firstName.trim()) return setNameError('Please enter your first name.')
-                  if (!lastName.trim())  return setNameError('Please enter your last name.')
-                  if (!avatarUrl)        return setNameError('A real face photo is required to join FreeTrust.')
-                  if (location.trim().length < 2) return setNameError('Please add your city or location.')
-                  setNameError(null)
+                  if (!firstName.trim()) return setProfileError('Please enter your first name.')
+                  if (!lastName.trim())  return setProfileError('Please enter your last name.')
+                  if (!avatarUrl)        return setProfileError('Please add a profile photo.')
+                  if (!hasCoverPhoto({ cover_url: coverUrl })) return setProfileError('Please add a cover photo.')
+                  if (location.trim().length < 2) return setProfileError('Please add your city or location.')
+                  setProfileError(null)
                   next()
                 }}
-                disabled={!firstName.trim() || !lastName.trim() || !avatarUrl || location.trim().length < 2 || photoUploading}
+                disabled={!firstName.trim() || !lastName.trim() || !avatarUrl || !hasCoverPhoto({ cover_url: coverUrl }) || location.trim().length < 2 || photoUploading || coverUploading}
               >
-                {photoUploading ? 'Uploading…' : 'Continue →'}
+                {photoUploading || coverUploading ? 'Uploading…' : 'Continue →'}
               </button>
             </div>
           </div>
@@ -767,7 +770,7 @@ export default function OnboardingPage() {
             {continueAfterSetup && (
               <button
                 className="ob-btn-primary"
-                onClick={() => { window.location.href = continueAfterSetup }}
+                onClick={() => router.push(continueAfterSetup)}
                 style={{ marginBottom: '1rem' }}
               >
                 Continue to my Agent →
@@ -777,7 +780,7 @@ export default function OnboardingPage() {
             {/* First action buttons */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginBottom: '1rem' }}>
               {FIRST_ACTIONS.map(a => (
-                <button key={a.id} className="ob-action-btn" onClick={() => { window.location.href = a.href }}>
+                <button key={a.id} className="ob-action-btn" onClick={() => router.push(a.href)}>
                   <span style={{ fontSize: '1.3rem' }}>{a.icon}</span>
                   <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>{a.label}</span>
                   <span style={{ marginLeft: 'auto', color: 'var(--ft-accent)', fontSize: '0.8rem' }}>→</span>
@@ -787,7 +790,7 @@ export default function OnboardingPage() {
 
             <button
               className="ob-btn-primary"
-              onClick={() => { window.location.href = '/dashboard' }}
+              onClick={() => router.push('/dashboard')}
             >
               Go to my dashboard →
             </button>

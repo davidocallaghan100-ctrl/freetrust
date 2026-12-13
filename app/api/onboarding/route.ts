@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { toPgTagArray } from '@/lib/supabase/text-array'
-import { hasProfilePhoto, hasRealName } from '@/lib/profile/completion'
+import { hasCoverPhoto, hasProfilePhoto, hasRealName } from '@/lib/profile/completion'
 
 // POST /api/onboarding — save onboarding profile data
 // NOTE: ₮200 trust is awarded exclusively in /auth/callback on signup.
@@ -45,10 +45,13 @@ export async function POST(request: NextRequest) {
       : []
 
     if (!hasRealName({ first_name: firstNameClean, last_name: lastNameClean, full_name: fullNameClean })) {
-      return NextResponse.json({ error: 'Please enter your real first and last name.' }, { status: 400 })
+      return NextResponse.json({ error: 'Please enter your first and last name.' }, { status: 400 })
     }
     if (!hasProfilePhoto({ avatar_url })) {
-      return NextResponse.json({ error: 'A real profile photo is required before your account can be completed.' }, { status: 400 })
+      return NextResponse.json({ error: 'Please add a profile photo to continue.' }, { status: 400 })
+    }
+    if (!hasCoverPhoto({ cover_url })) {
+      return NextResponse.json({ error: 'Please add a cover photo to continue.' }, { status: 400 })
     }
     if (locationClean.length < 2) {
       return NextResponse.json({ error: 'Please add your city or location.' }, { status: 400 })
@@ -101,9 +104,7 @@ export async function POST(request: NextRequest) {
     // Some older production schemas do not have skills/interests/purpose.
     // Do not write those optional UI-only arrays here; keep onboarding focused
     // on the columns the current production profile schema actually supports.
-    // cover_url is optional — the onboarding UI doesn't gate Continue on it.
-    // Only include it in the update when the client actually sent a value so
-    // we don't overwrite a cover the user set via the settings page with null.
+    // The post-signup onboarding step requires both profile and cover photos.
     //
     // hobbies is a text[] column added by 20260414000000_profiles_hobbies.sql.
     // It's encoded via toPgTagArray() to sidestep the PostgREST "The string
@@ -115,7 +116,7 @@ export async function POST(request: NextRequest) {
       account_type: account_type ?? 'individual',
       onboarding_complete: true,
     }
-    if (cover_url) extendedUpdates.cover_url = cover_url
+    extendedUpdates.cover_url = cover_url
     extendedUpdates.hobbies = toPgTagArray(hobbiesClean)
 
     const { error: extendedError } = await supabase
