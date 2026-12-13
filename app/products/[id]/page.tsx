@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useCurrency } from '@/context/CurrencyContext'
+import { useTheme } from '@/context/ThemeContext'
 import { createClient as createAnonClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import ListingQualityBadge from '@/components/marketplace/ListingQualityBadge'
@@ -128,6 +129,7 @@ export default function ProductDetailPage() {
   const params = useParams()
   const router = useRouter()
   const { format: formatCurrency } = useCurrency()
+  const { theme } = useTheme()
   const nativePlatform = useNativePlatform()
   const id = typeof params.id === 'string' ? params.id : ''
 
@@ -294,14 +296,14 @@ export default function ProductDetailPage() {
   }, [authChecked, currentUserId, isAdmin, listing?.id, listing?.seller_id, listing?.title])
 
   // ─── Theme ─────────────────────────────────────────────────────────────────
-  const bg = '#030712'
-  const card = '#111827'
-  const border = 'rgba(139,92,246,0.15)'
-  const accent = '#8b5cf6'
+  const bg = 'var(--ft-product-page-bg)'
+  const card = 'var(--ft-product-page-card)'
+  const border = 'var(--ft-product-page-border)'
+  const accent = 'var(--ft-product-page-accent)'
   const accentSky = 'var(--ft-accent)'
   const text = 'var(--ft-text)'
   const muted = 'var(--ft-text-tertiary)'
-  const subtle = '#1f2937'
+  const subtle = 'var(--ft-product-page-input-bg)'
 
   // ─── Loading state ──────────────────────────────────────────────────────────
   if (loading) {
@@ -424,13 +426,13 @@ export default function ProductDetailPage() {
         }
         .pd-thumb:hover { border-color: ${accent} !important; }
         .pd-tab:hover { color: var(--ft-text-secondary) !important; }
-        .pd-tag:hover { background: rgba(139,92,246,0.12) !important; color: ${accent} !important; }
+        .pd-tag:hover { background: var(--ft-product-page-accent-soft) !important; color: var(--ft-product-page-accent) !important; }
         .pd-btn-pri:hover { filter: brightness(1.1); }
-        .pd-btn-sec:hover { background: rgba(139,92,246,0.08) !important; border-color: ${accent} !important; }
+        .pd-btn-sec:hover { background: var(--ft-product-page-accent-soft) !important; border-color: var(--ft-product-page-accent) !important; }
         .pd-img-nav { opacity: 0; transition: opacity 0.15s; }
         .pd-img-wrap:hover .pd-img-nav { opacity: 1; }
         @media (max-width: 768px) { .pd-img-nav { opacity: 1 !important; } }
-        .pd-seller-msg:hover { background: rgba(139,92,246,0.15) !important; }
+        .pd-seller-msg:hover { background: var(--ft-product-page-accent-soft) !important; }
       `}</style>
 
       {/* ── Breadcrumb ── */}
@@ -446,7 +448,7 @@ export default function ProductDetailPage() {
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
             {isOwner && (
               <>
-                <Link href={`/products/${id}/edit`} style={{ background: 'rgba(139,92,246,0.15)', border: '1px solid rgba(139,92,246,0.35)', color: '#8b5cf6', padding: '0.3rem 0.85rem', borderRadius: 999, fontSize: '0.75rem', fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
+                <Link href={`/products/${id}/edit`} style={{ background: 'var(--ft-product-page-accent-soft)', border: '1px solid var(--ft-product-page-accent-border)', color: accent, padding: '0.3rem 0.85rem', borderRadius: 999, fontSize: '0.75rem', fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
                   ✏️ Edit
                 </Link>
                 <button onClick={() => setShowDeleteModal(true)}
@@ -477,7 +479,7 @@ export default function ProductDetailPage() {
                 style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
               />
               {/* Type badge */}
-              <span style={{ position: 'absolute', top: 14, right: 14, background: isDigital ? 'rgba(139,92,246,0.9)' : isService ? 'rgba(52,211,153,0.9)' : 'rgba(56,189,248,0.9)', color: '#fff', fontSize: '0.65rem', fontWeight: 800, padding: '3px 8px', borderRadius: 999 }}>
+              <span style={{ position: 'absolute', top: 14, right: 14, background: isService ? 'rgba(52,211,153,0.9)' : isDigital ? 'var(--ft-product-page-digital-badge)' : 'var(--ft-product-page-physical-badge)', color: isService ? '#052e16' : '#fff', fontSize: '0.65rem', fontWeight: 800, padding: '3px 8px', borderRadius: 999 }}>
                 {isDigital ? 'DIGITAL' : isService ? 'SERVICE' : 'PHYSICAL'}
               </span>
               {/* Out of stock overlay */}
@@ -506,7 +508,7 @@ export default function ProductDetailPage() {
             {images.length > 1 && (
               <div className="pd-thumbs" style={{ display: 'flex', gap: '0.6rem', marginTop: '0.75rem', overflowX: 'auto', paddingBottom: 4 }}>
                 {images.map((url, i) => (
-                  <button key={i} className="pd-thumb" onClick={() => setImgIdx(i)} style={{ flexShrink: 0, width: 64, height: 64, borderRadius: 10, overflow: 'hidden', border: `2px solid ${i === safeImgIdx ? accent : 'rgba(139,92,246,0.15)'}`, cursor: 'pointer', padding: 0 }}>
+                  <button key={i} className="pd-thumb" onClick={() => setImgIdx(i)} style={{ flexShrink: 0, width: 64, height: 64, borderRadius: 10, overflow: 'hidden', border: `2px solid ${i === safeImgIdx ? accent : border}`, cursor: 'pointer', padding: 0 }}>
                     <img src={url} alt={`${listing.title} image ${i + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                   </button>
                 ))}
@@ -520,7 +522,7 @@ export default function ProductDetailPage() {
             {/* Badges + title */}
             <div>
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
-                <span style={{ background: 'rgba(139,92,246,0.1)', border: `1px solid rgba(139,92,246,0.25)`, color: accent, fontSize: '0.7rem', fontWeight: 700, padding: '3px 10px', borderRadius: 999 }}>
+                <span style={{ background: 'var(--ft-product-page-accent-soft)', border: '1px solid var(--ft-product-page-accent-border)', color: accent, fontSize: '0.7rem', fontWeight: 700, padding: '3px 10px', borderRadius: 999 }}>
                   {listing.product_type.charAt(0).toUpperCase() + listing.product_type.slice(1)}
                 </span>
                 <span style={{ background: 'rgba(100,116,139,0.15)', color: 'var(--ft-text-secondary)', fontSize: '0.7rem', fontWeight: 600, padding: '3px 10px', borderRadius: 999 }}>{conditionLabel}</span>
@@ -642,7 +644,7 @@ export default function ProductDetailPage() {
                 </button>
               ) : (
                 <>
-                  <button className="pd-btn-pri" onClick={handleBuyNow} disabled={buyLoading} style={{ flex: 1, background: 'linear-gradient(135deg,#8b5cf6,#6d28d9)', color: '#fff', border: 'none', borderRadius: 12, padding: '1rem', fontWeight: 800, fontSize: '0.95rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 4px 20px rgba(139,92,246,0.3)', transition: 'filter 0.2s' }}>
+                  <button className="pd-btn-pri" onClick={handleBuyNow} disabled={buyLoading} style={{ flex: 1, background: 'var(--ft-product-page-gradient)', color: '#fff', border: 'none', borderRadius: 12, padding: '1rem', fontWeight: 800, fontSize: '0.95rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: 'var(--ft-product-page-shadow)', transition: 'filter 0.2s' }}>
                     ⚡ {buyLoading ? 'Loading…' : isService ? 'Book Now' : 'Buy Now'}
                   </button>
                   <button className="pd-btn-sec" onClick={handleAddToCart} style={{ flex: 1, background: card, color: cartAdded ? '#34d399' : text, border: `1.5px solid ${cartAdded ? 'rgba(52,211,153,0.4)' : border}`, borderRadius: 12, padding: '1rem', fontWeight: 700, fontSize: '0.95rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'all 0.2s' }}>
@@ -749,7 +751,7 @@ export default function ProductDetailPage() {
               <div style={{ background: card, border: `1px solid ${border}`, borderRadius: 14, padding: '1rem', display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
                 <div style={{ position: 'relative', flexShrink: 0 }}>
                   <img
-                    src={listing.seller.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(sellerDisplayName(listing.seller))}&background=8b5cf6&color=fff&size=48`}
+                    src={listing.seller.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(sellerDisplayName(listing.seller))}&background=${theme === 'light' ? '0369a1' : '8b5cf6'}&color=fff&size=48`}
                     alt={sellerDisplayName(listing.seller)}
                     style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover', display: 'block', border: `2px solid ${border}` }}
                   />
@@ -775,7 +777,7 @@ export default function ProductDetailPage() {
                       className="pd-seller-msg"
                       onClick={() => listing.seller && messageSeller(listing.seller.id, listing.title)}
                       disabled={msgLoading}
-                      style={{ background: 'rgba(139,92,246,0.08)', border: `1px solid rgba(139,92,246,0.2)`, color: accent, padding: '0.4rem 0.85rem', borderRadius: 8, fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', transition: 'background 0.15s', opacity: msgLoading ? 0.6 : 1, fontFamily: 'inherit' }}
+                      style={{ background: 'var(--ft-product-page-accent-soft)', border: '1px solid var(--ft-product-page-accent-border)', color: accent, padding: '0.4rem 0.85rem', borderRadius: 8, fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', transition: 'background 0.15s', opacity: msgLoading ? 0.6 : 1, fontFamily: 'inherit' }}
                     >
                       {msgLoading ? '...' : '💬 Message'}
                     </button>
@@ -788,7 +790,7 @@ export default function ProductDetailPage() {
             {listing.tags.length > 0 && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                 {listing.tags.map(tag => (
-                  <Link key={tag} href={`/search?q=${encodeURIComponent(tag)}`} className="pd-tag" style={{ background: 'rgba(139,92,246,0.06)', border: `1px solid rgba(139,92,246,0.12)`, color: muted, fontSize: '0.72rem', fontWeight: 600, padding: '4px 12px', borderRadius: 999, textDecoration: 'none', transition: 'all 0.15s' }}>
+                  <Link key={tag} href={`/search?q=${encodeURIComponent(tag)}`} className="pd-tag" style={{ background: 'var(--ft-product-page-accent-soft)', border: `1px solid ${border}`, color: muted, fontSize: '0.72rem', fontWeight: 600, padding: '4px 12px', borderRadius: 999, textDecoration: 'none', transition: 'all 0.15s' }}>
                     #{tag}
                   </Link>
                 ))}

@@ -109,6 +109,10 @@ export default function CollabPage() {
           background: #1e3a5f;
           border-color: var(--ft-accent);
         }
+        [data-theme="light"] .modal-option:hover {
+          background: var(--ft-accent-soft);
+          color: var(--ft-text);
+        }
         .hero-badge {
           display: inline-flex;
           align-items: center;

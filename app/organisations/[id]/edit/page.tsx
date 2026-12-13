@@ -276,14 +276,14 @@ export default function EditOrgPage() {
   }
 
   // ─── Theme ─────────────────────────────────────────────────────────────────
-  const bg = '#030712'
-  const card = '#111827'
-  const border = 'rgba(139,92,246,0.2)'
-  const accent = '#8b5cf6'
+  const bg = 'var(--ft-bg)'
+  const card = 'var(--ft-surface)'
+  const border = 'var(--ft-border-strong)'
+  const accent = 'var(--ft-accent)'
   const text = 'var(--ft-text)'
   const muted = 'var(--ft-text-tertiary)'
   const inputStyle = {
-    width: '100%', background: '#1f2937', border: '1px solid rgba(139,92,246,0.2)',
+    width: '100%', background: 'var(--ft-bg)', border: '1px solid var(--ft-border-strong)',
     borderRadius: 10, padding: '0.75rem 1rem', color: text, fontSize: '0.9rem',
     outline: 'none', boxSizing: 'border-box' as const,
   }
@@ -316,13 +316,13 @@ export default function EditOrgPage() {
 
   return (
     <main className="ft-page-content" style={{ minHeight: '100vh', background: bg, color: text, fontFamily: 'system-ui, sans-serif', paddingBottom: 100 }}>
-      <style>{`input:focus, textarea:focus, select:focus { border-color: ${accent} !important; box-shadow: 0 0 0 3px rgba(139,92,246,0.15); }`}</style>
+      <style>{`input:focus, textarea:focus, select:focus { border-color: ${accent} !important; box-shadow: 0 0 0 3px var(--ft-accent-soft); }`}</style>
 
       <div style={{ maxWidth: 680, margin: '0 auto', padding: '0 1.25rem' }}>
 
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2rem' }}>
-          <button onClick={() => router.back()} style={{ background: '#1f2937', border: `1px solid ${border}`, borderRadius: 10, padding: '0.5rem 1rem', color: text, fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}>← Back</button>
+          <button onClick={() => router.back()} style={{ background: 'var(--ft-surface)', border: `1px solid ${border}`, borderRadius: 10, padding: '0.5rem 1rem', color: text, fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}>← Back</button>
           <h1 style={{ fontSize: '1.4rem', fontWeight: 900, margin: 0 }}>Edit organisation</h1>
         </div>
 
@@ -344,7 +344,7 @@ export default function EditOrgPage() {
           )}
           <input ref={coverInputRef} type="file" accept="image/*" onChange={handleCoverUpload} style={{ display: 'none' }} />
           <button onClick={() => coverInputRef.current?.click()} disabled={uploadingCover}
-            style={{ background: 'rgba(139,92,246,0.1)', border: `1.5px dashed ${border}`, borderRadius: 10, padding: '0.65rem 1rem', color: uploadingCover ? muted : accent, fontSize: '0.82rem', fontWeight: 600, cursor: uploadingCover ? 'wait' : 'pointer', width: '100%', marginBottom: '1rem' }}>
+            style={{ background: 'var(--ft-accent-soft)', border: `1.5px dashed ${border}`, borderRadius: 10, padding: '0.65rem 1rem', color: uploadingCover ? muted : accent, fontSize: '0.82rem', fontWeight: 600, cursor: uploadingCover ? 'wait' : 'pointer', width: '100%', marginBottom: '1rem' }}>
             {uploadingCover ? '⏳ Uploading…' : '📷 Upload cover photo'}
           </button>
 
@@ -356,7 +356,7 @@ export default function EditOrgPage() {
           )}
           <input ref={logoInputRef} type="file" accept="image/*" onChange={handleLogoUpload} style={{ display: 'none' }} />
           <button onClick={() => logoInputRef.current?.click()} disabled={uploadingLogo}
-            style={{ background: 'rgba(139,92,246,0.1)', border: `1.5px dashed ${border}`, borderRadius: 10, padding: '0.65rem 1rem', color: uploadingLogo ? muted : accent, fontSize: '0.82rem', fontWeight: 600, cursor: uploadingLogo ? 'wait' : 'pointer', width: '100%' }}>
+            style={{ background: 'var(--ft-accent-soft)', border: `1.5px dashed ${border}`, borderRadius: 10, padding: '0.65rem 1rem', color: uploadingLogo ? muted : accent, fontSize: '0.82rem', fontWeight: 600, cursor: uploadingLogo ? 'wait' : 'pointer', width: '100%' }}>
             {uploadingLogo ? '⏳ Uploading…' : '🏷 Upload logo'}
           </button>
         </section>
@@ -422,7 +422,7 @@ export default function EditOrgPage() {
               onClick={() => setInv('isSeekingInvestment', !investment.isSeekingInvestment)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 8,
-                background: investment.isSeekingInvestment ? 'rgba(52,211,153,0.15)' : '#1f2937',
+                background: investment.isSeekingInvestment ? 'rgba(52,211,153,0.15)' : 'var(--ft-surface)',
                 border: `1px solid ${investment.isSeekingInvestment ? 'rgba(52,211,153,0.3)' : border}`,
                 borderRadius: 10, padding: '0.45rem 0.9rem',
                 fontSize: '0.8rem', fontWeight: 700,
@@ -580,7 +580,7 @@ export default function EditOrgPage() {
                         fontWeight: 600,
                         cursor: 'pointer',
                         border: `1px solid ${investment.visibility === v ? accent : border}`,
-                        background: investment.visibility === v ? 'rgba(139,92,246,0.12)' : '#1f2937',
+                        background: investment.visibility === v ? 'var(--ft-accent-soft)' : 'var(--ft-surface)',
                         color: investment.visibility === v ? accent : muted,
                       }}
                     >
@@ -603,7 +603,7 @@ export default function EditOrgPage() {
                   gap: 10,
                   cursor: 'pointer',
                   padding: '0.75rem',
-                  background: investment.sharedWithESG ? 'rgba(16,185,129,0.06)' : '#1f2937',
+                  background: investment.sharedWithESG ? 'rgba(16,185,129,0.06)' : 'var(--ft-surface)',
                   border: `1px solid ${investment.sharedWithESG ? 'rgba(16,185,129,0.25)' : border}`,
                   borderRadius: 10,
                 }}

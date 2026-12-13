@@ -132,7 +132,7 @@ export default function BusinessProfilePage() {
       {/* Cover */}
       <div style={{ height: 180, background: business.cover_url ? `url(${business.cover_url}) center/cover` : 'linear-gradient(135deg,rgba(56,189,248,0.12),rgba(129,140,248,0.08))', position: 'relative', borderBottom: '1px solid rgba(56,189,248,0.08)' }}>
         {isOwner && (
-          <Link href={`/dashboard/business?id=${id}`} style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(15,23,42,0.85)', border: '1px solid rgba(56,189,248,0.2)', borderRadius: 8, padding: '0.4rem 0.85rem', fontSize: '0.8rem', color: 'var(--ft-accent)', textDecoration: 'none' }}>
+          <Link href={`/dashboard/business?id=${id}`} style={{ position: 'absolute', top: 12, right: 12, background: 'var(--ft-image-control-bg)', border: '1px solid var(--ft-image-control-border)', borderRadius: 8, padding: '0.4rem 0.85rem', fontSize: '0.8rem', color: 'var(--ft-image-control-accent)', textDecoration: 'none' }}>
             ✏️ Edit
           </Link>
         )}

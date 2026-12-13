@@ -238,8 +238,10 @@ export default function CommunityDetailPage() {
   ] as const
 
   return (
-    <div style={{ minHeight: 'calc(100vh - 58px)', paddingTop: 64, background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui' }}>
+    <div className="ft-community-detail" style={{ minHeight: 'calc(100vh - 58px)', paddingTop: 64, background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui' }}>
       <style>{`
+        .ft-community-detail { --ft-community-tab-bg: rgba(15,23,42,.8); --ft-community-tab-border: rgba(56,189,248,.08); --ft-community-control-bg: rgba(15,23,42,.5); --ft-community-admin-control-border: rgba(148,163,184,.2); }
+        [data-theme="light"] .ft-community-detail { --ft-community-tab-bg: #f8fafc; --ft-community-tab-border: var(--ft-border); --ft-community-control-bg: var(--ft-control-bg); --ft-community-admin-control-border: var(--ft-control-border); }
         @keyframes spin{to{transform:rotate(360deg)}}
         .ct{transition:all .15s;white-space:nowrap}.ct:hover{color:var(--ft-text)!important}
         .cpc{transition:border-color .15s}.cpc:hover{border-color:rgba(56,189,248,.22)!important}
@@ -284,7 +286,7 @@ export default function CommunityDetailPage() {
       </div>
 
       {/* Tabs */}
-      <div className="ctabs" style={{ borderBottom: '1px solid rgba(56,189,248,.08)', background: 'rgba(15,23,42,.8)', overflowX: 'auto' }}>
+      <div className="ctabs" style={{ borderBottom: '1px solid var(--ft-community-tab-border)', background: 'var(--ft-community-tab-bg)', overflowX: 'auto' }}>
         <div style={{ maxWidth: 1100, margin: '0 auto', display: 'flex', padding: '0 1.5rem' }}>
           {TABS.map(t => (
             <button key={t.id} className="ct" onClick={() => setTab(t.id as typeof tab)}
@@ -310,9 +312,9 @@ export default function CommunityDetailPage() {
                 ))}
               </div>
               <input value={postTitle} onChange={e => setPostTitle(e.target.value)} placeholder="Post title…"
-                style={{ width: '100%', background: 'rgba(15,23,42,.5)', border: '1px solid rgba(148,163,184,.15)', borderRadius: 7, padding: '0.55rem 0.8rem', fontSize: '0.9rem', color: 'var(--ft-text)', outline: 'none', boxSizing: 'border-box', marginBottom: '0.5rem' }} />
+                style={{ width: '100%', background: 'var(--ft-community-control-bg)', border: '1px solid var(--ft-control-border)', borderRadius: 7, padding: '0.55rem 0.8rem', fontSize: '0.9rem', color: 'var(--ft-text)', outline: 'none', boxSizing: 'border-box', marginBottom: '0.5rem' }} />
               <textarea value={postBody} onChange={e => setPostBody(e.target.value)} placeholder="Share something with the community…" rows={3}
-                style={{ width: '100%', background: 'rgba(15,23,42,.5)', border: '1px solid rgba(148,163,184,.15)', borderRadius: 7, padding: '0.55rem 0.8rem', fontSize: '0.85rem', color: 'var(--ft-text)', outline: 'none', resize: 'none', boxSizing: 'border-box', fontFamily: 'system-ui', marginBottom: '0.75rem' }} />
+                style={{ width: '100%', background: 'var(--ft-community-control-bg)', border: '1px solid var(--ft-control-border)', borderRadius: 7, padding: '0.55rem 0.8rem', fontSize: '0.85rem', color: 'var(--ft-text)', outline: 'none', resize: 'none', boxSizing: 'border-box', fontFamily: 'system-ui', marginBottom: '0.75rem' }} />
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 {postError ? <span style={{ fontSize: '0.78rem', color: 'var(--ft-danger)' }}>⚠ {postError}</span> : <span />}
                 <button onClick={handlePost} disabled={!postTitle.trim() || submitting}
@@ -424,11 +426,11 @@ export default function CommunityDetailPage() {
               <div style={{ fontWeight: 700, marginBottom: '1rem', color: 'var(--ft-text)' }}>General</div>
               <div style={{ marginBottom: '1rem' }}>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--ft-text-secondary)', marginBottom: '0.35rem' }}>Group Name</label>
-                <input value={editName} onChange={e => setEditName(e.target.value)} style={{ width: '100%', background: 'rgba(15,23,42,.5)', border: '1px solid rgba(148,163,184,.2)', borderRadius: 7, padding: '0.55rem 0.75rem', fontSize: '0.88rem', color: 'var(--ft-text)', outline: 'none', boxSizing: 'border-box' }} />
+                <input value={editName} onChange={e => setEditName(e.target.value)} style={{ width: '100%', background: 'var(--ft-community-control-bg)', border: '1px solid var(--ft-community-admin-control-border)', borderRadius: 7, padding: '0.55rem 0.75rem', fontSize: '0.88rem', color: 'var(--ft-text)', outline: 'none', boxSizing: 'border-box' }} />
               </div>
               <div style={{ marginBottom: '1.25rem' }}>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--ft-text-secondary)', marginBottom: '0.35rem' }}>Description</label>
-                <textarea value={editDesc} onChange={e => setEditDesc(e.target.value)} rows={3} style={{ width: '100%', background: 'rgba(15,23,42,.5)', border: '1px solid rgba(148,163,184,.2)', borderRadius: 7, padding: '0.55rem 0.75rem', fontSize: '0.85rem', color: 'var(--ft-text)', outline: 'none', resize: 'vertical', boxSizing: 'border-box', fontFamily: 'system-ui' }} />
+                <textarea value={editDesc} onChange={e => setEditDesc(e.target.value)} rows={3} style={{ width: '100%', background: 'var(--ft-community-control-bg)', border: '1px solid var(--ft-community-admin-control-border)', borderRadius: 7, padding: '0.55rem 0.75rem', fontSize: '0.85rem', color: 'var(--ft-text)', outline: 'none', resize: 'vertical', boxSizing: 'border-box', fontFamily: 'system-ui' }} />
               </div>
               <button style={{ background: 'var(--ft-accent)', border: 'none', borderRadius: 7, padding: '0.5rem 1.25rem', fontSize: '0.85rem', fontWeight: 700, color: 'var(--ft-bg)', cursor: 'pointer' }}>Save Changes</button>
             </div>

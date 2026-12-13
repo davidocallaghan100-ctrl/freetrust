@@ -108,9 +108,9 @@ type TextOverlayData = {
 
 export const REACTIONS: { type: ReactionType; emoji: string; label: string; color: string }[] = [
   { type: 'trust',      emoji: '👍', label: 'Trust',      color: 'var(--ft-accent)' },
-  { type: 'love',       emoji: '❤️', label: 'Love',       color: '#f472b6' },
-  { type: 'insightful', emoji: '💡', label: 'Insightful', color: '#fbbf24' },
-  { type: 'collab',     emoji: '🤝', label: 'Collab',     color: '#34d399' },
+  { type: 'love',       emoji: '❤️', label: 'Love',       color: 'var(--ft-pink-text)' },
+  { type: 'insightful', emoji: '💡', label: 'Insightful', color: 'var(--ft-warning-text)' },
+  { type: 'collab',     emoji: '🤝', label: 'Collab',     color: 'var(--ft-success-text)' },
 ]
 
 const EMPTY_REACTION_COUNTS: ReactionCounts = { trust: 0, love: 0, insightful: 0, collab: 0, total: 0 }
@@ -161,7 +161,7 @@ function InlineVerifiedBadge() {
         borderRadius: '50%',
         background: 'rgba(52,211,153,0.16)',
         border: '1px solid rgba(52,211,153,0.42)',
-        color: '#34d399',
+        color: 'var(--ft-success-text)',
         fontSize: 11,
         fontWeight: 900,
         lineHeight: 1,
@@ -413,19 +413,19 @@ export function formatTime(ts: string) {
 
 export const TYPE_META: Record<string, { label: string; color: string; bg: string }> = {
   text:      { label: '✏️ Post',      color: 'var(--ft-text-secondary)', bg: 'rgba(148,163,184,0.1)' },
-  video:     { label: '🎬 Video',     color: '#f472b6', bg: 'rgba(244,114,182,0.1)' },
-  short:     { label: '📱 Short',     color: '#f472b6', bg: 'rgba(244,114,182,0.1)' },
-  photo:     { label: '📷 Photo',     color: '#34d399', bg: 'rgba(52,211,153,0.1)'  },
-  music:     { label: '🎵 Music',     color: '#38bdf8', bg: 'rgba(56,189,248,0.1)'  },
+  video:     { label: '🎬 Video',     color: 'var(--ft-pink-text)', bg: 'rgba(244,114,182,0.1)' },
+  short:     { label: '📱 Short',     color: 'var(--ft-pink-text)', bg: 'rgba(244,114,182,0.1)' },
+  photo:     { label: '📷 Photo',     color: 'var(--ft-success-text)', bg: 'rgba(52,211,153,0.1)'  },
+  music:     { label: '🎵 Music',     color: 'var(--ft-info-text)', bg: 'rgba(56,189,248,0.1)'  },
   article:   { label: '📰 Article',   color: 'var(--ft-accent)', bg: 'rgba(56,189,248,0.1)'  },
-  listing:   { label: '🛍️ Listing',  color: '#34d399', bg: 'rgba(52,211,153,0.1)'  },
-  service:   { label: '🛠 Service',   color: '#34d399', bg: 'rgba(52,211,153,0.1)'  },
-  product:   { label: '📦 Product',   color: '#34d399', bg: 'rgba(52,211,153,0.1)'  },
-  job:       { label: '💼 Job',       color: '#a78bfa', bg: 'rgba(167,139,250,0.1)' },
-  event:     { label: '📅 Event',     color: '#fb923c', bg: 'rgba(251,146,60,0.1)'  },
-  poll:      { label: '📊 Poll',      color: '#fbbf24', bg: 'rgba(251,191,36,0.1)'  },
+  listing:   { label: '🛍️ Listing',  color: 'var(--ft-success-text)', bg: 'rgba(52,211,153,0.1)'  },
+  service:   { label: '🛠 Service',   color: 'var(--ft-success-text)', bg: 'rgba(52,211,153,0.1)'  },
+  product:   { label: '📦 Product',   color: 'var(--ft-success-text)', bg: 'rgba(52,211,153,0.1)'  },
+  job:       { label: '💼 Job',       color: 'var(--ft-violet-text)', bg: 'rgba(167,139,250,0.1)' },
+  event:     { label: '📅 Event',     color: 'var(--ft-event-text)', bg: 'rgba(251,146,60,0.1)'  },
+  poll:      { label: '📊 Poll',      color: 'var(--ft-warning-text)', bg: 'rgba(251,191,36,0.1)'  },
   link:      { label: '🔗 Link',      color: 'var(--ft-accent)', bg: 'rgba(56,189,248,0.1)'  },
-  milestone: { label: '🏆 Milestone', color: '#fbbf24', bg: 'rgba(251,191,36,0.1)'  },
+  milestone: { label: '🏆 Milestone', color: 'var(--ft-warning-text)', bg: 'rgba(251,191,36,0.1)'  },
 }
 
 function extractFirstUrl(text: string | null | undefined) {
@@ -573,7 +573,7 @@ function ContentWithLinks({ text, expanded, canonicalUrl }: { text: string; expa
         }
         if (/^@[a-zA-Z0-9][a-zA-Z0-9._-]{1,80}$/.test(part)) {
           const slug = part.slice(1)
-          return <Link key={`${part}-${i}`} href={`/organisations/${encodeURIComponent(slug)}`} style={{ color: '#c4b5fd', textDecoration: 'none', fontWeight: 700 }}>{part}</Link>
+          return <Link key={`${part}-${i}`} href={`/organisations/${encodeURIComponent(slug)}`} style={{ color: 'var(--ft-org-text)', textDecoration: 'none', fontWeight: 700 }}>{part}</Link>
         }
         return <span key={`${part}-${i}`}>{part}</span>
       })}
@@ -1695,10 +1695,10 @@ function SafetyPanel({
 }) {
   return (
     <div style={{ padding: '0 16px 14px' }}>
-      <div style={{ border: '1px solid rgba(248,113,113,0.26)', background: 'linear-gradient(135deg, rgba(127,29,29,0.22), rgba(15,23,42,0.96))', borderRadius: 14, padding: 13, boxShadow: '0 14px 34px rgba(0,0,0,0.28)' }}>
+      <div style={{ border: '1px solid var(--ft-danger-border)', background: 'linear-gradient(135deg, rgba(127,29,29,0.22), var(--ft-bg))', borderRadius: 14, padding: 13, boxShadow: '0 14px 34px rgba(0,0,0,0.28)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start', marginBottom: 10 }}>
           <div>
-            <div style={{ color: '#fecaca', fontSize: 13, fontWeight: 900 }}>Report or block</div>
+            <div style={{ color: 'var(--ft-danger-text)', fontSize: 13, fontWeight: 900 }}>Report or block</div>
             <div style={{ color: 'var(--ft-text-secondary)', fontSize: 12, lineHeight: 1.45, marginTop: 2 }}>
               Reports go to FreeTrust moderation. Blocking {authorName} hides their posts from your feed.
             </div>
@@ -1711,7 +1711,7 @@ function SafetyPanel({
               key={option.value}
               type="button"
               onClick={() => onReasonChange(option.value)}
-              style={{ border: reason === option.value ? '1px solid rgba(248,113,113,0.72)' : '1px solid var(--ft-border-strong)', background: reason === option.value ? 'rgba(248,113,113,0.14)' : 'rgba(15,23,42,0.62)', color: reason === option.value ? '#fecaca' : 'var(--ft-text-secondary)', borderRadius: 10, padding: '8px 9px', textAlign: 'left', fontSize: 12, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}
+              style={{ border: reason === option.value ? '1px solid rgba(248,113,113,0.72)' : '1px solid var(--ft-border-strong)', background: reason === option.value ? 'rgba(248,113,113,0.14)' : 'var(--ft-control-bg)', color: reason === option.value ? 'var(--ft-danger-text)' : 'var(--ft-text-secondary)', borderRadius: 10, padding: '8px 9px', textAlign: 'left', fontSize: 12, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}
             >
               {option.label}
             </button>
@@ -1723,14 +1723,14 @@ function SafetyPanel({
           maxLength={1000}
           rows={3}
           placeholder="Optional details for the moderation team…"
-          style={{ width: '100%', boxSizing: 'border-box', border: '1px solid rgba(248,113,113,0.22)', background: 'rgba(2,6,23,0.7)', borderRadius: 10, padding: '9px 10px', color: 'var(--ft-text)', fontSize: 13, fontFamily: 'inherit', resize: 'vertical', marginBottom: 10 }}
+          style={{ width: '100%', boxSizing: 'border-box', border: '1px solid var(--ft-danger-border)', background: 'var(--ft-control-bg)', borderRadius: 10, padding: '9px 10px', color: 'var(--ft-text)', fontSize: 13, fontFamily: 'inherit', resize: 'vertical', marginBottom: 10 }}
         />
-        {message ? <div role="status" style={{ marginBottom: 9, color: message.startsWith('✓') ? '#86efac' : '#fecaca', fontSize: 12, fontWeight: 700 }}>{message}</div> : null}
+        {message ? <div role="status" style={{ marginBottom: 9, color: message.startsWith('✓') ? 'var(--ft-success-text)' : 'var(--ft-danger-text)', fontSize: 12, fontWeight: 700 }}>{message}</div> : null}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" disabled={busy} onClick={onReport} style={{ border: 'none', background: '#f87171', color: '#1f0909', borderRadius: 9, padding: '9px 13px', fontSize: 13, fontWeight: 900, fontFamily: 'inherit', cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.6 : 1 }}>
             {busy ? 'Sending…' : 'Report content'}
           </button>
-          <button type="button" disabled={busy} onClick={onBlock} style={{ border: '1px solid rgba(248,113,113,0.44)', background: 'rgba(127,29,29,0.26)', color: '#fecaca', borderRadius: 9, padding: '9px 13px', fontSize: 13, fontWeight: 800, fontFamily: 'inherit', cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.6 : 1 }}>
+          <button type="button" disabled={busy} onClick={onBlock} style={{ border: '1px solid var(--ft-danger-border)', background: 'rgba(127,29,29,0.26)', color: 'var(--ft-danger-text)', borderRadius: 9, padding: '9px 13px', fontSize: 13, fontWeight: 800, fontFamily: 'inherit', cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.6 : 1 }}>
             Block member
           </button>
           <button type="button" onClick={onClose} style={{ border: '1px solid var(--ft-border-strong)', background: 'transparent', color: 'var(--ft-text-secondary)', borderRadius: 9, padding: '9px 13px', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>
@@ -2770,7 +2770,7 @@ export default function PostCard({
               // Small chip marking this as an org byline so readers
               // can distinguish "a person posting" from "an org
               // posting". Keeps the accountability signal strong.
-              <span style={{ fontSize: '10px', color: '#c4b5fd', background: 'rgba(139,92,246,0.18)', border: '1px solid rgba(139,92,246,0.35)', padding: '1px 7px', borderRadius: '20px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Org</span>
+              <span style={{ fontSize: '10px', color: 'var(--ft-org-text)', background: 'rgba(139,92,246,0.18)', border: '1px solid rgba(139,92,246,0.35)', padding: '1px 7px', borderRadius: '20px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Org</span>
             )}
             {trust !== null && trust > 0 && (
               <span style={{ fontSize: '11px', color: 'var(--ft-accent)', background: 'rgba(56,189,248,0.12)', padding: '1px 7px', borderRadius: '20px', fontWeight: 600 }}>₮{Math.round(trust)}</span>
@@ -2862,7 +2862,7 @@ export default function PostCard({
                     {canEditPost ? <div style={{ height: 1, background: 'var(--ft-border-strong)', opacity: 0.55 }} /> : null}
                     <button
                       onClick={openSafetyPanel}
-                      style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '11px 14px', background: 'none', border: 'none', color: '#fecaca', fontSize: '13px', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}
+                      style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '11px 14px', background: 'none', border: 'none', color: 'var(--ft-danger-text)', fontSize: '13px', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}
                       onMouseEnter={e => (e.currentTarget.style.background = 'rgba(248,113,113,0.08)')}
                       onMouseLeave={e => (e.currentTarget.style.background = 'none')}
                     >
@@ -2872,7 +2872,7 @@ export default function PostCard({
                     <button
                       onClick={blockAuthor}
                       disabled={safetyBusy}
-                      style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '11px 14px', background: 'none', border: 'none', color: '#fca5a5', fontSize: '13px', cursor: safetyBusy ? 'not-allowed' : 'pointer', fontFamily: 'inherit', textAlign: 'left', opacity: safetyBusy ? 0.6 : 1 }}
+                      style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '11px 14px', background: 'none', border: 'none', color: 'var(--ft-danger-text)', fontSize: '13px', cursor: safetyBusy ? 'not-allowed' : 'pointer', fontFamily: 'inherit', textAlign: 'left', opacity: safetyBusy ? 0.6 : 1 }}
                       onMouseEnter={e => { if (!safetyBusy) e.currentTarget.style.background = 'rgba(248,113,113,0.08)' }}
                       onMouseLeave={e => (e.currentTarget.style.background = 'none')}
                     >
@@ -2925,18 +2925,18 @@ export default function PostCard({
                 />
               </>
             ) : (
-              <div style={{ marginBottom: 12, padding: '10px 12px', borderRadius: 10, background: 'rgba(56,189,248,0.08)', border: '1px solid rgba(56,189,248,0.22)', color: 'var(--ft-text-secondary)', fontSize: 12.5, lineHeight: 1.45 }}>
+              <div style={{ marginBottom: 12, padding: '10px 12px', borderRadius: 10, background: 'var(--ft-accent-soft)', border: '1px solid var(--ft-control-border)', color: 'var(--ft-text-secondary)', fontSize: 12.5, lineHeight: 1.45 }}>
                 Only the member who uploaded this Music post can update its background image.
               </div>
             )}
             {post.type === 'photo' ? (
-              <div style={{ border: '1px solid rgba(56,189,248,0.24)', borderRadius: 12, background: 'linear-gradient(135deg, rgba(56,189,248,0.08), rgba(15,23,42,0.96))', padding: 12, marginBottom: 12 }}>
+              <div style={{ border: '1px solid var(--ft-border-strong)', borderRadius: 12, background: 'linear-gradient(135deg, var(--ft-accent-soft), var(--ft-bg))', padding: 12, marginBottom: 12 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center', marginBottom: 10 }}>
                   <div>
-                    <div style={{ color: '#bae6fd', fontSize: 12, fontWeight: 900, letterSpacing: '0.04em', textTransform: 'uppercase' }}>📷 Edit photos</div>
+                    <div style={{ color: 'var(--ft-info-text)', fontSize: 12, fontWeight: 900, letterSpacing: '0.04em', textTransform: 'uppercase' }}>📷 Edit photos</div>
                     <div style={{ color: 'var(--ft-text-secondary)', fontSize: 12, marginTop: 3 }}>{editedPhotoUrls.length}/10 photos · first photo is the cover</div>
                   </div>
-                  <label style={{ border: '1px solid rgba(56,189,248,0.42)', background: 'rgba(8,47,73,0.46)', color: '#bae6fd', borderRadius: 9, padding: '8px 10px', fontSize: 12, cursor: editPhotoUploading || editedPhotoUrls.length >= 10 ? 'not-allowed' : 'pointer', fontFamily: 'inherit', fontWeight: 800, opacity: editPhotoUploading || editedPhotoUrls.length >= 10 ? 0.55 : 1, whiteSpace: 'nowrap' }}>
+                  <label style={{ border: '1px solid var(--ft-control-border)', background: 'var(--ft-accent-soft)', color: 'var(--ft-accent)', borderRadius: 9, padding: '8px 10px', fontSize: 12, cursor: editPhotoUploading || editedPhotoUrls.length >= 10 ? 'not-allowed' : 'pointer', fontFamily: 'inherit', fontWeight: 800, opacity: editPhotoUploading || editedPhotoUrls.length >= 10 ? 0.55 : 1, whiteSpace: 'nowrap' }}>
                     Add photos
                     <input
                       type="file"
@@ -2959,7 +2959,7 @@ export default function PostCard({
                         <div style={{ padding: 7, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
                           <button type="button" onClick={() => moveEditedPhoto(index, -1)} disabled={index === 0 || editPhotoUploading} style={{ border: '1px solid var(--ft-border-strong)', background: 'var(--ft-bg)', color: 'var(--ft-text-secondary)', borderRadius: 7, padding: '6px 4px', fontSize: 12, cursor: index === 0 || editPhotoUploading ? 'not-allowed' : 'pointer', opacity: index === 0 || editPhotoUploading ? 0.45 : 1 }}>↑</button>
                           <button type="button" onClick={() => moveEditedPhoto(index, 1)} disabled={index === editedPhotoUrls.length - 1 || editPhotoUploading} style={{ border: '1px solid var(--ft-border-strong)', background: 'var(--ft-bg)', color: 'var(--ft-text-secondary)', borderRadius: 7, padding: '6px 4px', fontSize: 12, cursor: index === editedPhotoUrls.length - 1 || editPhotoUploading ? 'not-allowed' : 'pointer', opacity: index === editedPhotoUrls.length - 1 || editPhotoUploading ? 0.45 : 1 }}>↓</button>
-                          <label style={{ border: '1px solid rgba(56,189,248,0.35)', background: 'rgba(14,116,144,0.18)', color: '#bae6fd', borderRadius: 7, padding: '6px 4px', fontSize: 12, cursor: editPhotoUploading ? 'not-allowed' : 'pointer', textAlign: 'center', opacity: editPhotoUploading ? 0.5 : 1 }}>
+                          <label style={{ border: '1px solid var(--ft-control-border)', background: 'var(--ft-accent-soft)', color: 'var(--ft-accent)', borderRadius: 7, padding: '6px 4px', fontSize: 12, cursor: editPhotoUploading ? 'not-allowed' : 'pointer', textAlign: 'center', opacity: editPhotoUploading ? 0.5 : 1 }}>
                             Replace
                             <input
                               type="file"
@@ -2969,7 +2969,7 @@ export default function PostCard({
                               style={{ display: 'none' }}
                             />
                           </label>
-                          <button type="button" onClick={() => removeEditedPhoto(index)} disabled={editPhotoUploading} style={{ border: '1px solid rgba(248,113,113,0.42)', background: 'rgba(127,29,29,0.24)', color: '#fecaca', borderRadius: 7, padding: '6px 4px', fontSize: 12, cursor: editPhotoUploading ? 'not-allowed' : 'pointer', opacity: editPhotoUploading ? 0.5 : 1 }}>Delete</button>
+                          <button type="button" onClick={() => removeEditedPhoto(index)} disabled={editPhotoUploading} style={{ border: '1px solid var(--ft-danger-border)', background: 'rgba(127,29,29,0.12)', color: 'var(--ft-danger-text)', borderRadius: 7, padding: '6px 4px', fontSize: 12, cursor: editPhotoUploading ? 'not-allowed' : 'pointer', opacity: editPhotoUploading ? 0.5 : 1 }}>Delete</button>
                         </div>
                       </div>
                     ))}
@@ -2977,24 +2977,24 @@ export default function PostCard({
                 ) : (
                   <div style={{ border: '1px dashed var(--ft-border-strong)', borderRadius: 10, padding: 12, color: 'var(--ft-text-secondary)', fontSize: 13, lineHeight: 1.45 }}>No photos selected. Add a photo, or save with no photo to remove media from this post.</div>
                 )}
-                {editPhotoProgress ? <div style={{ marginTop: 9, color: editPhotoProgress.startsWith('Upload failed') ? '#fca5a5' : '#93c5fd', fontSize: 12, lineHeight: 1.35 }}>{editPhotoProgress}</div> : null}
+                {editPhotoProgress ? <div style={{ marginTop: 9, color: editPhotoProgress.startsWith('Upload failed') ? 'var(--ft-danger-text)' : 'var(--ft-info-text)', fontSize: 12, lineHeight: 1.35 }}>{editPhotoProgress}</div> : null}
               </div>
             ) : null}
             {post.type === 'photo' ? (
-              <div style={{ border: '1px solid rgba(30,215,96,0.28)', borderRadius: 12, background: 'linear-gradient(135deg, rgba(30,215,96,0.08), rgba(15,23,42,0.96))', padding: 12, marginBottom: 12 }}>
-                <div style={{ color: '#bbf7d0', fontSize: 12, fontWeight: 900, letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: 8 }}>🎵 Edit music</div>
+              <div style={{ border: '1px solid var(--ft-border-strong)', borderRadius: 12, background: 'linear-gradient(135deg, rgba(30,215,96,0.08), var(--ft-bg))', padding: 12, marginBottom: 12 }}>
+                <div style={{ color: 'var(--ft-success-text)', fontSize: 12, fontWeight: 900, letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: 8 }}>🎵 Edit music</div>
                 <input
                   value={editSpotifyQuery}
                   onChange={e => searchEditSpotify(e.target.value)}
                   placeholder="Search Spotify tracks…"
-                  style={{ width: '100%', background: '#020617', border: '1px solid var(--ft-border-strong)', borderRadius: 9, padding: '9px 10px', color: 'var(--ft-text)', fontSize: 14, fontFamily: 'inherit', boxSizing: 'border-box' }}
+                  style={{ width: '100%', background: 'var(--ft-control-bg)', border: '1px solid var(--ft-control-border)', borderRadius: 9, padding: '9px 10px', color: 'var(--ft-text)', fontSize: 14, fontFamily: 'inherit', boxSizing: 'border-box' }}
                 />
                 {!editSpotifyConfigured ? (
-                  <div style={{ marginTop: 7, color: '#fbbf24', fontSize: 12, lineHeight: 1.35 }}>Spotify search is not configured. Paste a Spotify track URL below.</div>
+                  <div style={{ marginTop: 7, color: 'var(--ft-warning-text)', fontSize: 12, lineHeight: 1.35 }}>Spotify search is not configured. Paste a Spotify track URL below.</div>
                 ) : null}
                 {editSpotifyLoading ? <div style={{ marginTop: 7, color: 'var(--ft-text-secondary)', fontSize: 12 }}>Searching Spotify…</div> : null}
                 {editSpotifyResults.length > 0 ? (
-                  <div style={{ marginTop: 8, border: '1px solid var(--ft-border-strong)', borderRadius: 10, overflow: 'hidden', background: '#020617' }}>
+                  <div style={{ marginTop: 8, border: '1px solid var(--ft-border-strong)', borderRadius: 10, overflow: 'hidden', background: 'var(--ft-inset-bg)' }}>
                     {editSpotifyResults.slice(0, 6).map(track => (
                       <button
                         key={track.id ?? track.url}
@@ -3006,24 +3006,24 @@ export default function PostCard({
                         <span style={{ minWidth: 0 }}>
                           <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 13 }}>{track.name}</strong>
                           {track.artists ? <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--ft-text-secondary)', fontSize: 12 }}>{track.artists}</span> : null}
-                          <span style={{ display: 'block', color: track.previewUrl ? '#86efac' : '#fbbf24', fontSize: 11, marginTop: 2 }}>{track.previewUrl ? (track.previewSource === 'itunes' ? 'Apple preview available' : 'Preview available') : 'Preview unavailable'}</span>
+                          <span style={{ display: 'block', color: track.previewUrl ? 'var(--ft-success-text)' : 'var(--ft-warning-text)', fontSize: 11, marginTop: 2 }}>{track.previewUrl ? (track.previewSource === 'itunes' ? 'Apple preview available' : 'Preview available') : 'Preview unavailable'}</span>
                         </span>
                       </button>
                     ))}
                   </div>
                 ) : null}
                 {(editedSpotifyTrack?.name || editedSpotifyUrl) ? (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, padding: 10, borderRadius: 10, background: 'rgba(2,6,23,0.72)', border: '1px solid rgba(148,163,184,0.18)' }}>
-                    {editedSpotifyTrack?.image ? <img src={editedSpotifyTrack.image} alt="" style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} /> : <span style={{ width: 44, height: 44, borderRadius: 8, background: 'rgba(30,215,96,0.14)', color: '#86efac', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>♪</span>}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, padding: 10, borderRadius: 10, background: 'var(--ft-inset-bg)', border: '1px solid var(--ft-border-strong)' }}>
+                    {editedSpotifyTrack?.image ? <img src={editedSpotifyTrack.image} alt="" style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} /> : <span style={{ width: 44, height: 44, borderRadius: 8, background: 'rgba(30,215,96,0.14)', color: 'var(--ft-success-text)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>♪</span>}
                     <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ color: '#f8fafc', fontSize: 13, fontWeight: 900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{editedSpotifyTrack?.name ?? 'Spotify track URL'}</div>
-                      {editedSpotifyTrack?.artists ? <div style={{ color: '#86efac', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{editedSpotifyTrack.artists}</div> : null}
-                      {editedSpotifyTrack?.name ? <div style={{ color: editedSpotifyTrack.previewUrl ? '#86efac' : '#fbbf24', fontSize: 11, marginTop: 2 }}>{editedSpotifyTrack.previewUrl ? (editedSpotifyTrack.previewSource === 'itunes' ? 'Speaker will play Apple preview' : 'Speaker will play preview') : 'Preview unavailable — song title only'}</div> : null}
+                      <div style={{ color: 'var(--ft-text)', fontSize: 13, fontWeight: 900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{editedSpotifyTrack?.name ?? 'Spotify track URL'}</div>
+                      {editedSpotifyTrack?.artists ? <div style={{ color: 'var(--ft-success-text)', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{editedSpotifyTrack.artists}</div> : null}
+                      {editedSpotifyTrack?.name ? <div style={{ color: editedSpotifyTrack.previewUrl ? 'var(--ft-success-text)' : 'var(--ft-warning-text)', fontSize: 11, marginTop: 2 }}>{editedSpotifyTrack.previewUrl ? (editedSpotifyTrack.previewSource === 'itunes' ? 'Speaker will play Apple preview' : 'Speaker will play preview') : 'Preview unavailable — song title only'}</div> : null}
                     </div>
                     <button
                       type="button"
                       onClick={clearEditedSpotify}
-                      style={{ border: '1px solid rgba(248,113,113,0.42)', background: 'rgba(127,29,29,0.24)', color: '#fecaca', borderRadius: 8, padding: '7px 9px', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 800 }}
+                      style={{ border: '1px solid var(--ft-danger-border)', background: 'rgba(127,29,29,0.12)', color: 'var(--ft-danger-text)', borderRadius: 8, padding: '7px 9px', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 800 }}
                     >Remove</button>
                   </div>
                 ) : null}
@@ -3031,20 +3031,20 @@ export default function PostCard({
                   value={editedSpotifyUrl}
                   onChange={e => { setEditedSpotifyUrl(e.target.value); setEditedSpotifyTrack(null) }}
                   placeholder="Or paste Spotify track URL…"
-                  style={{ width: '100%', marginTop: 10, background: '#020617', border: '1px solid var(--ft-border-strong)', borderRadius: 9, padding: '9px 10px', color: 'var(--ft-text)', fontSize: 14, fontFamily: 'inherit', boxSizing: 'border-box' }}
+                  style={{ width: '100%', marginTop: 10, background: 'var(--ft-control-bg)', border: '1px solid var(--ft-control-border)', borderRadius: 9, padding: '9px 10px', color: 'var(--ft-text)', fontSize: 14, fontFamily: 'inherit', boxSizing: 'border-box' }}
                 />
               </div>
             ) : null}
             {canEditMusicBackground ? (
-              <div style={{ border: '1px solid rgba(56,189,248,0.28)', borderRadius: 12, background: 'linear-gradient(135deg, rgba(56,189,248,0.08), rgba(15,23,42,0.96))', padding: 12, marginBottom: 12 }}>
-                <div style={{ color: '#bae6fd', fontSize: 12, fontWeight: 900, letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: 5 }}>🎵 Edit background image</div>
+              <div style={{ border: '1px solid var(--ft-border-strong)', borderRadius: 12, background: 'linear-gradient(135deg, var(--ft-accent-soft), var(--ft-bg))', padding: 12, marginBottom: 12 }}>
+                <div style={{ color: 'var(--ft-info-text)', fontSize: 12, fontWeight: 900, letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: 5 }}>🎵 Edit background image</div>
                 <div style={{ color: 'var(--ft-text-secondary)', fontSize: 12, lineHeight: 1.4, marginBottom: 9 }}>Optional artwork shown behind the FreeTrust logo and waveform.</div>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif,image/*"
                   disabled={editMusicBackgroundUploading || savingEdit}
                   onChange={e => { const file = e.target.files?.[0]; if (file) void uploadEditedMusicBackground(file); e.currentTarget.value = '' }}
-                  style={{ width: '100%', background: '#020617', border: '1px solid var(--ft-border-strong)', borderRadius: 9, padding: 8, color: 'var(--ft-text-secondary)', fontSize: 13, boxSizing: 'border-box' }}
+                  style={{ width: '100%', background: 'var(--ft-control-bg)', border: '1px solid var(--ft-control-border)', borderRadius: 9, padding: 8, color: 'var(--ft-text-secondary)', fontSize: 13, boxSizing: 'border-box' }}
                 />
                 {editedMusicBackgroundUrl ? (
                   <div style={{ position: 'relative', marginTop: 10, borderRadius: 10, overflow: 'hidden', border: '1px solid rgba(56,189,248,0.28)' }}>
@@ -3058,7 +3058,7 @@ export default function PostCard({
                 ) : (
                   <div style={{ marginTop: 10, padding: 10, borderRadius: 9, border: '1px dashed var(--ft-border-strong)', color: 'var(--ft-text-tertiary)', fontSize: 12 }}>No background image selected.</div>
                 )}
-                {editMusicBackgroundProgress ? <div style={{ marginTop: 8, color: editMusicBackgroundProgress.startsWith('Upload failed') ? '#fca5a5' : '#93c5fd', fontSize: 12, lineHeight: 1.35 }}>{editMusicBackgroundProgress}</div> : null}
+                {editMusicBackgroundProgress ? <div style={{ marginTop: 8, color: editMusicBackgroundProgress.startsWith('Upload failed') ? 'var(--ft-danger-text)' : 'var(--ft-info-text)', fontSize: 12, lineHeight: 1.35 }}>{editMusicBackgroundProgress}</div> : null}
               </div>
             ) : null}
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
@@ -3208,7 +3208,7 @@ export default function PostCard({
                   style={{
                     display: 'block', width: '100%', textAlign: 'left',
                     position: 'relative', overflow: 'hidden',
-                    background: isChosen ? 'rgba(56,189,248,0.1)' : 'rgba(15,23,42,0.6)',
+                    background: isChosen ? 'rgba(56,189,248,0.1)' : 'var(--ft-control-bg)',
                     border: isChosen ? '1px solid rgba(56,189,248,0.5)' : '1px solid var(--ft-border-strong)',
                     borderRadius: '10px', padding: '10px 14px', marginBottom: '8px',
                     cursor: isPollExpired ? 'not-allowed' : 'pointer',
@@ -3247,7 +3247,7 @@ export default function PostCard({
             })}
             <div style={{ fontSize: '11px', marginTop: '2px', display: 'flex', gap: '8px' }}>
               <span style={{ color: 'var(--ft-text-tertiary)' }}>{totalVotes} vote{totalVotes !== 1 ? 's' : ''}</span>
-              <span style={{ color: isPollExpired ? '#fbbf24' : 'var(--ft-text-tertiary)' }}>
+              <span style={{ color: isPollExpired ? 'var(--ft-warning-text)' : 'var(--ft-text-tertiary)' }}>
                 {isPollExpired ? '🔒 Poll ended' : `⏱ ${timeRemaining}`}
               </span>
             </div>
@@ -3259,7 +3259,7 @@ export default function PostCard({
       {post.top_comment && !showComments && (
         <Link
           href={canonicalUrl}
-          style={{ display: 'block', margin: '8px 16px 0', padding: '8px 12px', background: 'rgba(15,23,42,0.5)', border: '1px solid rgba(51,65,85,0.6)', borderRadius: 10, textDecoration: 'none' }}
+          style={{ display: 'block', margin: '8px 16px 0', padding: '8px 12px', background: 'var(--ft-inset-bg)', border: '1px solid var(--ft-border-strong)', borderRadius: 10, textDecoration: 'none' }}
         >
           <div style={{ fontSize: 11, color: 'var(--ft-text-tertiary)', fontWeight: 600, marginBottom: 2 }}>
             {post.top_comment.author_name ?? 'A member'}
@@ -3301,8 +3301,8 @@ export default function PostCard({
                   minHeight: 24,
                   padding: '3px 7px',
                   borderRadius: 999,
-                  border: isActive ? `1px solid ${r.color}88` : '1px solid rgba(51,65,85,0.86)',
-                  background: isActive ? `${r.color}1f` : 'rgba(15,23,42,0.52)',
+                  border: isActive ? `1px solid color-mix(in srgb, ${r.color} 56%, transparent)` : '1px solid var(--ft-border-strong)',
+                  background: isActive ? `color-mix(in srgb, ${r.color} 12%, transparent)` : 'var(--ft-control-bg)',
                   color: count > 0 || isActive ? 'var(--ft-text-secondary)' : 'var(--ft-text-faint)',
                   opacity: count > 0 || isActive ? 1 : 0.55,
                   cursor: 'pointer',
@@ -3311,7 +3311,7 @@ export default function PostCard({
                 }}
               >
                 <span style={{ fontSize: 13, lineHeight: 1 }}>{r.emoji}</span>
-                <span style={{ fontSize: 11, lineHeight: 1, fontWeight: isActive ? 900 : 700, color: count > 0 || isActive ? '#e2e8f0' : 'var(--ft-text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>{count}</span>
+                <span style={{ fontSize: 11, lineHeight: 1, fontWeight: isActive ? 900 : 700, color: count > 0 || isActive ? 'var(--ft-text-secondary)' : 'var(--ft-text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>{count}</span>
               </button>
             )
           })}
@@ -3319,7 +3319,7 @@ export default function PostCard({
       )}
 
       {/* ── Action bar ── */}
-      <div className="ft-post-action-bar" style={{ display: 'flex', alignItems: 'center', gap: '2px', padding: hasReactionCounts ? '7px 8px 10px' : '10px 8px 10px', borderTop: '1px solid rgba(51,65,85,0.6)', marginTop: hasReactionCounts ? '7px' : '10px', width: '100%', boxSizing: 'border-box' }}>
+      <div className="ft-post-action-bar" style={{ display: 'flex', alignItems: 'center', gap: '2px', padding: hasReactionCounts ? '7px 8px 10px' : '10px 8px 10px', borderTop: '1px solid var(--ft-border-strong)', marginTop: hasReactionCounts ? '7px' : '10px', width: '100%', boxSizing: 'border-box' }}>
         {/* React button + picker */}
         <div ref={reactBtnWrapRef} style={{ position: 'relative' }}>
           <ActionBtn
@@ -3353,13 +3353,13 @@ export default function PostCard({
                     title={`${r.label}: ${count}`}
                     aria-label={`${r.label}: ${count}`}
                     style={{
-                      background: isActive ? `${r.color}22` : 'transparent',
-                      border: isActive ? `1px solid ${r.color}66` : '1px solid transparent',
+                      background: isActive ? `color-mix(in srgb, ${r.color} 14%, transparent)` : 'transparent',
+                      border: isActive ? `1px solid color-mix(in srgb, ${r.color} 48%, transparent)` : '1px solid transparent',
                       borderRadius: 14, minWidth: 38, minHeight: 38, fontSize: 18, cursor: 'pointer',
                       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1,
                       transition: 'transform 0.12s',
                       fontFamily: 'inherit',
-                      color: '#e2e8f0',
+                      color: 'var(--ft-text-secondary)',
                       padding: '3px 5px',
                     }}
                     onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.transform = 'scale(1.25)' }}
@@ -3426,9 +3426,9 @@ export default function PostCard({
                 maxHeight: '50vh',
                 overflowY: 'auto',
                 borderRadius: 16,
-                border: '1px solid rgba(96,165,250,0.28)',
-                background: 'linear-gradient(180deg, rgba(15,23,42,0.98), rgba(2,6,23,0.98))',
-                boxShadow: '0 18px 50px rgba(0,0,0,0.55), 0 0 24px rgba(56,189,248,0.12)',
+                border: '1px solid var(--ft-panel-border)',
+                background: 'var(--ft-panel-bg)',
+                boxShadow: 'var(--ft-toggle-shadow)',
                 padding: 8,
                 zIndex: 10000,
               }}
@@ -3449,7 +3449,7 @@ export default function PostCard({
                     gap: 10,
                     border: feedIdentity?.type === 'personal' ? '1px solid rgba(56,189,248,0.42)' : '1px solid transparent',
                     background: feedIdentity?.type === 'personal' ? 'rgba(56,189,248,0.12)' : 'transparent',
-                    color: '#f8fafc',
+                    color: 'var(--ft-text)',
                     borderRadius: 12,
                     padding: '8px 9px',
                     textAlign: 'left',
@@ -3465,7 +3465,7 @@ export default function PostCard({
                   {feedIdentity?.type === 'personal' ? <span style={{ color: 'var(--ft-accent)', fontSize: 14 }}>✓</span> : null}
                 </button>
               ) : null}
-              {displayedIdentityOptions.pages.length > 0 || identityLoading ? <div style={{ height: 1, background: 'rgba(51,65,85,0.8)', margin: '6px 4px' }} /> : null}
+              {displayedIdentityOptions.pages.length > 0 || identityLoading ? <div style={{ height: 1, background: 'var(--ft-border-strong)', margin: '6px 4px' }} /> : null}
               {identityLoading && displayedIdentityOptions.pages.length === 0 ? <div style={{ color: 'var(--ft-text-secondary)', fontSize: 12, padding: '9px 10px' }}>Loading your pages…</div> : null}
               {!identityLoading && displayedIdentityOptions.pages.length === 0 ? <div style={{ color: 'var(--ft-text-tertiary)', fontSize: 12, padding: '9px 10px' }}>No admin pages found.</div> : null}
               {identityLoading && displayedIdentityOptions.pages.length > 0 ? <div style={{ color: 'var(--ft-text-tertiary)', fontSize: 11, padding: '3px 10px 7px' }}>Refreshing page list…</div> : null}
@@ -3484,7 +3484,7 @@ export default function PostCard({
                       gap: 10,
                       border: selected ? '1px solid rgba(52,211,153,0.42)' : '1px solid transparent',
                       background: selected ? 'rgba(34,197,94,0.12)' : 'transparent',
-                      color: '#f8fafc',
+                      color: 'var(--ft-text)',
                       borderRadius: 12,
                       padding: '8px 9px',
                       textAlign: 'left',
@@ -3495,9 +3495,9 @@ export default function PostCard({
                     <Avatar url={page.logo_url} name={page.name} size={34} />
                     <span style={{ minWidth: 0, flex: 1 }}>
                       <span style={{ display: 'block', fontSize: 13, fontWeight: 900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{page.name}</span>
-                      <span style={{ display: 'block', color: '#86efac', fontSize: 11 }}>{page.userRole === 'admin' ? 'Admin page' : page.userRole === 'owner' ? 'Owner page' : 'Selected page'}</span>
+                      <span style={{ display: 'block', color: 'var(--ft-success-text)', fontSize: 11 }}>{page.userRole === 'admin' ? 'Admin page' : page.userRole === 'owner' ? 'Owner page' : 'Selected page'}</span>
                     </span>
-                    {selected ? <span style={{ color: '#22c55e', fontSize: 14 }}>✓</span> : null}
+                    {selected ? <span style={{ color: 'var(--ft-success-text)', fontSize: 14 }}>✓</span> : null}
                   </button>
                 )
               })}
@@ -3515,7 +3515,7 @@ export default function PostCard({
               padding: '4px 4px 4px 8px',
               border: 'none',
               background: 'transparent',
-              color: feedIdentity?.type === 'org' ? '#86efac' : 'var(--ft-text-secondary)',
+              color: feedIdentity?.type === 'org' ? 'var(--ft-success-text)' : 'var(--ft-text-secondary)',
               fontSize: 11,
               fontWeight: 700,
               minWidth: 0,
@@ -3554,7 +3554,7 @@ export default function PostCard({
 
       {/* ── Share-to-Story toast ── */}
       {storyShareToast && (
-        <div style={{ position: 'absolute', bottom: 10, left: '50%', transform: 'translateX(-50%)', background: 'rgba(6,214,160,.16)', border: '1px solid rgba(6,214,160,.4)', color: '#06d6a0', fontSize: 12.5, fontWeight: 600, padding: '0.45rem 0.85rem', borderRadius: 999, zIndex: 50, whiteSpace: 'nowrap' }}>
+        <div style={{ position: 'absolute', bottom: 10, left: '50%', transform: 'translateX(-50%)', background: 'rgba(6,214,160,.16)', border: '1px solid rgba(6,214,160,.4)', color: 'var(--ft-success-text)', fontSize: 12.5, fontWeight: 600, padding: '0.45rem 0.85rem', borderRadius: 999, zIndex: 50, whiteSpace: 'nowrap' }}>
           {storyShareToast}
         </div>
       )}
@@ -3584,13 +3584,13 @@ export default function PostCard({
               {commentError ? (
                 <div
                   role="alert"
-                  style={{ marginBottom: 8, padding: '8px 10px', borderRadius: 9, border: '1px solid rgba(248,113,113,0.3)', background: 'rgba(127,29,29,0.18)', color: '#fca5a5', fontSize: 12.5, lineHeight: 1.4 }}
+                  style={{ marginBottom: 8, padding: '8px 10px', borderRadius: 9, border: '1px solid var(--ft-danger-border)', background: 'rgba(127,29,29,0.18)', color: 'var(--ft-danger-text)', fontSize: 12.5, lineHeight: 1.4 }}
                 >
                   {commentError}
                 </div>
               ) : null}
               {feedIdentity ? (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, marginBottom: 8, padding: '5px 9px', borderRadius: 999, border: '1px solid rgba(56,189,248,0.18)', background: 'rgba(15,23,42,0.45)', color: feedIdentity.type === 'org' ? '#86efac' : 'var(--ft-text-secondary)', fontSize: 11, fontWeight: 700 }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, marginBottom: 8, padding: '5px 9px', borderRadius: 999, border: '1px solid var(--ft-control-border)', background: 'var(--ft-control-bg)', color: feedIdentity.type === 'org' ? 'var(--ft-success-text)' : 'var(--ft-text-secondary)', fontSize: 11, fontWeight: 700 }}>
                   <Avatar url={feedIdentity.type === 'org' ? feedIdentity.logo_url : feedIdentity.avatar_url} name={feedIdentity.name} size={20} />
                   <span>Commenting as {feedIdentity.name}</span>
                 </div>
@@ -3603,8 +3603,8 @@ export default function PostCard({
                     width: '100%',
                     minHeight: commentExpanded ? '220px' : '60px',
                     maxHeight: commentExpanded ? '220px' : '150px',
-                    background: 'rgba(56,189,248,0.05)',
-                    border: '1px solid rgba(56,189,248,0.15)',
+                    background: 'var(--ft-control-bg)',
+                    border: '1px solid var(--ft-control-border)',
                     borderRadius: '12px',
                     padding: '10px 40px 10px 12px',
                     color: 'var(--ft-text)',
@@ -3631,8 +3631,8 @@ export default function PostCard({
                     }
                   }}
                   onKeyDown={() => { /* Enter adds newline naturally; no submit on Enter */ }}
-                  onFocus={e => { e.currentTarget.style.borderColor = 'rgba(56,189,248,0.4)' }}
-                  onBlur={e => { e.currentTarget.style.borderColor = 'rgba(56,189,248,0.15)' }}
+                  onFocus={e => { e.currentTarget.style.borderColor = 'var(--ft-accent)' }}
+                  onBlur={e => { e.currentTarget.style.borderColor = 'var(--ft-control-border)' }}
                 />
                 {/* Expand/collapse toggle */}
                 <button
@@ -3663,7 +3663,7 @@ export default function PostCard({
               </div>
 
               {selectedCommentGif && (
-                <div style={{ marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 8, padding: 6, borderRadius: 14, border: '1px solid rgba(52,211,153,0.24)', background: 'rgba(15,23,42,0.72)' }}>
+                <div style={{ marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 8, padding: 6, borderRadius: 14, border: '1px solid rgba(52,211,153,0.24)', background: 'var(--ft-inset-bg)' }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={selectedCommentGif.previewUrl} alt={selectedCommentGif.title} style={{ width: 96, height: 72, borderRadius: 10, objectFit: 'cover', display: 'block' }} />
                   <span style={{ maxWidth: 160, color: 'var(--ft-text-secondary)', fontSize: 12, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selectedCommentGif.title || 'GIF'}</span>
@@ -3757,11 +3757,11 @@ function CommentRow({
         <Avatar url={avatarUrl} name={cName} size={30} />
       )}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ background: 'rgba(56,189,248,0.05)', border: '1px solid rgba(56,189,248,0.1)', borderRadius: '10px', padding: '8px 12px' }}>
+        <div style={{ background: 'var(--ft-inset-bg)', border: '1px solid var(--ft-border)', borderRadius: '10px', padding: '8px 12px' }}>
           {profileHref ? (
-            <Link href={profileHref} style={{ fontSize: '12px', fontWeight: 600, color: org ? '#86efac' : 'var(--ft-text-secondary)', marginBottom: '2px', display: 'block', textDecoration: 'none' }}>{cName}{org ? <span style={{ marginLeft: 6, color: '#c4b5fd', fontSize: 10, textTransform: 'uppercase' }}>Page</span> : null}</Link>
+            <Link href={profileHref} style={{ fontSize: '12px', fontWeight: 600, color: org ? 'var(--ft-success-text)' : 'var(--ft-text-secondary)', marginBottom: '2px', display: 'block', textDecoration: 'none' }}>{cName}{org ? <span style={{ marginLeft: 6, color: 'var(--ft-org-text)', fontSize: 10, textTransform: 'uppercase' }}>Page</span> : null}</Link>
           ) : (
-            <div style={{ fontSize: '12px', fontWeight: 600, color: org ? '#86efac' : 'var(--ft-text-secondary)', marginBottom: '2px' }}>{cName}{org ? <span style={{ marginLeft: 6, color: '#c4b5fd', fontSize: 10, textTransform: 'uppercase' }}>Page</span> : null}</div>
+            <div style={{ fontSize: '12px', fontWeight: 600, color: org ? 'var(--ft-success-text)' : 'var(--ft-text-secondary)', marginBottom: '2px' }}>{cName}{org ? <span style={{ marginLeft: 6, color: 'var(--ft-org-text)', fontSize: 10, textTransform: 'uppercase' }}>Page</span> : null}</div>
           )}
           <div style={{ fontSize: '13px', color: 'var(--ft-text-secondary)', lineHeight: 1.5, wordBreak: 'break-word' }}>
             <GifContent content={comment.content} gifStyle={{ width: 'min(100%, 220px)', maxHeight: 220 }} />

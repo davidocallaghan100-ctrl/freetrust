@@ -542,10 +542,15 @@ export default function FeedPage() {
         .feed-filter-pills { display: flex; gap: 0.4rem; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; margin-bottom: 1rem; scrollbar-width: none; }
         .feed-filter-pills::-webkit-scrollbar { display: none; }
         .feed-filter-pills button { flex-shrink: 0; }
+        [data-theme="light"] .ft-feed-pull-refresh {
+          --ft-feed-pull-bg: #ffffff;
+          --ft-feed-pull-shadow: 0 8px 24px rgba(15,23,42,0.12);
+        }
       `}</style>
 
       {/* Pull-to-refresh indicator for mobile/PWA users */}
       <div
+        className="ft-feed-pull-refresh"
         aria-live="polite"
         aria-label={refreshing ? 'Refreshing newsfeed' : pullDistance >= PULL_REFRESH_THRESHOLD ? 'Release to refresh newsfeed' : 'Pull down to refresh newsfeed'}
         style={{
@@ -562,9 +567,9 @@ export default function FeedPage() {
           padding: '8px 13px',
           borderRadius: 999,
           border: '1px solid rgba(56,189,248,0.32)',
-          background: 'rgba(15,23,42,0.94)',
+          background: 'var(--ft-feed-pull-bg, rgba(15,23,42,0.94))',
           color: pullDistance >= PULL_REFRESH_THRESHOLD || refreshing ? 'var(--ft-accent)' : 'var(--ft-text-secondary)',
-          boxShadow: '0 12px 30px rgba(0,0,0,0.38), 0 0 22px rgba(56,189,248,0.16)',
+          boxShadow: 'var(--ft-feed-pull-shadow, 0 12px 30px rgba(0,0,0,0.38), 0 0 22px rgba(56,189,248,0.16))',
           fontSize: 12,
           fontWeight: 800,
           transition: refreshing ? 'opacity 160ms ease' : 'opacity 120ms ease, transform 120ms ease',

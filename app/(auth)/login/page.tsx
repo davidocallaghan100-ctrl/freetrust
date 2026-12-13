@@ -389,6 +389,75 @@ function LoginForm() {
           .auth-heading { font-size: 20px; }
           .btn-oauth { font-size: 14px; }
         }
+
+        [data-theme="light"] .auth-page {
+          background: linear-gradient(180deg, #f8fbff 0%, #eef6ff 100%);
+        }
+        [data-theme="light"] .auth-page::before {
+          background-image:
+            linear-gradient(rgba(2,132,199,0.045) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(2,132,199,0.045) 1px, transparent 1px);
+        }
+        [data-theme="light"] .blob-1,
+        [data-theme="light"] .blob-2 {
+          background: radial-gradient(circle, rgba(2,132,199,0.12) 0%, transparent 70%);
+        }
+        [data-theme="light"] .auth-card {
+          background: rgba(255,255,255,0.96);
+          border-color: #bfdbfe;
+          box-shadow: 0 18px 48px rgba(15,23,42,0.10);
+        }
+        [data-theme="light"] .auth-logo-text,
+        [data-theme="light"] .auth-heading,
+        [data-theme="light"] .reset-heading { color: #0f172a; }
+        [data-theme="light"] .auth-sub,
+        [data-theme="light"] .reset-sub { color: #475569; }
+        [data-theme="light"] .auth-sub a,
+        [data-theme="light"] .forgot-btn { color: #0369a1; }
+        [data-theme="light"] .auth-label { color: #334155; }
+        [data-theme="light"] .auth-input {
+          background: #fff;
+          border-color: #cbd5e1;
+          color: #0f172a;
+        }
+        [data-theme="light"] .auth-input::placeholder { color: #64748b; }
+        [data-theme="light"] .auth-input:focus {
+          border-color: #0284c7;
+          box-shadow: 0 0 0 3px rgba(2,132,199,0.12);
+        }
+        [data-theme="light"] .pw-toggle,
+        [data-theme="light"] .reset-back { color: #475569; }
+        [data-theme="light"] .pw-toggle:hover,
+        [data-theme="light"] .reset-back:hover { color: #0f172a; }
+        [data-theme="light"] .btn-oauth {
+          color: #0f172a;
+          border: 1px solid #cbd5e1;
+          box-shadow: 0 2px 8px rgba(15,23,42,0.06);
+        }
+        [data-theme="light"] .btn-oauth:hover:not(:disabled) {
+          background: #f8fafc;
+          box-shadow: 0 4px 12px rgba(15,23,42,0.10);
+        }
+        [data-theme="light"] .auth-divider-line { background: #cbd5e1; }
+        [data-theme="light"] .auth-trust { border-color: #e2e8f0; }
+        [data-theme="light"] .auth-divider-text,
+        [data-theme="light"] .trust-item { color: #64748b; }
+        [data-theme="light"] .auth-error {
+          background: #fef2f2;
+          border-color: #fecaca;
+          color: #b91c1c;
+        }
+        [data-theme="light"] .reset-success {
+          background: #f0fdf4;
+          border-color: #bbf7d0;
+          color: #166534;
+        }
+        [data-theme="light"] .auth-success {
+          background: #f0fdf4 !important;
+          border-color: #bbf7d0 !important;
+          color: #166534 !important;
+        }
+        [data-theme="light"] .auth-native-note { color: #334155 !important; }
       `}</style>
 
       {inAppInfo && (
@@ -462,7 +531,7 @@ function LoginForm() {
 
               {/* Password reset success banner */}
               {passwordResetSuccess && (
-                <div style={{
+                <div className="auth-success" style={{
                   background: 'rgba(16,185,129,0.08)',
                   border: '1px solid rgba(16,185,129,0.25)',
                   borderRadius: 10,
@@ -503,7 +572,7 @@ function LoginForm() {
                )}
 
                {isNativeApp && (
-                 <div style={{
+                  <div className="auth-native-note" style={{
                    background: 'rgba(56,189,248,0.06)',
                    border: '1px solid rgba(56,189,248,0.16)',
                    borderRadius: 10,

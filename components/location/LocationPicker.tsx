@@ -158,7 +158,7 @@ export default function LocationPicker({
             style={{
               width: '100%',
               padding: '10px 12px 10px 36px',
-              background: remote ? '#0b1120' : 'var(--ft-bg)',
+              background: remote ? 'var(--ft-surface)' : 'var(--ft-bg)',
               border: '1.5px solid var(--ft-border-strong)',
               borderRadius: 10,
               fontSize: 14,

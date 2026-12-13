@@ -84,7 +84,7 @@ export default function GifPicker({ selectedGif, onSelect, disabled = false, com
           title="Add a GIF"
         style={{
           border: selectedGif ? '1px solid rgba(52,211,153,0.45)' : '1px solid rgba(148,163,184,0.2)',
-          background: selectedGif ? 'rgba(52,211,153,0.14)' : 'rgba(15,23,42,0.75)',
+          background: selectedGif ? 'rgba(52,211,153,0.14)' : 'var(--ft-surface)',
           color: selectedGif ? '#86efac' : 'var(--ft-text-secondary)',
           borderRadius: 999,
           minWidth: compact ? 34 : 40,
@@ -110,7 +110,7 @@ export default function GifPicker({ selectedGif, onSelect, disabled = false, com
             height: 26,
             borderRadius: '50%',
             border: '1px solid rgba(148,163,184,0.22)',
-            background: 'rgba(15,23,42,0.85)',
+            background: 'var(--ft-surface)',
             color: 'var(--ft-text-secondary)',
             cursor: 'pointer',
             fontWeight: 900,
@@ -129,9 +129,9 @@ export default function GifPicker({ selectedGif, onSelect, disabled = false, com
             maxHeight: 'min(58vh, 390px)',
             padding: 10,
             borderRadius: 18,
-            border: '1px solid rgba(56,189,248,0.2)',
-            background: 'linear-gradient(180deg, rgba(15,23,42,0.98), rgba(2,6,23,0.98))',
-            boxShadow: '0 24px 70px rgba(0,0,0,0.55)',
+            border: '1px solid var(--ft-panel-border)',
+            background: 'var(--ft-panel-bg)',
+            boxShadow: '0 24px 70px rgba(0,0,0,0.28)',
             zIndex: 10050,
             boxSizing: 'border-box',
           }}
@@ -147,9 +147,9 @@ export default function GifPicker({ selectedGif, onSelect, disabled = false, com
                 minWidth: 0,
                 height: 36,
                 borderRadius: 999,
-                border: '1px solid rgba(148,163,184,0.22)',
-                background: 'rgba(15,23,42,0.9)',
-                color: '#f8fafc',
+                border: '1px solid var(--ft-border-strong)',
+                background: 'var(--ft-bg)',
+                color: 'var(--ft-text)',
                 outline: 'none',
                 padding: '0 12px',
                 fontFamily: 'inherit',
@@ -166,8 +166,8 @@ export default function GifPicker({ selectedGif, onSelect, disabled = false, com
                 onClick={() => { onSelect(gif); setOpen(false) }}
                 title={gif.title}
                 style={{
-                  border: '1px solid rgba(148,163,184,0.16)',
-                  background: 'rgba(15,23,42,0.72)',
+                  border: '1px solid var(--ft-border)',
+                  background: 'var(--ft-surface)',
                   borderRadius: 12,
                   overflow: 'hidden',
                   padding: 0,

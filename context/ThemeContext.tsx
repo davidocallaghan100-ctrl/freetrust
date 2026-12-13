@@ -5,14 +5,9 @@ import { createClient } from '@/lib/supabase/client'
 // ────────────────────────────────────────────────────────────────────────────
 // Platform light/dark theme context
 // ────────────────────────────────────────────────────────────────────────────
-// Phase 1 scope (shipped): global shell/chrome (Nav, BottomNav, Sidebar,
-// drawer, root layout background).
-// Phase 2 scope (shipped): individual page content (feed, marketplace,
-// profile, wallet, calendar, map, earn, settings-adjacent screens, etc.)
-// now also reads these CSS variables. A few pages with concurrent in-flight
-// work from other sessions (Messages, Settings, Build) were intentionally
-// left untouched this round to avoid clobbering unrelated changes — they
-// still render correctly, just always in the dark palette for now.
+// Theme-aware surfaces span the public, authenticated, admin, auth, Messages,
+// Settings, Build, and marketplace UI. New surfaces should use the shared
+// theme tokens rather than fixed dark colors; dark remains the default.
 //
 // Persistence:
 //   - localStorage (`freetrust_theme`) for every visitor, logged in or not.

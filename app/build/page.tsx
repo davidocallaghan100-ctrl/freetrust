@@ -391,29 +391,93 @@ export default function BuildPage() {
   }
 
   return (
-    <div style={{ maxWidth: 480, margin: '0 auto', minHeight: '100vh', background: '#0a1420', display: 'flex', flexDirection: 'column' }}>
+    <div className="ft-build-studio" style={{ maxWidth: 480, margin: '0 auto', minHeight: '100vh', background: 'var(--build-bg)', color: 'var(--build-text)', display: 'flex', flexDirection: 'column' }}>
+      <style>{`
+        .ft-build-studio {
+          --build-bg: #0a1420;
+          --build-panel: #0c1a27;
+          --build-viewer-bg: #081420;
+          --build-surface: #0e1f2e;
+          --build-border: #1c3548;
+          --build-text: #e6f1f5;
+          --build-muted: #8ca7b5;
+          --build-accent: #2dd4bf;
+          --build-accent-soft: #134e4a;
+          --build-accent-contrast: #04201c;
+          --build-accent-disabled-contrast: #04201c;
+          --build-user-bg: linear-gradient(135deg, #134e4a, #0f3d3a);
+          --build-user-border: #134e4a;
+          --build-warning: #f59e0b;
+          --build-warning-soft: rgba(245,158,11,0.08);
+          --build-warning-border: rgba(245,158,11,0.4);
+          --build-credit: #f4c451;
+          --build-credit-soft: rgba(244,196,81,0.08);
+          --build-credit-border: #f4c451;
+          --build-swatch-border: rgba(230,241,245,0.15);
+          --build-header-bg: linear-gradient(180deg,#0c1c2a,#0a1420);
+          --build-viewer-label-bg: rgba(0,0,0,0.35);
+          --build-viewer-label-text: #8ca7b5;
+          --build-viewer-label-border: #1c3548;
+          --build-viewer-name: #2dd4bf;
+          --build-viewer-warning-bg: rgba(0,0,0,0.5);
+          --build-close-bg: rgba(15,23,42,0.8);
+          --build-close-text: #ffffff;
+          --build-close-border: rgba(255,255,255,0.22);
+        }
+        [data-theme="light"] .ft-build-studio {
+          --build-bg: #ffffff;
+          --build-panel: #f8fafc;
+          --build-viewer-bg: #f8fafc;
+          --build-surface: #f1f5f9;
+          --build-border: #dbeafe;
+          --build-text: #0f172a;
+          --build-muted: #475569;
+          --build-accent: #0369a1;
+          --build-accent-soft: #eff6ff;
+          --build-accent-contrast: #ffffff;
+          --build-accent-disabled-contrast: #64748b;
+          --build-user-bg: linear-gradient(135deg, #dbeafe, #bfdbfe);
+          --build-user-border: #93c5fd;
+          --build-warning: #92400e;
+          --build-warning-soft: rgba(245,158,11,0.12);
+          --build-warning-border: rgba(217,119,6,0.42);
+          --build-credit: #92400e;
+          --build-credit-soft: rgba(245,158,11,0.1);
+          --build-credit-border: #fcd34d;
+          --build-swatch-border: rgba(15,23,42,0.16);
+          --build-header-bg: linear-gradient(180deg,#ffffff,#f8fafc);
+          --build-viewer-label-bg: rgba(255,255,255,0.9);
+          --build-viewer-label-text: #475569;
+          --build-viewer-label-border: #bfdbfe;
+          --build-viewer-name: #0369a1;
+          --build-viewer-warning-bg: rgba(255,255,255,0.94);
+          --build-close-bg: rgba(255,255,255,0.94);
+          --build-close-text: #0f172a;
+          --build-close-border: rgba(148,163,184,0.55);
+        }
+      `}</style>
       {/* Header */}
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px',
-        borderBottom: '1px solid #1c3548', background: 'linear-gradient(180deg,#0c1c2a,#0a1420)',
+        borderBottom: '1px solid var(--build-border)', background: 'var(--build-header-bg)',
         position: 'sticky', top: 0, zIndex: 20,
       }}>
         <div>
-          <h1 style={{ fontSize: 17, margin: 0, color: '#e6f1f5', display: 'flex', alignItems: 'center', gap: 8 }}>🏗️ Build</h1>
-          <div style={{ fontSize: 11, color: '#8ca7b5', marginTop: 2 }}>AI architecture design studio</div>
+          <h1 style={{ fontSize: 17, margin: 0, color: 'var(--build-text)', display: 'flex', alignItems: 'center', gap: 8 }}>🏗️ Build</h1>
+          <div style={{ fontSize: 11, color: 'var(--build-muted)', marginTop: 2 }}>AI architecture design studio</div>
         </div>
         <Link href="/wallet" style={{ textDecoration: 'none' }}>
           <div style={{
-            display: 'flex', alignItems: 'center', gap: 6, background: '#0c1a27', border: '1px solid #1c3548',
-            borderRadius: 999, padding: '6px 12px', fontSize: 13, fontWeight: 600, color: '#f4c451',
+            display: 'flex', alignItems: 'center', gap: 6, background: 'var(--build-panel)', border: '1px solid var(--build-border)',
+            borderRadius: 999, padding: '6px 12px', fontSize: 13, fontWeight: 600, color: 'var(--build-credit)',
           }}>
-            💎 {balance ?? '—'} <small style={{ color: '#8ca7b5', fontWeight: 400, marginLeft: 2 }}>TC</small>
+            💎 {balance ?? '—'} <small style={{ color: 'var(--build-muted)', fontWeight: 400, marginLeft: 2 }}>TC</small>
           </div>
         </Link>
       </div>
 
       {/* Sticky 3D viewer */}
-      <div style={{ position: 'sticky', top: 57, zIndex: 10, background: '#081420', borderBottom: '1px solid #1c3548' }}>
+      <div style={{ position: 'sticky', top: 57, zIndex: 10, background: 'var(--build-viewer-bg)', borderBottom: '1px solid var(--build-border)' }}>
         <div style={{ height: '34vh', minHeight: 230 }}>
           <BuildViewer designSpec={designSpec} renderError={renderError} />
         </div>
@@ -421,33 +485,33 @@ export default function BuildPage() {
 
       {/* Persistent disclaimer */}
       <div style={{
-        fontSize: 10.5, lineHeight: 1.4, color: '#8ca7b5', padding: '8px 16px', textAlign: 'center',
-        borderBottom: '1px solid #1c3548', background: '#0c1a27',
+        fontSize: 10.5, lineHeight: 1.4, color: 'var(--build-muted)', padding: '8px 16px', textAlign: 'center',
+        borderBottom: '1px solid var(--build-border)', background: 'var(--build-panel)',
       }}>
-        <b style={{ color: '#f59e0b' }}>Conceptual only.</b> {DISCLAIMER_TEXT}
+        <b style={{ color: 'var(--build-warning)' }}>Conceptual only.</b> {DISCLAIMER_TEXT}
       </div>
 
       {insufficientFunds && (
         <div style={{
-          margin: '10px 16px 0', padding: '10px 12px', borderRadius: 10, background: 'rgba(245,158,11,0.08)',
-          border: '1px solid rgba(245,158,11,0.4)', fontSize: 12.5, color: '#f4c451',
+          margin: '10px 16px 0', padding: '10px 12px', borderRadius: 10, background: 'var(--build-warning-soft)',
+          border: '1px solid var(--build-warning-border)', fontSize: 12.5, color: 'var(--build-warning)',
         }}>
           You need {insufficientFunds.required} TC to {insufficientFunds.action}, but your balance is {insufficientFunds.balance} TC.{' '}
-          <Link href="/wallet" style={{ color: '#2dd4bf', fontWeight: 600 }}>Top up your Trust Wallet →</Link>
+          <Link href="/wallet" style={{ color: 'var(--build-accent)', fontWeight: 600 }}>Top up your Trust Wallet →</Link>
         </div>
       )}
 
       {/* Conversation list */}
-      <div style={{ display: 'flex', gap: 8, padding: '10px 14px', overflowX: 'auto', borderBottom: '1px solid #1c3548' }}>
+      <div style={{ display: 'flex', gap: 8, padding: '10px 14px', overflowX: 'auto', borderBottom: '1px solid var(--build-border)' }}>
         {conversations.map(c => (
           <button
             key={c.id}
             onClick={() => loadConversation(c.id)}
             style={{
               flexShrink: 0, fontSize: 11, padding: '6px 12px', borderRadius: 999, whiteSpace: 'nowrap',
-              border: `1px solid ${c.id === activeConversationId ? '#2dd4bf' : '#1c3548'}`,
-              color: c.id === activeConversationId ? '#2dd4bf' : '#8ca7b5',
-              background: c.id === activeConversationId ? '#134e4a' : '#0e1f2e',
+              border: `1px solid ${c.id === activeConversationId ? 'var(--build-accent)' : 'var(--build-border)'}`,
+              color: c.id === activeConversationId ? 'var(--build-accent)' : 'var(--build-muted)',
+              background: c.id === activeConversationId ? 'var(--build-accent-soft)' : 'var(--build-surface)',
               cursor: 'pointer',
             }}
           >
@@ -458,14 +522,14 @@ export default function BuildPage() {
           onClick={startNewConversation}
           style={{
             flexShrink: 0, fontSize: 11, fontWeight: 600, padding: '6px 12px', borderRadius: 999,
-            border: '1px solid #f4c451', color: '#f4c451', background: 'rgba(244,196,81,0.08)', cursor: 'pointer',
+            border: '1px solid var(--build-credit-border)', color: 'var(--build-credit)', background: 'var(--build-credit-soft)', cursor: 'pointer',
           }}
         >
           + New design
         </button>
       </div>
 
-      {loadingConvo && <div style={{ padding: 14, fontSize: 12, color: '#8ca7b5', textAlign: 'center' }}>Loading…</div>}
+      {loadingConvo && <div style={{ padding: 14, fontSize: 12, color: 'var(--build-muted)', textAlign: 'center' }}>Loading…</div>}
 
       {/* Chat */}
       <BuildChat
@@ -486,8 +550,8 @@ export default function BuildPage() {
       {/* Action row */}
       <div style={{ display: 'flex', gap: 8, padding: '0 16px 12px', flexWrap: 'wrap' }}>
         <div style={{
-          fontSize: 12, fontWeight: 600, borderRadius: 10, padding: '8px 12px', border: '1px solid #2dd4bf',
-          color: '#2dd4bf', background: '#134e4a',
+          fontSize: 12, fontWeight: 600, borderRadius: 10, padding: '8px 12px', border: '1px solid var(--build-accent)',
+          color: 'var(--build-accent)', background: 'var(--build-accent-soft)',
         }}>
           ✨ Generate — {GENERATE_COST} TC (type a message above)
         </div>
@@ -495,14 +559,14 @@ export default function BuildPage() {
           onClick={handleDownloadPdf}
           disabled={!activeConversationId || downloading}
           style={{
-            fontSize: 12, fontWeight: 600, borderRadius: 10, padding: '8px 12px', border: '1px solid #f4c451',
-            color: '#f4c451', background: 'rgba(244,196,81,0.08)',
+            fontSize: 12, fontWeight: 600, borderRadius: 10, padding: '8px 12px', border: '1px solid var(--build-credit-border)',
+            color: 'var(--build-credit)', background: 'var(--build-credit-soft)',
             cursor: !activeConversationId || downloading ? 'default' : 'pointer',
             opacity: !activeConversationId ? 0.5 : 1,
             display: 'flex', alignItems: 'center', gap: 8,
           }}
         >
-          {downloading ? (<><BuildLoadingDots color="#f4c451" size={4} /> Preparing PDF…</>) : `⬇ Download Steps — ${PDF_COST} TC`}
+          {downloading ? (<><BuildLoadingDots color="var(--build-credit)" size={4} /> Preparing PDF…</>) : `⬇ Download Steps — ${PDF_COST} TC`}
         </button>
       </div>
 
@@ -522,14 +586,14 @@ export default function BuildPage() {
           chip row stays as the quick-switch/"+ New design" affordance;
           this section is the more visible, browsable version David asked
           for, reusing the same loadConversation logic (no duplication). */}
-      <div style={{ padding: '20px 16px 32px', borderTop: '1px solid #1c3548' }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: '#e6f1f5', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div style={{ padding: '20px 16px 32px', borderTop: '1px solid var(--build-border)' }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--build-text)', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
           📁 Saved Designs
         </div>
         {conversations.length === 0 ? (
           <div style={{
-            fontSize: 12.5, color: '#8ca7b5', textAlign: 'center', padding: '18px 12px',
-            border: '1px dashed #1c3548', borderRadius: 12, background: '#0c1a27',
+            fontSize: 12.5, color: 'var(--build-muted)', textAlign: 'center', padding: '18px 12px',
+            border: '1px dashed var(--build-border)', borderRadius: 12, background: 'var(--build-panel)',
           }}>
             No saved designs yet — start a conversation above and your designs will show up here.
           </div>
@@ -544,26 +608,26 @@ export default function BuildPage() {
                   style={{
                     display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', width: '100%',
                     padding: '10px 12px', borderRadius: 12, cursor: 'pointer',
-                    border: `1px solid ${isActive ? '#2dd4bf' : '#1c3548'}`,
-                    background: isActive ? '#134e4a' : '#0e1f2e',
+                    border: `1px solid ${isActive ? 'var(--build-accent)' : 'var(--build-border)'}`,
+                    background: isActive ? 'var(--build-accent-soft)' : 'var(--build-surface)',
                   }}
                 >
                   <div style={{
                     flexShrink: 0, width: 34, height: 34, borderRadius: 9,
-                    background: c.preview?.swatch ?? '#1c3548',
-                    border: '1px solid rgba(230,241,245,0.15)',
+                    background: c.preview?.swatch ?? 'var(--build-border)',
+                    border: '1px solid var(--build-swatch-border)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15,
                   }}>
                     {!c.preview?.swatch && '🏗️'}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{
-                      fontSize: 13, fontWeight: 600, color: isActive ? '#2dd4bf' : '#e6f1f5',
+                      fontSize: 13, fontWeight: 600, color: isActive ? 'var(--build-accent)' : 'var(--build-text)',
                       whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                     }}>
                       {c.title || 'Untitled design'}
                     </div>
-                    <div style={{ fontSize: 11, color: '#8ca7b5', marginTop: 2 }}>
+                    <div style={{ fontSize: 11, color: 'var(--build-muted)', marginTop: 2 }}>
                       {(() => {
                         try { return formatDistanceToNow(new Date(c.updated_at), { addSuffix: true }) } catch { return '' }
                       })()}
@@ -571,7 +635,7 @@ export default function BuildPage() {
                       {c.preview?.roof ? ` · ${c.preview.roof} roof` : ''}
                     </div>
                   </div>
-                  <div style={{ flexShrink: 0, fontSize: 13, color: '#8ca7b5' }}>›</div>
+                  <div style={{ flexShrink: 0, fontSize: 13, color: 'var(--build-muted)' }}>›</div>
                 </button>
               )
             })}

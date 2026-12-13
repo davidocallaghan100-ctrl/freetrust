@@ -409,6 +409,8 @@ export default function NotificationsPage() {
         .np-tab:hover { border-color:rgba(56,189,248,0.3); color:var(--ft-text-secondary); }
         .np-tab.active { background:rgba(56,189,248,0.15); border-color:var(--ft-accent); color:var(--ft-accent); }
         .np-badge { display:inline-flex; align-items:center; justify-content:center; min-width:17px; height:17px; border-radius:999px; padding:0 4px; font-size:0.65rem; font-weight:700; }
+        .np-skeleton { background:linear-gradient(90deg,#243047 25%,#2d3f55 50%,#243047 75%); background-size:200%; animation:shimmer 1.5s infinite; }
+        [data-theme="light"] .np-skeleton { background:linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%); background-size:200%; }
       `}</style>
 
       {/* Toast */}
@@ -585,10 +587,10 @@ export default function NotificationsPage() {
                   key={i}
                   style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '1rem 1.1rem', borderBottom: '1px solid rgba(56,189,248,0.06)' }}
                 >
-                  <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'linear-gradient(90deg,#243047 25%,#2d3f55 50%,#243047 75%)', backgroundSize: '200%', animation: 'shimmer 1.5s infinite', flexShrink: 0 }} />
+                  <div className="np-skeleton" style={{ width: 36, height: 36, borderRadius: '50%', flexShrink: 0 }} />
                   <div style={{ flex: 1 }}>
-                    <div style={{ height: 13, width: '50%', background: 'linear-gradient(90deg,#243047 25%,#2d3f55 50%,#243047 75%)', backgroundSize: '200%', animation: 'shimmer 1.5s infinite', borderRadius: 6, marginBottom: 8 }} />
-                    <div style={{ height: 11, width: '80%', background: 'linear-gradient(90deg,#243047 25%,#2d3f55 50%,#243047 75%)', backgroundSize: '200%', animation: 'shimmer 1.5s infinite', borderRadius: 6 }} />
+                    <div className="np-skeleton" style={{ height: 13, width: '50%', borderRadius: 6, marginBottom: 8 }} />
+                    <div className="np-skeleton" style={{ height: 11, width: '80%', borderRadius: 6 }} />
                   </div>
                 </div>
               ))}

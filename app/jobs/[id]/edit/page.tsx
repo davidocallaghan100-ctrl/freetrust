@@ -48,11 +48,11 @@ const STATUSES = [
 ]
 
 const s = {
-  card: { background: 'rgba(30,41,59,0.6)', border: '1px solid rgba(148,163,184,0.15)', borderRadius: 14, padding: '1.5rem' } as React.CSSProperties,
+  card: { background: 'var(--ft-card-bg-soft)', border: '1px solid var(--ft-control-border)', borderRadius: 14, padding: '1.5rem' } as React.CSSProperties,
   label: { display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--ft-text-secondary)', marginBottom: 6 } as React.CSSProperties,
-  input: { width: '100%', boxSizing: 'border-box' as const, background: 'rgba(15,23,42,0.6)', border: '1px solid rgba(148,163,184,0.15)', borderRadius: 10, padding: '0.65rem 0.85rem', color: 'var(--ft-text)', fontSize: '16px', outline: 'none', fontFamily: 'inherit' } as React.CSSProperties,
-  textarea: { width: '100%', boxSizing: 'border-box' as const, background: 'rgba(15,23,42,0.6)', border: '1px solid rgba(148,163,184,0.15)', borderRadius: 10, padding: '0.65rem 0.85rem', color: 'var(--ft-text)', fontSize: '16px', outline: 'none', fontFamily: 'inherit', resize: 'vertical' as const, minHeight: 100 } as React.CSSProperties,
-  select: { width: '100%', boxSizing: 'border-box' as const, background: 'rgba(15,23,42,0.6)', border: '1px solid rgba(148,163,184,0.15)', borderRadius: 10, padding: '0.65rem 0.85rem', color: 'var(--ft-text)', fontSize: '16px', outline: 'none', fontFamily: 'inherit' } as React.CSSProperties,
+  input: { width: '100%', boxSizing: 'border-box' as const, background: 'var(--ft-control-bg)', border: '1px solid var(--ft-control-border)', borderRadius: 10, padding: '0.65rem 0.85rem', color: 'var(--ft-text)', fontSize: '16px', outline: 'none', fontFamily: 'inherit' } as React.CSSProperties,
+  textarea: { width: '100%', boxSizing: 'border-box' as const, background: 'var(--ft-control-bg)', border: '1px solid var(--ft-control-border)', borderRadius: 10, padding: '0.65rem 0.85rem', color: 'var(--ft-text)', fontSize: '16px', outline: 'none', fontFamily: 'inherit', resize: 'vertical' as const, minHeight: 100 } as React.CSSProperties,
+  select: { width: '100%', boxSizing: 'border-box' as const, background: 'var(--ft-control-bg)', border: '1px solid var(--ft-control-border)', borderRadius: 10, padding: '0.65rem 0.85rem', color: 'var(--ft-text)', fontSize: '16px', outline: 'none', fontFamily: 'inherit' } as React.CSSProperties,
   btn: { padding: '0.75rem 1.5rem', borderRadius: 10, fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', border: 'none' } as React.CSSProperties,
 }
 
@@ -219,7 +219,7 @@ export default function EditJobPage() {
                 {/* Preview */}
                 <div style={{
                   width: 72, height: 72, borderRadius: 12, overflow: 'hidden', flexShrink: 0,
-                  background: 'rgba(15,23,42,0.8)', border: '1px solid rgba(148,163,184,0.2)',
+                  background: 'var(--ft-control-bg)', border: '1px solid var(--ft-control-border)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}>
                   {form.company_logo_url ? (

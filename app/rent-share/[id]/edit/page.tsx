@@ -213,14 +213,14 @@ export default function EditRentSharePage() {
         @keyframes spin { to { transform: rotate(360deg); } }
         .photo-thumb { position: relative; border-radius: 10px; overflow: hidden; aspect-ratio: 1; background: var(--ft-surface); border: 2px solid var(--ft-border-strong); cursor: default; }
         .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .photo-thumb .rm-btn { position: absolute; top: 4px; right: 4px; background: rgba(15,23,42,0.85); border: 1px solid var(--ft-border-strong); border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--ft-danger); font-size: 11px; font-weight: 700; backdrop-filter: blur(4px); }
+        .photo-thumb .rm-btn { position: absolute; top: 4px; right: 4px; background: var(--ft-image-control-bg); border: 1px solid var(--ft-border-strong); border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--ft-danger); font-size: 11px; font-weight: 700; backdrop-filter: blur(4px); }
         .photo-thumb .rm-btn:hover { background: rgba(248,113,113,0.15); border-color: rgba(248,113,113,0.4); }
         .photo-thumb .move-btns { position: absolute; bottom: 4px; left: 4px; display: none; gap: 3px; }
         .photo-thumb:hover .move-btns { display: flex; }
-        .photo-thumb .move-btn { background: rgba(15,23,42,0.85); border: 1px solid var(--ft-border-strong); border-radius: 5px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--ft-text-secondary); font-size: 10px; }
+        .photo-thumb .move-btn { background: var(--ft-image-control-bg); border: 1px solid var(--ft-border-strong); border-radius: 5px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--ft-text-secondary); font-size: 10px; }
         .photo-thumb .move-btn:hover:not(:disabled) { color: var(--ft-accent); border-color: rgba(56,189,248,0.4); }
         .photo-thumb .move-btn:disabled { opacity: 0.3; cursor: default; }
-        .photo-thumb .order-badge { position: absolute; top: 4px; left: 4px; background: rgba(15,23,42,0.85); border: 1px solid var(--ft-border-strong); border-radius: 4px; padding: 1px 5px; font-size: 10px; font-weight: 700; color: var(--ft-text-tertiary); }
+        .photo-thumb .order-badge { position: absolute; top: 4px; left: 4px; background: var(--ft-image-control-bg); border: 1px solid var(--ft-border-strong); border-radius: 4px; padding: 1px 5px; font-size: 10px; font-weight: 700; color: var(--ft-text-tertiary); }
         .photo-thumb:first-child .order-badge { color: var(--ft-accent); border-color: rgba(56,189,248,0.3); }
         .drop-zone { border: 2px dashed var(--ft-border-strong); border-radius: 12px; padding: 1.5rem; text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
         .drop-zone:hover, .drop-zone.drag-over { border-color: rgba(45,212,191,0.5); background: rgba(45,212,191,0.04); }
@@ -342,11 +342,11 @@ export default function EditRentSharePage() {
             <div className="rs-avail-grid">
               <div>
                 <div style={{ fontSize: '0.75rem', color: 'var(--ft-text-faint)', marginBottom: 5 }}>Available From</div>
-                <input type="date" value={availableFrom} onChange={e => setAvailableFrom(e.target.value)} style={{ ...inputStyle, colorScheme: 'dark' }} />
+                <input type="date" value={availableFrom} onChange={e => setAvailableFrom(e.target.value)} style={inputStyle} />
               </div>
               <div>
                 <div style={{ fontSize: '0.75rem', color: 'var(--ft-text-faint)', marginBottom: 5 }}>Available To</div>
-                <input type="date" value={availableTo} onChange={e => setAvailableTo(e.target.value)} style={{ ...inputStyle, colorScheme: 'dark' }} />
+                <input type="date" value={availableTo} onChange={e => setAvailableTo(e.target.value)} style={inputStyle} />
               </div>
             </div>
           </div>

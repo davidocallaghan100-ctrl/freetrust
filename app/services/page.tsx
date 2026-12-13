@@ -414,10 +414,10 @@ function ExternalServiceCard({
 
   return (
     <div style={{
-      background: '#111827',
+      background: 'var(--ft-market-card-bg)',
       borderRadius: '12px',
       overflow: 'hidden',
-      border: '1px solid var(--ft-surface)',
+      border: '1px solid var(--ft-market-card-border)',
       position: 'relative',
       minHeight: 330,
       display: 'flex',
@@ -428,7 +428,7 @@ function ExternalServiceCard({
         {imageUrl ? (
           <img src={imageUrl} alt={item.title} style={{ width: '100%', height: '100%', objectFit: item.is_awin || !item.thumbnail ? 'contain' : 'cover', background: '#ffffff', display: 'block', padding: item.is_awin || !item.thumbnail ? 22 : 0, boxSizing: 'border-box' }} />
         ) : (
-          <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg,var(--ft-bg),var(--ft-surface))', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#00c2cb', fontSize: '2rem', fontWeight: 900 }}>
+          <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg,var(--ft-market-shell-bg),var(--ft-market-card-bg))', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ft-market-accent)', fontSize: '2rem', fontWeight: 900 }}>
             {category?.icon ?? '🛠️'}
           </div>
         )}
@@ -437,8 +437,8 @@ function ExternalServiceCard({
       <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
       <div style={{
         position: 'absolute', top: '12px', left: '12px',
-        background: 'rgba(30,41,59,0.92)',
-        color: '#9ca3af',
+        background: 'var(--ft-market-source-badge-bg)',
+        color: 'var(--ft-text-secondary)',
         fontSize: '10px', fontWeight: 700,
         padding: '3px 8px', borderRadius: '6px',
         letterSpacing: '0.06em', textTransform: 'uppercase',
@@ -448,16 +448,16 @@ function ExternalServiceCard({
 
       <div style={{
         position: 'absolute', top: '12px', right: '12px',
-        background: 'rgba(17,24,39,0.92)', color: 'var(--ft-text-secondary)',
+        background: 'var(--ft-market-category-badge-bg)', color: 'var(--ft-text-secondary)',
         fontSize: '10px', padding: '3px 8px', borderRadius: '6px',
-        border: '1px solid var(--ft-surface)', textTransform: 'capitalize',
+        border: '1px solid var(--ft-market-card-border)', textTransform: 'capitalize',
         maxWidth: '42%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
       }} title={categoryLabel}>
         {category?.icon} {categoryLabel}
       </div>
 
       <p style={{
-        color: '#00c2cb', fontSize: '12px',
+        color: 'var(--ft-market-accent)', fontSize: '12px',
         fontWeight: 600, margin: '0 0 6px 0',
         textTransform: 'uppercase', letterSpacing: '0.05em',
         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -466,7 +466,7 @@ function ExternalServiceCard({
       </p>
 
       <p style={{
-        color: '#ffffff', fontSize: '15px',
+        color: 'var(--ft-text)', fontSize: '15px',
         fontWeight: 700, margin: '0 0 8px 0', lineHeight: '1.4',
         display: '-webkit-box', WebkitLineClamp: 2,
         WebkitBoxOrient: 'vertical', overflow: 'hidden',
@@ -502,7 +502,7 @@ function ExternalServiceCard({
         </p>
       )}
 
-      <p style={{ color: '#374151', fontSize: '11px', margin: 'auto 0 12px 0' }}>
+      <p style={{ color: 'var(--ft-text-tertiary)', fontSize: '11px', margin: 'auto 0 12px 0' }}>
         ⚠ {t('external.notTrustCoinEligible')}
       </p>
 
@@ -511,9 +511,9 @@ function ExternalServiceCard({
           onClick={() => onVisit(item)}
           style={{
             flex: 1, padding: '10px', minHeight: 40,
-            background: item.is_awin ? '#1e3a5f' : 'transparent',
-            border: `1px solid ${item.is_awin ? '#3b82f6' : '#00c2cb'}`,
-            color: item.is_awin ? '#60a5fa' : '#00c2cb',
+            background: item.is_awin ? 'var(--ft-market-awin-bg)' : 'transparent',
+            border: `1px solid ${item.is_awin ? 'var(--ft-market-awin-border)' : 'var(--ft-market-accent-border)'}`,
+            color: item.is_awin ? 'var(--ft-market-awin-accent)' : 'var(--ft-market-accent)',
             borderRadius: '8px', fontWeight: 600,
             fontSize: '13px', cursor: 'pointer', fontFamily: 'inherit',
           }}
@@ -524,7 +524,7 @@ function ExternalServiceCard({
           onClick={() => onEnquire(item)}
           style={{
             flex: 1, padding: '10px', minHeight: 40,
-            background: '#00c2cb', color: '#000',
+            background: 'var(--ft-market-accent)', color: 'var(--ft-market-on-accent)',
             border: 'none', borderRadius: '8px',
             fontWeight: 700, fontSize: '13px', cursor: 'pointer', fontFamily: 'inherit',
           }}
@@ -1135,11 +1135,11 @@ export default function ServicesPage() {
           zIndex: 1000, padding: '20px',
         }}>
           <div style={{
-            background: '#111827', borderRadius: '16px',
+            background: 'var(--ft-surface)', borderRadius: '16px',
             padding: '28px', maxWidth: '400px', width: '100%',
-            border: '1px solid var(--ft-surface)', boxSizing: 'border-box',
+            border: '1px solid var(--ft-border-strong)', boxSizing: 'border-box',
           }}>
-            <h3 style={{ color: '#fff', margin: '0 0 6px 0' }}>
+            <h3 style={{ color: 'var(--ft-text)', margin: '0 0 6px 0' }}>
               {t('enquiry.title')}
             </h3>
             <p style={{ color: 'var(--ft-text-secondary)', fontSize: '14px', margin: '0 0 20px 0', lineHeight: 1.45 }}>
@@ -1153,8 +1153,8 @@ export default function ServicesPage() {
               rows={4}
               style={{
                 width: '100%', padding: '12px',
-                background: 'var(--ft-surface)', border: '1px solid var(--ft-border-strong)',
-                borderRadius: '8px', color: '#fff',
+                background: 'var(--ft-bg)', border: '1px solid var(--ft-border-strong)',
+                borderRadius: '8px', color: 'var(--ft-text)',
                 fontSize: '16px', resize: 'vertical',
                 boxSizing: 'border-box', marginBottom: '16px', fontFamily: 'inherit',
               }}
@@ -1165,8 +1165,8 @@ export default function ServicesPage() {
               disabled={!enquiryMessage.trim() || enquiryLoading}
               style={{
                 width: '100%', padding: '12px', minHeight: 44,
-                background: enquiryLoading ? 'var(--ft-border-strong)' : '#00c2cb',
-                color: enquiryLoading ? 'var(--ft-text-tertiary)' : '#000',
+                background: enquiryLoading ? 'var(--ft-border-strong)' : 'var(--ft-market-accent)',
+                color: enquiryLoading ? 'var(--ft-text-tertiary)' : 'var(--ft-market-on-accent)',
                 border: 'none', borderRadius: '10px',
                 fontWeight: 700, fontSize: '15px',
                 cursor: enquiryLoading ? 'default' : 'pointer',
@@ -1200,7 +1200,7 @@ export default function ServicesPage() {
         @media (max-width: 768px) {
           .svc-layout { grid-template-columns: 1fr; padding: 12px 10px 80px; gap: 12px; }
           .svc-sidebar { display: none; }
-          .svc-mobile-categories { display: flex; gap: 8px; width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 2px 0 10px; margin: 2px 0 12px; border-bottom: 1px solid rgba(51,65,85,0.7); box-sizing: border-box; }
+          .svc-mobile-categories { display: flex; gap: 8px; width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 2px 0 10px; margin: 2px 0 12px; border-bottom: 1px solid var(--ft-border-strong); box-sizing: border-box; }
           .svc-mobile-categories::-webkit-scrollbar { display: none; }
           .svc-grid { grid-template-columns: 1fr; gap: 10px; }
           .svc-controls { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
@@ -1229,7 +1229,7 @@ export default function ServicesPage() {
             <Link
               href="/seller/gigs/create"
               onClick={e => { e.preventDefault(); void openCreateService() }}
-              style={{ padding: '10px 20px', minHeight: 44, display: 'inline-flex', alignItems: 'center', borderRadius: 8, border: '2px solid var(--ft-accent)', background: 'linear-gradient(135deg,var(--ft-accent),#818cf8)', color: '#fff', cursor: 'pointer', fontWeight: 800, fontFamily: 'inherit', textDecoration: 'none' }}
+              style={{ padding: '10px 20px', minHeight: 44, display: 'inline-flex', alignItems: 'center', borderRadius: 8, border: '2px solid var(--ft-accent)', background: 'var(--ft-action-gradient)', color: '#fff', cursor: 'pointer', fontWeight: 800, fontFamily: 'inherit', textDecoration: 'none' }}
             >
               ⬆ Upload Service
             </Link>
@@ -1377,7 +1377,7 @@ export default function ServicesPage() {
           </div>
 
           {/* Post a service CTA */}
-          <Link href="/seller/gigs/create" onClick={e => { e.preventDefault(); void openCreateService() }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '12px', padding: '12px', background: 'linear-gradient(135deg,var(--ft-accent),#818cf8)', borderRadius: '12px', color: '#fff', fontWeight: 700, fontSize: '13px', textDecoration: 'none' }}>
+          <Link href="/seller/gigs/create" onClick={e => { e.preventDefault(); void openCreateService() }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '12px', padding: '12px', background: 'var(--ft-action-gradient)', borderRadius: '12px', color: '#fff', fontWeight: 700, fontSize: '13px', textDecoration: 'none' }}>
             ⬆ Upload Service
           </Link>
         </aside>
@@ -1389,9 +1389,9 @@ export default function ServicesPage() {
               onClick={() => setActiveCatId(null)}
               style={{
                 padding: '9px 16px', borderRadius: 999, whiteSpace: 'nowrap', flexShrink: 0,
-                border: activeCatId === null ? '2px solid #00c2cb' : '2px solid var(--ft-border-strong)',
-                background: activeCatId === null ? '#00c2cb22' : '#111827',
-                color: activeCatId === null ? '#00c2cb' : 'var(--ft-text-secondary)',
+                border: activeCatId === null ? '2px solid var(--ft-market-accent)' : '2px solid var(--ft-border-strong)',
+                background: activeCatId === null ? 'var(--ft-market-accent-soft)' : 'var(--ft-market-mobile-inactive-bg)',
+                color: activeCatId === null ? 'var(--ft-market-accent)' : 'var(--ft-text-secondary)',
                 cursor: 'pointer', fontWeight: 800, fontSize: 13, fontFamily: 'inherit', minHeight: 44,
               }}
             >
@@ -1399,8 +1399,8 @@ export default function ServicesPage() {
             </button>
             {mobileCategoryCats.map(cat => {
               const active = activeCatId === cat.id
-              const accent = 'var(--ft-accent)'
-              const tint = 'rgba(56,189,248,0.12)'
+              const accent = 'var(--ft-market-accent)'
+              const tint = 'var(--ft-market-accent-soft)'
               const count = categoryCount(cat.id)
               return (
                 <button
@@ -1409,7 +1409,7 @@ export default function ServicesPage() {
                   style={{
                     padding: '8px 14px', borderRadius: 999, whiteSpace: 'nowrap', flexShrink: 0,
                     border: active ? `2px solid ${accent}` : '2px solid var(--ft-border-strong)',
-                    background: active ? tint : '#111827',
+                    background: active ? tint : 'var(--ft-market-mobile-inactive-bg)',
                     color: active ? accent : 'var(--ft-text-secondary)',
                     cursor: 'pointer', fontWeight: active ? 800 : 700, fontSize: 13, fontFamily: 'inherit', minHeight: 44,
                     display: 'inline-flex', alignItems: 'center', gap: 7,

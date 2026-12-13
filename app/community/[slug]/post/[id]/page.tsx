@@ -298,7 +298,7 @@ export default function PostPage() {
               placeholder={currentUserId ? 'Add a comment…' : 'Sign in to comment…'}
               disabled={!currentUserId}
               rows={3}
-              style={{ width: '100%', background: 'rgba(15,23,42,0.6)', border: '1px solid rgba(148,163,184,0.15)', borderRadius: 8, padding: '0.65rem 0.85rem', fontSize: '0.88rem', color: 'var(--ft-text)', outline: 'none', resize: 'none', boxSizing: 'border-box', fontFamily: 'system-ui', marginBottom: '0.75rem', opacity: currentUserId ? 1 : 0.5 }}
+              style={{ width: '100%', background: 'var(--ft-control-bg)', border: '1px solid var(--ft-control-border)', borderRadius: 8, padding: '0.65rem 0.85rem', fontSize: '0.88rem', color: 'var(--ft-text)', outline: 'none', resize: 'none', boxSizing: 'border-box', fontFamily: 'system-ui', marginBottom: '0.75rem', opacity: currentUserId ? 1 : 0.5 }}
             />
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <button

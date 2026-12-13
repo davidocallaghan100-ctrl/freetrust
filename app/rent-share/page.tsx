@@ -108,7 +108,7 @@ function ListingCard({ listing, onClick, isOwner, onDelete }: { listing: Listing
           </div>
         )}
         {listing.status === 'active' && (
-          <div style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(52,211,153,0.9)', color: 'var(--ft-bg)', borderRadius: 999, padding: '2px 8px', fontSize: 11, fontWeight: 700 }}>
+          <div style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(52,211,153,0.9)', color: '#0f172a', borderRadius: 999, padding: '2px 8px', fontSize: 11, fontWeight: 700 }}>
             Available
           </div>
         )}
@@ -154,7 +154,7 @@ function ListingCard({ listing, onClick, isOwner, onDelete }: { listing: Listing
               <Link
                 href={`/rent-share/${listing.id}/edit`}
                 onClick={e => e.stopPropagation()}
-                style={{ fontSize: '0.72rem', fontWeight: 700, color: '#2dd4bf', background: 'rgba(45,212,191,0.1)', border: '1px solid rgba(45,212,191,0.25)', borderRadius: 6, padding: '2px 8px', textDecoration: 'none' }}>
+                 style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ft-accent)', background: 'var(--ft-accent-soft)', border: '1px solid var(--ft-border-strong)', borderRadius: 6, padding: '2px 8px', textDecoration: 'none' }}>
                 ✏️ Edit
               </Link>
               <button
@@ -263,7 +263,7 @@ export default function RentSharePage() {
   }
 
   return (
-    <div style={{ minHeight: 'calc(100vh - 58px)', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui', paddingTop: 64 }}>
+    <div className="rent-share-theme" style={{ minHeight: 'calc(100vh - 58px)', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui', paddingTop: 64 }}>
       {deleteTarget && (
         <DeleteModal
           title={deleteTarget.title}
@@ -273,6 +273,8 @@ export default function RentSharePage() {
         />
       )}
       <style>{`
+        .rent-share-theme{--ft-rs-positive:#34d399;--ft-rs-teal:#2dd4bf;--ft-rs-purple:#a78bfa;--ft-rs-warning:#fbbf24;--ft-rs-action:#2dd4bf;--ft-rs-action-text:var(--ft-bg);--ft-rs-action-gradient:linear-gradient(135deg,#2dd4bf,#0891b2)}
+        [data-theme="light"] .rent-share-theme{--ft-rs-positive:#15803d;--ft-rs-teal:#0f766e;--ft-rs-purple:#6d28d9;--ft-rs-warning:#a16207;--ft-rs-action:#0369a1;--ft-rs-action-text:#ffffff;--ft-rs-action-gradient:linear-gradient(135deg,#0369a1,#0284c7)}
         .rs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
         .rs-card { background: var(--ft-surface); border: 1px solid rgba(56,189,248,0.08); border-radius: 12px; display: flex; flex-direction: column; cursor: pointer; transition: border-color 0.15s, transform 0.15s; overflow: hidden; }
         .rs-card:hover { border-color: rgba(56,189,248,0.3); transform: translateY(-2px); }
@@ -304,7 +306,7 @@ export default function RentSharePage() {
             </div>
             <button
               onClick={handleListItem}
-              style={{ background: '#2dd4bf', color: 'var(--ft-bg)', border: 'none', borderRadius: 8, padding: '0.6rem 1.3rem', fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+              style={{ background: 'var(--ft-rs-action)', color: 'var(--ft-rs-action-text)', border: 'none', borderRadius: 8, padding: '0.6rem 1.3rem', fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
               + List an Item
             </button>
           </div>
@@ -333,7 +335,7 @@ export default function RentSharePage() {
           <div style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.3)', borderRadius: 12, padding: '1rem 1.25rem', marginBottom: '1.5rem', display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
             <span style={{ fontSize: '1.25rem', flexShrink: 0 }}>⚠️</span>
             <div>
-              <div style={{ fontWeight: 700, color: '#fbbf24', marginBottom: 4 }}>Database table not set up yet</div>
+              <div style={{ fontWeight: 700, color: 'var(--ft-rs-warning)', marginBottom: 4 }}>Database table not set up yet</div>
               <div style={{ fontSize: '0.82rem', color: 'var(--ft-text-secondary)', lineHeight: 1.6 }}>
                 Run the one-time setup to create the Rent &amp; Share tables and seed listings:
               </div>
@@ -355,7 +357,7 @@ export default function RentSharePage() {
             return (
               <button key={c} onClick={() => setCategory(c)} style={{
                 ...btnBase,
-                ...(isActive ? { background: m ? m.bg : 'rgba(56,189,248,0.1)', border: `1px solid ${m ? m.color + '50' : 'rgba(56,189,248,0.3)'}`, color: m ? m.color : 'var(--ft-accent)', fontWeight: 700 } : {}),
+                ...(isActive ? { background: m ? m.bg : 'var(--ft-accent-soft)', border: '1px solid var(--ft-accent)', color: 'var(--ft-accent)', fontWeight: 700 } : {}),
               }}>
                 {m ? `${m.emoji} ` : ''}{c}
               </button>
@@ -372,7 +374,7 @@ export default function RentSharePage() {
         ) : error ? (
           <div style={{ textAlign: 'center', padding: '4rem 1rem' }}>
             <div style={{ color: 'var(--ft-danger)', marginBottom: '1rem' }}>{error}</div>
-            <button onClick={fetchListings} style={{ background: '#2dd4bf', color: 'var(--ft-bg)', border: 'none', borderRadius: 8, padding: '0.6rem 1.5rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+            <button onClick={fetchListings} style={{ background: 'var(--ft-rs-action)', color: 'var(--ft-rs-action-text)', border: 'none', borderRadius: 8, padding: '0.6rem 1.5rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
               Try again
             </button>
           </div>
@@ -381,7 +383,7 @@ export default function RentSharePage() {
             <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>♻️</div>
             <div style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '0.5rem', color: 'var(--ft-text-secondary)' }}>No items found</div>
             <div style={{ marginBottom: '1.5rem' }}>Be the first to list something in your community</div>
-            <button onClick={handleListItem} style={{ background: '#2dd4bf', color: 'var(--ft-bg)', border: 'none', borderRadius: 8, padding: '0.65rem 1.5rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+            <button onClick={handleListItem} style={{ background: 'var(--ft-rs-action)', color: 'var(--ft-rs-action-text)', border: 'none', borderRadius: 8, padding: '0.65rem 1.5rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
               + List an Item
             </button>
           </div>
@@ -407,7 +409,7 @@ export default function RentSharePage() {
               <div style={{ fontWeight: 700, color: 'var(--ft-text)', marginBottom: 2 }}>Share what you have. Borrow what you need.</div>
               <div style={{ fontSize: '0.8rem', color: 'var(--ft-text-tertiary)' }}>Every rental replaces a purchase. Every share builds community trust.</div>
             </div>
-            <button onClick={handleListItem} style={{ background: 'rgba(45,212,191,0.1)', border: '1px solid rgba(45,212,191,0.3)', color: '#2dd4bf', borderRadius: 8, padding: '0.55rem 1.1rem', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
+            <button onClick={handleListItem} style={{ background: 'var(--ft-accent-soft)', border: '1px solid var(--ft-accent)', color: 'var(--ft-accent)', borderRadius: 8, padding: '0.55rem 1.1rem', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
               List an Item →
             </button>
           </div>

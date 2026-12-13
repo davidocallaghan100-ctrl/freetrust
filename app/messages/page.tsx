@@ -113,7 +113,7 @@ function AvatarCircle({
         width: size,
         height: size,
         borderRadius: '50%',
-        background: avatarUrl ? '#0f172a' : pickGradient(profileId),
+        background: avatarUrl ? 'var(--ft-bg)' : pickGradient(profileId),
         backgroundImage: avatarUrl ? cssUrl(avatarUrl) : undefined,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
@@ -252,7 +252,7 @@ function StructuredMessageCard({
 // ── Main component ─────────────────────────────────────────────────────────────
 export default function MessagesPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>Loading messages…</div>}>
+    <Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ft-text-secondary)' }}>Loading messages…</div>}>
       <MessagesPageInner />
     </Suspense>
   )
@@ -1016,58 +1016,143 @@ function MessagesPageInner() {
           to { transform: rotate(360deg); }
         }
         .msg-root {
+          --msg-bg: #07111f;
+          --msg-root-bg: radial-gradient(circle at 20% 10%, rgba(45,212,191,0.08), transparent 28%), radial-gradient(circle at 80% 0%, rgba(56,189,248,0.07), transparent 24%), #07111f;
+          --msg-sidebar-bg: rgba(10,20,35,0.94);
+          --msg-thread-bg: linear-gradient(180deg, rgba(7,17,31,0.98), rgba(5,15,28,0.98));
+          --msg-text: #f1f5f9;
+          --msg-text-strong: #f8fafc;
+          --msg-text-secondary: #cbd5e1;
+          --msg-text-muted: #94a3b8;
+          --msg-text-faint: #475569;
+          --msg-accent: #38bdf8;
+          --msg-accent-soft: rgba(56,189,248,0.08);
+          --msg-border: rgba(56,189,248,0.1);
+          --msg-border-soft: rgba(56,189,248,0.05);
+          --msg-border-strong: rgba(56,189,248,0.2);
+          --msg-hover: rgba(56,189,248,0.04);
+          --msg-active: rgba(56,189,248,0.08);
+          --msg-received-bg: rgba(30,41,59,0.96);
+          --msg-received-text: #e2e8f0;
+          --msg-sent-bg: linear-gradient(135deg,#22d3ee,#0ea5e9);
+          --msg-sent-text: #effcff;
+          --msg-field-bg: rgba(30,41,59,0.95);
+          --msg-menu-bg: #0f1d31;
+          --msg-modal-bg: #101d31;
+          --msg-modal-field: #0b1525;
+          --msg-modal-text: #f8fafc;
+          --msg-modal-secondary: #cbd5e1;
+          --msg-modal-muted: #94a3b8;
+          --msg-modal-accent: #c4b5fd;
+          --msg-modal-accent-bg: rgba(129,140,248,0.08);
+          --msg-modal-accent-border: rgba(129,140,248,0.22);
+          --msg-modal-primary-bg: linear-gradient(135deg,#818cf8,#38bdf8);
+          --msg-modal-primary-text: #07111f;
+          --msg-danger-text: #fca5a5;
+          --msg-error-bg: rgba(248,113,113,0.08);
+          --msg-error-border: rgba(248,113,113,0.3);
+          --msg-success-text: #86efac;
+          --msg-success-bg: rgba(52,211,153,0.08);
+          --msg-success-border: rgba(52,211,153,0.25);
+          --msg-safe-action-bg: linear-gradient(135deg,#34d399,#14b8a6);
+          --msg-safe-action-text: #042f2e;
+          --msg-send-bg: linear-gradient(135deg,#2dd4bf,#38bdf8);
+          --msg-send-shadow: 0 10px 24px rgba(34,211,238,0.18);
+          --msg-send-icon: #0f172a;
           height: calc(100vh - 58px);
           height: calc(100dvh - 58px);
           width: 100%;
           min-width: 0;
-          background:
-            radial-gradient(circle at 20% 10%, rgba(45,212,191,0.08), transparent 28%),
-            radial-gradient(circle at 80% 0%, rgba(56,189,248,0.07), transparent 24%),
-            #07111f;
-          color: #f1f5f9;
+          background: var(--msg-root-bg);
+          color: var(--msg-text);
           font-family: system-ui;
           display: flex;
           overflow: hidden;
         }
-        .msg-sidebar { width: 320px; flex-shrink: 0; border-right: 1px solid rgba(56,189,248,0.1); display: flex; flex-direction: column; background: rgba(10,20,35,0.94); }
-        .msg-thread { flex: 1 1 0%; min-width: 0; display: flex; flex-direction: column; min-height: 0; background: linear-gradient(180deg, rgba(7,17,31,0.98), rgba(5,15,28,0.98)); }
-        .msg-conv-item { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.9rem 1rem; cursor: pointer; border-bottom: 1px solid rgba(56,189,248,0.05); transition: background 0.12s; }
-        .msg-conv-item:hover { background: rgba(56,189,248,0.04); }
-        .msg-conv-item.active { background: rgba(56,189,248,0.08); border-left: 2px solid #38bdf8; }
+        [data-theme="light"] .msg-root {
+          --msg-bg: #fff;
+          --msg-root-bg: #fff;
+          --msg-sidebar-bg: #fff;
+          --msg-thread-bg: #f8fafc;
+          --msg-text: #0f172a;
+          --msg-text-strong: #0f172a;
+          --msg-text-secondary: #334155;
+          --msg-text-muted: #475569;
+          --msg-text-faint: #64748b;
+          --msg-accent: #0369a1;
+          --msg-accent-soft: rgba(2,132,199,0.08);
+          --msg-border: #e2e8f0;
+          --msg-border-soft: #e2e8f0;
+          --msg-border-strong: rgba(2,132,199,0.24);
+          --msg-hover: rgba(2,132,199,0.05);
+          --msg-active: rgba(2,132,199,0.09);
+          --msg-received-bg: #f1f5f9;
+          --msg-received-text: #0f172a;
+          --msg-sent-bg: linear-gradient(135deg,#0369a1,#1d4ed8);
+          --msg-sent-text: #fff;
+          --msg-field-bg: #fff;
+          --msg-menu-bg: #fff;
+          --msg-modal-bg: #fff;
+          --msg-modal-field: #f8fafc;
+          --msg-modal-text: #0f172a;
+          --msg-modal-secondary: #334155;
+          --msg-modal-muted: #475569;
+          --msg-modal-accent: #0369a1;
+          --msg-modal-accent-bg: rgba(2,132,199,0.08);
+          --msg-modal-accent-border: rgba(2,132,199,0.22);
+          --msg-modal-primary-bg: linear-gradient(135deg,#0369a1,#1d4ed8);
+          --msg-modal-primary-text: #fff;
+          --msg-danger-text: #b91c1c;
+          --msg-error-bg: rgba(220,38,38,0.06);
+          --msg-error-border: rgba(220,38,38,0.24);
+          --msg-success-text: #15803d;
+          --msg-success-bg: rgba(22,163,74,0.08);
+          --msg-success-border: rgba(22,163,74,0.25);
+          --msg-safe-action-bg: var(--msg-modal-primary-bg);
+          --msg-safe-action-text: #fff;
+          --msg-send-bg: linear-gradient(135deg,#0369a1,#1d4ed8);
+          --msg-send-shadow: 0 8px 18px rgba(2,132,199,0.2);
+          --msg-send-icon: #ffffff;
+        }
+        .msg-sidebar { width: 320px; flex-shrink: 0; border-right: 1px solid var(--msg-border); display: flex; flex-direction: column; background: var(--msg-sidebar-bg); }
+        .msg-thread { flex: 1 1 0%; min-width: 0; display: flex; flex-direction: column; min-height: 0; background: var(--msg-thread-bg); }
+        .msg-conv-item { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.9rem 1rem; cursor: pointer; border-bottom: 1px solid var(--msg-border-soft); transition: background 0.12s; }
+        .msg-conv-item:hover { background: var(--msg-hover); }
+        .msg-conv-item.active { background: var(--msg-active); border-left: 2px solid var(--msg-accent); }
         .msg-bubble-wrap { display: flex; min-width: 0; max-width: 100%; margin-bottom: 0.4rem; }
         .msg-bubble-wrap.sent { justify-content: flex-end; }
         .msg-bubble-wrap.recv { justify-content: flex-start; }
         .msg-bubble { min-width: 0; max-width: 72%; padding: 0.7rem 0.9rem 0.45rem; border-radius: 20px; font-size: 0.92rem; line-height: 1.5; word-break: break-word; overflow-wrap: anywhere; box-shadow: 0 10px 28px rgba(0,0,0,0.18); }
-        .msg-bubble.sent { background: linear-gradient(135deg,#22d3ee,#0ea5e9); color: #effcff; border-bottom-right-radius: 6px; }
-        .msg-bubble.recv { background: rgba(30,41,59,0.96); color: #e2e8f0; border-bottom-left-radius: 6px; border: 1px solid rgba(148,163,184,0.1); }
+        .msg-bubble.sent { background: var(--msg-sent-bg); color: var(--msg-sent-text); border-bottom-right-radius: 6px; }
+        .msg-bubble.recv { background: var(--msg-received-bg); color: var(--msg-received-text); border-bottom-left-radius: 6px; border: 1px solid var(--msg-border); }
         .msg-bubble.gif-only { padding: 0; background: transparent; border: none; box-shadow: none; max-width: min(72%, 280px); }
         .msg-bubble.gif-only .msg-bubble-time { color: #64748b; padding-right: 0.2rem; }
          .msg-bubble-time { display: block; margin-top: 0.3rem; font-size: 0.68rem; line-height: 1; opacity: 0.7; text-align: right; }
          .msg-bubble.structured { padding: 0; background: transparent; border: none; box-shadow: none; max-width: min(88%, 380px); }
-         .msg-transfer-card, .msg-custom-order-card { border-radius: 18px; padding: 0.95rem 1rem 0.85rem; color: #e2e8f0; box-shadow: 0 16px 34px rgba(2,6,23,0.28); }
+         .msg-transfer-card, .msg-custom-order-card { border-radius: 18px; padding: 0.95rem 1rem 0.85rem; color: var(--msg-text-secondary); box-shadow: 0 16px 34px rgba(2,6,23,0.18); }
          .msg-transfer-card { background: linear-gradient(145deg, rgba(20,184,166,0.2), rgba(14,165,233,0.16)); border: 1px solid rgba(45,212,191,0.34); }
          .msg-custom-order-card { background: linear-gradient(145deg, rgba(129,140,248,0.2), rgba(56,189,248,0.12)); border: 1px solid rgba(129,140,248,0.34); }
          .msg-structured-topline { display: flex; align-items: center; gap: 0.65rem; }
          .msg-structured-icon { width: 34px; height: 34px; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: rgba(45,212,191,0.16); font-size: 1rem; flex-shrink: 0; }
          .msg-structured-icon-order { background: rgba(167,139,250,0.17); }
          .msg-structured-eyebrow { color: #99f6e4; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-         .msg-structured-title { margin-top: 0.12rem; color: #f8fafc; font-size: 0.84rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+         .msg-structured-title { margin-top: 0.12rem; color: var(--msg-text-strong); font-size: 0.84rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
          .msg-structured-status { color: #5eead4; font-size: 0.64rem; font-weight: 800; white-space: nowrap; }
          .msg-structured-status-order { color: #c4b5fd; }
-         .msg-structured-amount { margin-top: 0.9rem; color: #f8fafc; font-size: 1.55rem; font-weight: 900; letter-spacing: -0.04em; }
-         .msg-structured-note, .msg-structured-description { margin-top: 0.42rem; color: #cbd5e1; font-size: 0.78rem; line-height: 1.45; }
+         .msg-structured-amount { margin-top: 0.9rem; color: var(--msg-text-strong); font-size: 1.55rem; font-weight: 900; letter-spacing: -0.04em; }
+         .msg-structured-note, .msg-structured-description { margin-top: 0.42rem; color: var(--msg-text-secondary); font-size: 0.78rem; line-height: 1.45; }
          .msg-structured-delivery { margin-top: 0.45rem; color: #c4b5fd; font-size: 0.72rem; font-weight: 700; }
          .msg-structured-link { margin-top: 0.75rem; padding: 0; border: 0; background: transparent; color: #7dd3fc; cursor: pointer; font: inherit; font-size: 0.74rem; font-weight: 800; }
          .msg-structured-link:disabled { cursor: default; opacity: 0.45; }
          .msg-message-highlight .msg-bubble { box-shadow: 0 0 0 3px rgba(251,191,36,0.55), 0 10px 28px rgba(0,0,0,0.18); }
-        .msg-reply-action { align-self: center; border: none; background: transparent; color: #64748b; cursor: pointer; font-size: 0.72rem; padding: 0.25rem 0.4rem; }
-        .msg-reply-action:hover { color: #38bdf8; }
+        .msg-reply-action { align-self: center; border: none; background: transparent; color: var(--msg-text-faint); cursor: pointer; font-size: 0.72rem; padding: 0.25rem 0.4rem; }
+        .msg-reply-action:hover { color: var(--msg-accent); }
         .msg-quote { border-left: 3px solid rgba(45,212,191,0.6); border-radius: 9px; padding: 0.38rem 0.55rem; margin-bottom: 0.45rem; background: rgba(15,23,42,0.18); color: inherit; width: 100%; text-align: left; cursor: pointer; font: inherit; }
         .msg-quote-label { display: block; font-size: 0.68rem; font-weight: 800; opacity: 0.75; margin-bottom: 0.12rem; }
         .msg-quote-text { display: block; font-size: 0.78rem; opacity: 0.86; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .msg-reply-preview { margin: 0.7rem 1rem 0; border: 1px solid rgba(45,212,191,0.22); border-radius: 12px; background: rgba(15,23,42,0.86); padding: 0.58rem 0.7rem; display: flex; gap: 0.7rem; align-items: center; }
+        .msg-reply-preview { margin: 0.7rem 1rem 0; border: 1px solid var(--msg-border); border-radius: 12px; background: var(--msg-field-bg); padding: 0.58rem 0.7rem; display: flex; gap: 0.7rem; align-items: center; }
         .msg-reply-preview-main { flex: 1; min-width: 0; }
-        .msg-reply-cancel { border: none; background: transparent; color: #94a3b8; font-size: 1.2rem; cursor: pointer; }
+        .msg-reply-cancel { border: none; background: transparent; color: var(--msg-text-muted); font-size: 1.2rem; cursor: pointer; }
         .msg-safety-chip { align-self: center; margin: 0.85rem 1rem 0; padding: 0.45rem 0.7rem; border: 1px solid rgba(45,212,191,0.22); border-radius: 999px; background: rgba(20,184,166,0.08); color: #8ff7e5; font-size: 0.76rem; font-weight: 650; }
         .msg-thread-scroll { flex: 1 1 0%; min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 1rem 1.25rem 1.25rem; background-image: radial-gradient(rgba(45,212,191,0.08) 1px, transparent 1px); background-size: 34px 34px; }
         .msg-input-area {
@@ -1075,19 +1160,19 @@ function MessagesPageInner() {
           width: 100%;
           min-width: 0;
           padding: 0.8rem 1rem;
-          border-top: 1px solid rgba(56,189,248,0.1);
+          border-top: 1px solid var(--msg-border);
           display: flex;
           gap: 0.65rem;
           align-items: flex-end;
-          background: rgba(10,20,35,0.96);
+          background: var(--msg-sidebar-bg);
           flex-shrink: 0;
         }
         .msg-input-stack {
           box-sizing: border-box;
           width: 100%;
           min-width: 0;
-          border-top: 1px solid rgba(56,189,248,0.1);
-          background: rgba(10,20,35,0.96);
+          border-top: 1px solid var(--msg-border);
+          background: var(--msg-sidebar-bg);
           flex-shrink: 0;
         }
         .msg-attachment-preview-row {
@@ -1101,10 +1186,10 @@ function MessagesPageInner() {
           align-items: center;
           gap: 0.4rem;
           max-width: 100%;
-          border: 1px solid rgba(45,212,191,0.2);
+          border: 1px solid var(--msg-border);
           border-radius: 999px;
-          background: rgba(15,23,42,0.86);
-          color: #cbd5e1;
+          background: var(--msg-field-bg);
+          color: var(--msg-text-secondary);
           padding: 0.35rem 0.5rem 0.35rem 0.65rem;
           font-size: 0.72rem;
         }
@@ -1117,13 +1202,24 @@ function MessagesPageInner() {
           height: 22px;
           cursor: pointer;
         }
-        .msg-textarea { flex: 1 1 0%; min-width: 0; box-sizing: border-box; min-height: 46px; background: rgba(30,41,59,0.95); border: 1px solid rgba(148,163,184,0.18); border-radius: 24px; color: #f1f5f9; font-family: inherit; font-size: 16px; line-height: 1.4; padding: 0.65rem 1rem; resize: none; outline: none; max-height: ${MESSAGE_COMPOSER_MAX_HEIGHT}px; overflow-y: hidden; }
-        .msg-textarea:focus { border-color: rgba(56,189,248,0.35); }
-        .msg-send-btn { background: linear-gradient(135deg,#2dd4bf,#38bdf8); border: none; border-radius: 999px; width: 46px; min-width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex: 0 0 46px; transition: opacity 0.15s, transform 0.15s; box-shadow: 0 10px 24px rgba(34,211,238,0.18); }
+        .msg-textarea { flex: 1 1 0%; min-width: 0; box-sizing: border-box; min-height: 46px; background: var(--msg-field-bg); border: 1px solid var(--msg-border-strong); border-radius: 24px; color: var(--msg-text); font-family: inherit; font-size: 16px; line-height: 1.4; padding: 0.65rem 1rem; resize: none; outline: none; max-height: ${MESSAGE_COMPOSER_MAX_HEIGHT}px; overflow-y: hidden; }
+        .msg-textarea:focus { border-color: var(--msg-accent); }
+         .msg-send-btn { background: var(--msg-send-bg); border: none; border-radius: 999px; width: 46px; min-width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex: 0 0 46px; transition: opacity 0.15s, transform 0.15s; box-shadow: var(--msg-send-shadow); }
         .msg-send-btn:hover { opacity: 0.88; }
         .msg-send-btn:active { transform: scale(0.97); }
         .msg-send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-        .msg-plus-btn { width: 44px; height: 44px; border-radius: 999px; border: 1px solid rgba(45,212,191,0.25); background: rgba(15,23,42,0.86); color: #5eead4; font-size: 1.35rem; line-height: 1; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .msg-plus-btn { width: 44px; height: 44px; border-radius: 999px; border: 1px solid var(--msg-border-strong); background: var(--msg-field-bg); color: var(--msg-accent); font-size: 1.35rem; line-height: 1; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        [data-theme="light"] .msg-structured-eyebrow,
+        [data-theme="light"] .msg-structured-link,
+        [data-theme="light"] .msg-structured-delivery { color: #0369a1; }
+        [data-theme="light"] .msg-structured-status { color: #15803d; }
+        [data-theme="light"] .msg-structured-status-order { color: #6d28d9; }
+        [data-theme="light"] .msg-transfer-card { background: linear-gradient(145deg,#ecfdf5,#eff6ff); border-color: rgba(15,118,110,0.22); }
+        [data-theme="light"] .msg-custom-order-card { background: linear-gradient(145deg,#f5f3ff,#eff6ff); border-color: rgba(2,132,199,0.22); }
+        [data-theme="light"] .msg-quote { background: var(--msg-accent-soft); border-left-color: var(--msg-accent); }
+        [data-theme="light"] .msg-safety-chip { color: #0f766e; border-color: rgba(15,118,110,0.22); background: rgba(15,118,110,0.06); }
+        [data-theme="light"] .msg-thread-scroll { background-image: radial-gradient(rgba(2,132,199,0.06) 1px, transparent 1px); }
+        [data-theme="light"] .msg-attachment-remove { color: #b91c1c; }
         @media (max-width: 768px) {
           .msg-sidebar { width: 100%; border-right: none; }
           .msg-thread { width: 100%; }
@@ -1151,17 +1247,18 @@ function MessagesPageInner() {
           }
           .msg-bubble { max-width: 84%; font-size: 0.96rem; }
         }
+        [data-theme="light"] .msg-input-stack { box-shadow: 0 -10px 28px rgba(15,23,42,0.08); }
       `}</style>
 
       {/* Sidebar */}
       <div className="msg-sidebar" style={{ display: mobileView === 'thread' ? 'none' : 'flex' }}>
         {/* Header */}
-        <div style={{ padding: '1rem', borderBottom: '1px solid rgba(56,189,248,0.1)' }}>
+        <div style={{ padding: '1rem', borderBottom: '1px solid var(--msg-border)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
             <h2 style={{ fontSize: '1rem', fontWeight: 700, margin: 0 }}>
               Messages {totalUnread > 0 && <span style={{ background: '#ef4444', borderRadius: 999, padding: '0.1rem 0.45rem', fontSize: '0.72rem', fontWeight: 700, color: '#fff', marginLeft: '0.35rem' }}>{totalUnread}</span>}
             </h2>
-            <button onClick={() => setShowNewModal(true)} style={{ background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.25)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', fontWeight: 700, color: '#38bdf8', cursor: 'pointer', fontFamily: 'inherit' }}>
+            <button onClick={() => setShowNewModal(true)} style={{ background: 'var(--msg-accent-soft)', border: '1px solid var(--msg-border-strong)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', fontWeight: 700, color: 'var(--msg-accent)', cursor: 'pointer', fontFamily: 'inherit' }}>
               + New
             </button>
           </div>
@@ -1169,31 +1266,31 @@ function MessagesPageInner() {
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             placeholder="Search conversations…"
-            style={{ width: '100%', background: '#1e293b', border: '1px solid rgba(56,189,248,0.12)', borderRadius: 8, color: '#f1f5f9', padding: '0.5rem 0.75rem', fontSize: '0.85rem', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box' }}
+            style={{ width: '100%', background: 'var(--msg-field-bg)', border: '1px solid var(--msg-border)', borderRadius: 8, color: 'var(--msg-text)', padding: '0.5rem 0.75rem', fontSize: '0.85rem', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box' }}
           />
         </div>
 
         {/* Conversation list */}
         <div style={{ flex: 1, overflowY: 'auto' }}>
           {conversationsLoading ? (
-            <div style={{ padding: '2.5rem 1rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem', color: '#475569' }} role="status" aria-live="polite">
+            <div style={{ padding: '2.5rem 1rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem', color: 'var(--msg-text-faint)' }} role="status" aria-live="polite">
               <span className="msg-spinner" aria-hidden="true" />
               <div style={{ fontSize: '0.8rem' }}>Loading conversations…</div>
             </div>
           ) : conversationsError && conversations.length === 0 ? (
-            <div style={{ padding: '2rem 1rem', textAlign: 'center', color: '#94a3b8' }} role="alert">
+            <div style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--msg-text-muted)' }} role="alert">
               <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>⚠️</div>
-              <div style={{ fontSize: '0.85rem', color: '#fca5a5' }}>Couldn’t load your conversations</div>
-              <div style={{ fontSize: '0.76rem', marginTop: '0.4rem', color: '#64748b', lineHeight: 1.45 }}>{conversationsError}</div>
-              <button type="button" onClick={() => userId && void loadConversations(userId)} style={{ marginTop: '0.9rem', background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.25)', borderRadius: 8, padding: '0.45rem 0.8rem', fontSize: '0.78rem', fontWeight: 700, color: '#38bdf8', cursor: 'pointer', fontFamily: 'inherit' }}>
+              <div style={{ fontSize: '0.85rem', color: 'var(--msg-danger-text)' }}>Couldn’t load your conversations</div>
+              <div style={{ fontSize: '0.76rem', marginTop: '0.4rem', color: 'var(--msg-text-faint)', lineHeight: 1.45 }}>{conversationsError}</div>
+              <button type="button" onClick={() => userId && void loadConversations(userId)} style={{ marginTop: '0.9rem', background: 'var(--msg-accent-soft)', border: '1px solid var(--msg-border-strong)', borderRadius: 8, padding: '0.45rem 0.8rem', fontSize: '0.78rem', fontWeight: 700, color: 'var(--msg-accent)', cursor: 'pointer', fontFamily: 'inherit' }}>
                 Retry
               </button>
             </div>
           ) : filteredConvs.length === 0 ? (
-            <div style={{ padding: '2rem 1rem', textAlign: 'center', color: '#475569' }}>
+            <div style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--msg-text-faint)' }}>
               <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>💬</div>
               <div style={{ fontSize: '0.85rem' }}>No conversations yet</div>
-              <div style={{ fontSize: '0.78rem', marginTop: '0.25rem', color: '#374151' }}>Start one by visiting a profile</div>
+              <div style={{ fontSize: '0.78rem', marginTop: '0.25rem', color: 'var(--msg-text-muted)' }}>Start one by visiting a profile</div>
             </div>
           ) : filteredConvs.map(conv => (
             <div
@@ -1204,27 +1301,27 @@ function MessagesPageInner() {
               <div style={{ position: 'relative', flexShrink: 0 }}>
                 <AvatarCircle profile={conv.other_user} size={38} />
                 {conv.unread_count > 0 && (
-                  <span style={{ position: 'absolute', top: -2, right: -2, width: 14, height: 14, background: '#38bdf8', borderRadius: '50%', border: '2px solid #111827', fontSize: '0.6rem', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0f172a', fontWeight: 700 }}>
+                  <span style={{ position: 'absolute', top: -2, right: -2, width: 14, height: 14, background: 'var(--msg-accent)', borderRadius: '50%', border: '2px solid var(--msg-sidebar-bg)', fontSize: '0.6rem', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--msg-bg)', fontWeight: 700 }}>
                     {conv.unread_count}
                   </span>
                 )}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
-                  <span style={{ fontWeight: conv.unread_count > 0 ? 700 : 500, fontSize: '0.88rem', color: '#f1f5f9', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <span style={{ fontWeight: conv.unread_count > 0 ? 700 : 500, fontSize: '0.88rem', color: 'var(--msg-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {conv.other_user.full_name || 'Unknown'}
                   </span>
-                  <span style={{ fontSize: '0.72rem', color: '#475569', flexShrink: 0, marginLeft: '0.5rem' }}>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--msg-text-faint)', flexShrink: 0, marginLeft: '0.5rem' }}>
                     {conv.last_message ? formatTime(conv.last_message.created_at) : ''}
                   </span>
                 </div>
                 {conv.last_message && (
-                  <div style={{ fontSize: '0.78rem', color: conv.unread_count > 0 ? '#94a3b8' : '#475569', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: conv.unread_count > 0 ? 600 : 400 }}>
+                  <div style={{ fontSize: '0.78rem', color: conv.unread_count > 0 ? 'var(--msg-text-muted)' : 'var(--msg-text-faint)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: conv.unread_count > 0 ? 600 : 400 }}>
                     {conv.last_message.sender_id === userId ? 'You: ' : ''}{messagePreview(conv.last_message)}
                   </div>
                 )}
                 {conv.listing_title_snapshot ? (
-                  <div style={{ marginTop: '0.2rem', color: '#7dd3fc', fontSize: '0.69rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ marginTop: '0.2rem', color: 'var(--msg-accent)', fontSize: '0.69rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     About removed listing: {conv.listing_title_snapshot}
                   </div>
                 ) : null}
@@ -1232,8 +1329,8 @@ function MessagesPageInner() {
             </div>
           ))}
           {!conversationsLoading && conversationsError && conversations.length > 0 && (
-            <div style={{ padding: '0.6rem 1rem', borderTop: '1px solid rgba(248,113,113,0.15)', color: '#fca5a5', fontSize: '0.72rem', lineHeight: 1.4 }} role="status">
-              Sync failed. <button type="button" onClick={() => userId && void loadConversations(userId)} style={{ border: 0, background: 'transparent', color: '#7dd3fc', padding: 0, font: 'inherit', cursor: 'pointer' }}>Retry</button>
+            <div style={{ padding: '0.6rem 1rem', borderTop: '1px solid var(--msg-error-border)', color: 'var(--msg-danger-text)', fontSize: '0.72rem', lineHeight: 1.4 }} role="status">
+              Sync failed. <button type="button" onClick={() => userId && void loadConversations(userId)} style={{ border: 0, background: 'transparent', color: 'var(--msg-accent)', padding: 0, font: 'inherit', cursor: 'pointer' }}>Retry</button>
             </div>
           )}
         </div>
@@ -1242,32 +1339,32 @@ function MessagesPageInner() {
       {/* Message thread */}
       <div className="msg-thread" style={{ display: mobileView === 'list' && !activeId ? 'none' : 'flex' }}>
         {!activeId ? (
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '0.75rem', color: '#475569' }} className="msg-desktop-only">
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '0.75rem', color: 'var(--msg-text-faint)' }} className="msg-desktop-only">
             <div style={{ fontSize: '3rem' }}>💬</div>
-            <div style={{ fontWeight: 600, color: '#64748b' }}>Select a conversation</div>
+            <div style={{ fontWeight: 600, color: 'var(--msg-text-muted)' }}>Select a conversation</div>
             <div style={{ fontSize: '0.85rem' }}>or start a new one above</div>
           </div>
         ) : (
           <>
             {/* Thread header */}
-            <div style={{ padding: '0.9rem 1.25rem', borderBottom: '1px solid rgba(56,189,248,0.1)', display: 'flex', alignItems: 'center', gap: '0.75rem', background: 'rgba(10,20,35,0.96)' }}>
-              <button onClick={() => { setActiveId(null); setMobileView('list') }} style={{ background: 'none', border: 'none', color: '#dbeafe', cursor: 'pointer', fontSize: '1.35rem', padding: '0.1rem 0.4rem', lineHeight: 1 }}>
+            <div style={{ padding: '0.9rem 1.25rem', borderBottom: '1px solid var(--msg-border)', display: 'flex', alignItems: 'center', gap: '0.75rem', background: 'var(--msg-sidebar-bg)' }}>
+              <button onClick={() => { setActiveId(null); setMobileView('list') }} style={{ background: 'none', border: 'none', color: 'var(--msg-text)', cursor: 'pointer', fontSize: '1.35rem', padding: '0.1rem 0.4rem', lineHeight: 1 }}>
                 ←
               </button>
               <div style={{ position: 'relative', flexShrink: 0 }}>
                 <AvatarCircle profile={activeConv?.other_user ?? null} id={activeConv?.other_user.id} name={activeConv?.other_user.full_name} size={42} fontSize="0.78rem" ring />
-                <span aria-hidden="true" style={{ position: 'absolute', right: -3, bottom: -3, width: 16, height: 16, borderRadius: '50%', background: '#2dd4bf', color: '#042f2e', border: '2px solid #0a1423', fontSize: '0.62rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>✓</span>
+                <span aria-hidden="true" style={{ position: 'absolute', right: -3, bottom: -3, width: 16, height: 16, borderRadius: '50%', background: '#2dd4bf', color: '#042f2e', border: '2px solid var(--msg-sidebar-bg)', fontSize: '0.62rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>✓</span>
               </div>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{activeConv?.other_user.full_name || 'Unknown'}</div>
-                  <div style={{ fontSize: '0.75rem', color: '#93c5fd' }}>Active Member · FreeTrust protected</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--msg-accent)' }}>Active Member · FreeTrust protected</div>
                   {activeConv?.listing_title_snapshot ? (
-                    <div style={{ marginTop: 3, color: '#7dd3fc', fontSize: '0.7rem' }}>
+                    <div style={{ marginTop: 3, color: 'var(--msg-accent)', fontSize: '0.7rem' }}>
                       About removed listing: {activeConv.listing_title_snapshot}
                     </div>
                   ) : null}
                 </div>
-              <button onClick={() => router.push(`/profile?id=${activeConv?.other_user.id}`)} style={{ background: 'rgba(56,189,248,0.08)', border: '1px solid rgba(56,189,248,0.2)', borderRadius: 999, padding: '0.38rem 0.72rem', fontSize: '0.76rem', color: '#7dd3fc', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700 }}>
+              <button onClick={() => router.push(`/profile?id=${activeConv?.other_user.id}`)} style={{ background: 'var(--msg-accent-soft)', border: '1px solid var(--msg-border-strong)', borderRadius: 999, padding: '0.38rem 0.72rem', fontSize: '0.76rem', color: 'var(--msg-accent)', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700 }}>
                 View Profile
               </button>
               <div ref={threadMenuRef} style={{ position: 'relative', flexShrink: 0 }}>
@@ -1276,21 +1373,21 @@ function MessagesPageInner() {
                   aria-label="Conversation actions"
                   aria-expanded={showThreadMenu}
                   onClick={() => setShowThreadMenu(value => !value)}
-                  style={{ width: 36, height: 36, borderRadius: 999, background: showThreadMenu ? 'rgba(56,189,248,0.16)' : 'rgba(56,189,248,0.08)', border: '1px solid rgba(56,189,248,0.2)', color: '#bae6fd', cursor: 'pointer', fontSize: '1.25rem', lineHeight: 1, fontFamily: 'inherit' }}
+                  style={{ width: 36, height: 36, borderRadius: 999, background: showThreadMenu ? 'var(--msg-active)' : 'var(--msg-accent-soft)', border: '1px solid var(--msg-border-strong)', color: 'var(--msg-accent)', cursor: 'pointer', fontSize: '1.25rem', lineHeight: 1, fontFamily: 'inherit' }}
                 >
                   ⋯
                 </button>
                 {showThreadMenu && (
-                  <div role="menu" style={{ position: 'absolute', top: 'calc(100% + 0.55rem)', right: 0, width: 210, padding: '0.35rem', borderRadius: 14, background: '#0f1d31', border: '1px solid rgba(56,189,248,0.2)', boxShadow: '0 18px 42px rgba(0,0,0,0.42)', zIndex: 120 }}>
+                  <div role="menu" style={{ position: 'absolute', top: 'calc(100% + 0.55rem)', right: 0, width: 210, padding: '0.35rem', borderRadius: 14, background: 'var(--msg-menu-bg)', border: '1px solid var(--msg-border-strong)', boxShadow: '0 18px 42px rgba(0,0,0,0.24)', zIndex: 120 }}>
                     {sellerEligible === true && (
-                      <button type="button" role="menuitem" onClick={startCustomOrder} style={{ width: '100%', border: 0, borderRadius: 10, padding: '0.7rem 0.75rem', background: 'transparent', color: '#f8fafc', textAlign: 'left', cursor: 'pointer', font: 'inherit', fontSize: '0.82rem', fontWeight: 700 }}>
+                      <button type="button" role="menuitem" onClick={startCustomOrder} style={{ width: '100%', border: 0, borderRadius: 10, padding: '0.7rem 0.75rem', background: 'transparent', color: 'var(--msg-text-strong)', textAlign: 'left', cursor: 'pointer', font: 'inherit', fontSize: '0.82rem', fontWeight: 700 }}>
                         🧾 Create custom order
                       </button>
                     )}
-                    <button type="button" role="menuitem" onClick={() => { setShowThreadMenu(false); router.push('/resolution-centre') }} style={{ width: '100%', border: 0, borderRadius: 10, padding: '0.7rem 0.75rem', background: 'transparent', color: '#f8fafc', textAlign: 'left', cursor: 'pointer', font: 'inherit', fontSize: '0.82rem', fontWeight: 700 }}>
+                    <button type="button" role="menuitem" onClick={() => { setShowThreadMenu(false); router.push('/resolution-centre') }} style={{ width: '100%', border: 0, borderRadius: 10, padding: '0.7rem 0.75rem', background: 'transparent', color: 'var(--msg-text-strong)', textAlign: 'left', cursor: 'pointer', font: 'inherit', fontSize: '0.82rem', fontWeight: 700 }}>
                       🛡 Resolution Centre
                     </button>
-                    <button type="button" role="menuitem" onClick={openSupport} style={{ width: '100%', border: 0, borderRadius: 10, padding: '0.7rem 0.75rem', background: 'transparent', color: '#f8fafc', textAlign: 'left', cursor: 'pointer', font: 'inherit', fontSize: '0.82rem', fontWeight: 700 }}>
+                    <button type="button" role="menuitem" onClick={openSupport} style={{ width: '100%', border: 0, borderRadius: 10, padding: '0.7rem 0.75rem', background: 'transparent', color: 'var(--msg-text-strong)', textAlign: 'left', cursor: 'pointer', font: 'inherit', fontSize: '0.82rem', fontWeight: 700 }}>
                       💬 Help &amp; support
                     </button>
                   </div>
@@ -1300,7 +1397,7 @@ function MessagesPageInner() {
 
             <div className="msg-safety-chip">🛡 Verified member conversation · payments stay inside FreeTrust</div>
             {threadNotice && (
-              <div role="status" style={{ margin: '0.7rem 1rem 0', padding: '0.6rem 0.75rem', borderRadius: 10, border: '1px solid rgba(52,211,153,0.25)', background: 'rgba(52,211,153,0.08)', color: '#86efac', fontSize: '0.78rem' }}>
+              <div role="status" style={{ margin: '0.7rem 1rem 0', padding: '0.6rem 0.75rem', borderRadius: 10, border: '1px solid var(--msg-success-border)', background: 'var(--msg-success-bg)', color: 'var(--msg-success-text)', fontSize: '0.78rem' }}>
                 {threadNotice}
               </div>
             )}
@@ -1308,22 +1405,22 @@ function MessagesPageInner() {
             {/* Messages */}
             <div className="msg-thread-scroll">
               {messagesLoading && messages.length === 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', color: '#475569', minHeight: '100%', paddingTop: '3rem' }} role="status" aria-live="polite">
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', color: 'var(--msg-text-faint)', minHeight: '100%', paddingTop: '3rem' }} role="status" aria-live="polite">
                   <span className="msg-spinner" aria-hidden="true" />
                   <div style={{ fontSize: '0.8rem' }}>Loading messages…</div>
                 </div>
               ) : messagesError && messages.length === 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.6rem', color: '#94a3b8', minHeight: '100%', padding: '3rem 1.5rem', textAlign: 'center' }} role="alert">
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.6rem', color: 'var(--msg-text-muted)', minHeight: '100%', padding: '3rem 1.5rem', textAlign: 'center' }} role="alert">
                   <div style={{ fontSize: '2rem' }}>⚠️</div>
-                  <div style={{ fontSize: '0.85rem', color: '#fca5a5' }}>Couldn’t load this conversation</div>
-                  <div style={{ fontSize: '0.76rem', color: '#64748b', lineHeight: 1.45 }}>{messagesError}</div>
-                  <button type="button" onClick={() => activeId && void loadMessages(activeId)} style={{ marginTop: '0.35rem', background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.25)', borderRadius: 8, padding: '0.45rem 0.8rem', fontSize: '0.78rem', fontWeight: 700, color: '#38bdf8', cursor: 'pointer', fontFamily: 'inherit' }}>Retry</button>
+                  <div style={{ fontSize: '0.85rem', color: 'var(--msg-danger-text)' }}>Couldn’t load this conversation</div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--msg-text-faint)', lineHeight: 1.45 }}>{messagesError}</div>
+                  <button type="button" onClick={() => activeId && void loadMessages(activeId)} style={{ marginTop: '0.35rem', background: 'var(--msg-accent-soft)', border: '1px solid var(--msg-border-strong)', borderRadius: 8, padding: '0.45rem 0.8rem', fontSize: '0.78rem', fontWeight: 700, color: 'var(--msg-accent)', cursor: 'pointer', fontFamily: 'inherit' }}>Retry</button>
                 </div>
               ) : (
                 <>
                   {messagesError && (
-                    <div role="status" style={{ margin: '0 0 0.8rem', padding: '0.55rem 0.7rem', borderRadius: 10, border: '1px solid rgba(248,113,113,0.22)', background: 'rgba(248,113,113,0.07)', color: '#fca5a5', fontSize: '0.74rem' }}>
-                      Showing saved messages. <button type="button" onClick={() => activeId && void loadMessages(activeId)} style={{ border: 0, background: 'transparent', color: '#7dd3fc', padding: 0, font: 'inherit', cursor: 'pointer' }}>Retry sync</button>
+                    <div role="status" style={{ margin: '0 0 0.8rem', padding: '0.55rem 0.7rem', borderRadius: 10, border: '1px solid var(--msg-error-border)', background: 'var(--msg-error-bg)', color: 'var(--msg-danger-text)', fontSize: '0.74rem' }}>
+                      Showing saved messages. <button type="button" onClick={() => activeId && void loadMessages(activeId)} style={{ border: 0, background: 'transparent', color: 'var(--msg-accent)', padding: 0, font: 'inherit', cursor: 'pointer' }}>Retry sync</button>
                     </div>
                   )}
                   {messages.map((msg, i) => {
@@ -1335,7 +1432,7 @@ function MessagesPageInner() {
                 return (
                   <React.Fragment key={msg.id}>
                     {showTime && (
-                      <div style={{ textAlign: 'center', fontSize: '0.72rem', color: '#475569', margin: '0.75rem 0' }}>
+                      <div style={{ textAlign: 'center', fontSize: '0.72rem', color: 'var(--msg-text-faint)', margin: '0.75rem 0' }}>
                         {new Date(msg.created_at).toLocaleString()}
                       </div>
                     )}
@@ -1408,21 +1505,21 @@ function MessagesPageInner() {
                 role="alert"
                 style={{
                   margin: '0 1rem',
-                  background: 'rgba(248,113,113,0.08)',
-                  border: '1px solid rgba(248,113,113,0.3)',
+                  background: 'var(--msg-error-bg)',
+                  border: '1px solid var(--msg-error-border)',
                   borderRadius: 10,
                   padding: '0.55rem 0.8rem',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.6rem',
                   fontSize: '0.78rem',
-                  color: '#fca5a5',
+                  color: 'var(--msg-danger-text)',
                   flexShrink: 0,
                 }}
               >
                 <span>⚠️</span>
                 <div style={{ flex: 1, minWidth: 0, lineHeight: 1.4 }}>
-                  <div style={{ fontWeight: 700, color: '#f87171' }}>Message failed to send</div>
+                  <div style={{ fontWeight: 700, color: 'var(--ft-danger)' }}>Message failed to send</div>
                   <div style={{ wordBreak: 'break-word' }}>{sendError}</div>
                 </div>
                 {pendingResend && (
@@ -1431,13 +1528,13 @@ function MessagesPageInner() {
                     onClick={retrySend}
                     disabled={sending}
                     style={{
-                      background: 'rgba(248,113,113,0.15)',
-                      border: '1px solid rgba(248,113,113,0.35)',
+                      background: 'var(--msg-error-bg)',
+                      border: '1px solid var(--msg-error-border)',
                       borderRadius: 7,
                       padding: '0.35rem 0.75rem',
                       fontSize: '0.75rem',
                       fontWeight: 700,
-                      color: '#fca5a5',
+                      color: 'var(--msg-danger-text)',
                       cursor: sending ? 'wait' : 'pointer',
                       fontFamily: 'inherit',
                       minHeight: 32,
@@ -1455,15 +1552,15 @@ function MessagesPageInner() {
                 role="status"
                 style={{
                   margin: '0 1rem',
-                  background: 'rgba(20,184,166,0.08)',
-                  border: '1px solid rgba(45,212,191,0.24)',
+                  background: 'var(--msg-success-bg)',
+                  border: '1px solid var(--msg-success-border)',
                   borderRadius: 12,
                   padding: '0.55rem 0.8rem',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.55rem',
                   fontSize: '0.78rem',
-                  color: '#99f6e4',
+                  color: 'var(--msg-success-text)',
                   flexShrink: 0,
                 }}
               >
@@ -1477,8 +1574,8 @@ function MessagesPageInner() {
               {replyingTo && (
                 <div className="msg-reply-preview" role="status">
                   <div className="msg-reply-preview-main">
-                    <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#5eead4' }}>Replying to {replyingTo.sender_id === userId ? 'your message' : (activeConv?.other_user.full_name || 'member')}</div>
-                    <div style={{ fontSize: '0.8rem', color: '#cbd5e1', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--msg-accent)' }}>Replying to {replyingTo.sender_id === userId ? 'your message' : (activeConv?.other_user.full_name || 'member')}</div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--msg-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {replyingTo.content || (replyingTo.attachments?.length ? 'Attachment' : 'Message')}
                     </div>
                   </div>
@@ -1504,10 +1601,10 @@ function MessagesPageInner() {
                 </div>
               )}
               {selectedGif && (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: 6, margin: '0 1rem', borderRadius: 14, border: '1px solid rgba(52,211,153,0.24)', background: 'rgba(15,23,42,0.72)', alignSelf: 'flex-start' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: 6, margin: '0 1rem', borderRadius: 14, border: '1px solid rgba(52,211,153,0.24)', background: 'var(--msg-field-bg)', alignSelf: 'flex-start' }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={selectedGif.previewUrl} alt={selectedGif.title} style={{ width: 96, height: 72, borderRadius: 10, objectFit: 'cover', display: 'block' }} />
-                  <span style={{ maxWidth: 160, color: '#cbd5e1', fontSize: 12, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selectedGif.title || 'GIF'}</span>
+                  <span style={{ maxWidth: 160, color: 'var(--msg-text-secondary)', fontSize: 12, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selectedGif.title || 'GIF'}</span>
                 </div>
               )}
               <div className="msg-input-area">
@@ -1541,7 +1638,7 @@ function MessagesPageInner() {
                 aria-label="Message input. Press Enter for a new line; Control or Command plus Enter to send."
               />
               <button type="button" className="msg-send-btn" onClick={sendMessage} disabled={(!input.trim() && attachedFiles.length === 0 && !selectedGif) || sending} title="Send" aria-label="Send message">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--msg-send-icon)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
                 </svg>
               </button>
@@ -1556,60 +1653,60 @@ function MessagesPageInner() {
           style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.72)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', padding: '1rem', zIndex: 9999 }}
           onClick={() => { if (!customOrderSubmitting) setShowCustomOrderModal(false) }}
         >
-          <div onClick={event => event.stopPropagation()} style={{ width: '100%', maxWidth: 520, maxHeight: '90vh', overflowY: 'auto', background: '#101d31', border: '1px solid rgba(129,140,248,0.3)', borderRadius: 20, padding: '1.25rem', boxShadow: '0 24px 60px rgba(0,0,0,0.5)' }}>
+          <div onClick={event => event.stopPropagation()} style={{ width: '100%', maxWidth: 520, maxHeight: '90vh', overflowY: 'auto', background: 'var(--msg-modal-bg)', border: '1px solid var(--msg-modal-accent-border)', borderRadius: 20, padding: '1.25rem', boxShadow: '0 24px 60px rgba(0,0,0,0.28)' }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', marginBottom: '1rem' }}>
               <div>
-                <div style={{ color: '#c4b5fd', fontSize: '0.68rem', fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase' }}>Seller tools</div>
-                <h3 style={{ margin: '0.2rem 0 0', color: '#f8fafc', fontSize: '1.12rem' }}>Create a custom order</h3>
-                <div style={{ marginTop: '0.3rem', color: '#94a3b8', fontSize: '0.78rem' }}>Send a protected proposal to {activeConv?.other_user.full_name || 'this member'}.</div>
+                <div style={{ color: 'var(--msg-modal-accent)', fontSize: '0.68rem', fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase' }}>Seller tools</div>
+                <h3 style={{ margin: '0.2rem 0 0', color: 'var(--msg-modal-text)', fontSize: '1.12rem' }}>Create a custom order</h3>
+                <div style={{ marginTop: '0.3rem', color: 'var(--msg-modal-muted)', fontSize: '0.78rem' }}>Send a protected proposal to {activeConv?.other_user.full_name || 'this member'}.</div>
               </div>
-              <button type="button" aria-label="Close" onClick={() => { if (!customOrderSubmitting) setShowCustomOrderModal(false) }} style={{ background: 'rgba(148,163,184,0.1)', border: 0, borderRadius: 999, width: 34, height: 34, color: '#cbd5e1', cursor: 'pointer', fontSize: '1.2rem' }}>×</button>
+              <button type="button" aria-label="Close" onClick={() => { if (!customOrderSubmitting) setShowCustomOrderModal(false) }} style={{ background: 'rgba(148,163,184,0.1)', border: 0, borderRadius: 999, width: 34, height: 34, color: 'var(--msg-modal-secondary)', cursor: 'pointer', fontSize: '1.2rem' }}>×</button>
             </div>
 
             {customOrderStep === 'form' ? (
               <div style={{ display: 'grid', gap: '0.85rem' }}>
-                <label style={{ display: 'grid', gap: '0.35rem', color: '#cbd5e1', fontSize: '0.76rem', fontWeight: 700 }}>
+                <label style={{ display: 'grid', gap: '0.35rem', color: 'var(--msg-modal-secondary)', fontSize: '0.76rem', fontWeight: 700 }}>
                   Order title
-                  <input value={customOrderForm.title} onChange={event => setCustomOrderForm(prev => ({ ...prev, title: event.target.value }))} maxLength={120} placeholder="e.g. Brand identity refresh" style={{ width: '100%', boxSizing: 'border-box', borderRadius: 10, border: '1px solid rgba(148,163,184,0.2)', background: '#0b1525', color: '#f8fafc', padding: '0.72rem 0.8rem', font: 'inherit', fontSize: '16px' }} />
+                  <input value={customOrderForm.title} onChange={event => setCustomOrderForm(prev => ({ ...prev, title: event.target.value }))} maxLength={120} placeholder="e.g. Brand identity refresh" style={{ width: '100%', boxSizing: 'border-box', borderRadius: 10, border: '1px solid var(--msg-border-strong)', background: 'var(--msg-modal-field)', color: 'var(--msg-modal-text)', padding: '0.72rem 0.8rem', font: 'inherit', fontSize: '16px' }} />
                 </label>
-                <label style={{ display: 'grid', gap: '0.35rem', color: '#cbd5e1', fontSize: '0.76rem', fontWeight: 700 }}>
+                <label style={{ display: 'grid', gap: '0.35rem', color: 'var(--msg-modal-secondary)', fontSize: '0.76rem', fontWeight: 700 }}>
                   What will you deliver?
-                  <textarea value={customOrderForm.description} onChange={event => setCustomOrderForm(prev => ({ ...prev, description: event.target.value }))} maxLength={2000} rows={4} placeholder="Describe the work, inclusions, and success criteria…" style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', borderRadius: 10, border: '1px solid rgba(148,163,184,0.2)', background: '#0b1525', color: '#f8fafc', padding: '0.72rem 0.8rem', font: 'inherit', fontSize: '16px', lineHeight: 1.45 }} />
+                  <textarea value={customOrderForm.description} onChange={event => setCustomOrderForm(prev => ({ ...prev, description: event.target.value }))} maxLength={2000} rows={4} placeholder="Describe the work, inclusions, and success criteria…" style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', borderRadius: 10, border: '1px solid var(--msg-border-strong)', background: 'var(--msg-modal-field)', color: 'var(--msg-modal-text)', padding: '0.72rem 0.8rem', font: 'inherit', fontSize: '16px', lineHeight: 1.45 }} />
                 </label>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.7rem' }}>
-                  <label style={{ display: 'grid', gap: '0.35rem', color: '#cbd5e1', fontSize: '0.76rem', fontWeight: 700 }}>
+                  <label style={{ display: 'grid', gap: '0.35rem', color: 'var(--msg-modal-secondary)', fontSize: '0.76rem', fontWeight: 700 }}>
                     Price (EUR)
-                    <input type="number" min="0.01" step="0.01" value={customOrderForm.amount} onChange={event => setCustomOrderForm(prev => ({ ...prev, amount: event.target.value }))} placeholder="0.00" style={{ width: '100%', boxSizing: 'border-box', borderRadius: 10, border: '1px solid rgba(148,163,184,0.2)', background: '#0b1525', color: '#f8fafc', padding: '0.72rem 0.8rem', font: 'inherit', fontSize: '16px' }} />
+                    <input type="number" min="0.01" step="0.01" value={customOrderForm.amount} onChange={event => setCustomOrderForm(prev => ({ ...prev, amount: event.target.value }))} placeholder="0.00" style={{ width: '100%', boxSizing: 'border-box', borderRadius: 10, border: '1px solid var(--msg-border-strong)', background: 'var(--msg-modal-field)', color: 'var(--msg-modal-text)', padding: '0.72rem 0.8rem', font: 'inherit', fontSize: '16px' }} />
                   </label>
-                  <label style={{ display: 'grid', gap: '0.35rem', color: '#cbd5e1', fontSize: '0.76rem', fontWeight: 700 }}>
+                  <label style={{ display: 'grid', gap: '0.35rem', color: 'var(--msg-modal-secondary)', fontSize: '0.76rem', fontWeight: 700 }}>
                     Delivery (days)
-                    <input type="number" min="1" max="365" step="1" value={customOrderForm.deliveryDays} onChange={event => setCustomOrderForm(prev => ({ ...prev, deliveryDays: event.target.value }))} style={{ width: '100%', boxSizing: 'border-box', borderRadius: 10, border: '1px solid rgba(148,163,184,0.2)', background: '#0b1525', color: '#f8fafc', padding: '0.72rem 0.8rem', font: 'inherit', fontSize: '16px' }} />
+                    <input type="number" min="1" max="365" step="1" value={customOrderForm.deliveryDays} onChange={event => setCustomOrderForm(prev => ({ ...prev, deliveryDays: event.target.value }))} style={{ width: '100%', boxSizing: 'border-box', borderRadius: 10, border: '1px solid var(--msg-border-strong)', background: 'var(--msg-modal-field)', color: 'var(--msg-modal-text)', padding: '0.72rem 0.8rem', font: 'inherit', fontSize: '16px' }} />
                   </label>
                 </div>
-                <label style={{ display: 'grid', gap: '0.35rem', color: '#cbd5e1', fontSize: '0.76rem', fontWeight: 700 }}>
-                  Extra delivery details <span style={{ color: '#64748b', fontWeight: 500 }}>(optional)</span>
-                  <textarea value={customOrderForm.deliveryDetails} onChange={event => setCustomOrderForm(prev => ({ ...prev, deliveryDetails: event.target.value }))} maxLength={1000} rows={2} placeholder="Milestones, hand-off details, or access notes…" style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', borderRadius: 10, border: '1px solid rgba(148,163,184,0.2)', background: '#0b1525', color: '#f8fafc', padding: '0.72rem 0.8rem', font: 'inherit', fontSize: '16px', lineHeight: 1.45 }} />
+                <label style={{ display: 'grid', gap: '0.35rem', color: 'var(--msg-modal-secondary)', fontSize: '0.76rem', fontWeight: 700 }}>
+                  Extra delivery details <span style={{ color: 'var(--msg-modal-muted)', fontWeight: 500 }}>(optional)</span>
+                  <textarea value={customOrderForm.deliveryDetails} onChange={event => setCustomOrderForm(prev => ({ ...prev, deliveryDetails: event.target.value }))} maxLength={1000} rows={2} placeholder="Milestones, hand-off details, or access notes…" style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', borderRadius: 10, border: '1px solid var(--msg-border-strong)', background: 'var(--msg-modal-field)', color: 'var(--msg-modal-text)', padding: '0.72rem 0.8rem', font: 'inherit', fontSize: '16px', lineHeight: 1.45 }} />
                 </label>
-                {customOrderError && <div role="alert" style={{ padding: '0.65rem 0.75rem', borderRadius: 10, background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.25)', color: '#fca5a5', fontSize: '0.78rem' }}>{customOrderError}</div>}
-                <button type="button" onClick={reviewCustomOrder} style={{ marginTop: '0.15rem', border: 0, borderRadius: 11, padding: '0.8rem', background: 'linear-gradient(135deg,#818cf8,#38bdf8)', color: '#07111f', font: 'inherit', fontWeight: 900, cursor: 'pointer' }}>Review custom order →</button>
+                {customOrderError && <div role="alert" style={{ padding: '0.65rem 0.75rem', borderRadius: 10, background: 'var(--msg-error-bg)', border: '1px solid var(--msg-error-border)', color: 'var(--msg-danger-text)', fontSize: '0.78rem' }}>{customOrderError}</div>}
+                <button type="button" onClick={reviewCustomOrder} style={{ marginTop: '0.15rem', border: 0, borderRadius: 11, padding: '0.8rem', background: 'var(--msg-modal-primary-bg)', color: 'var(--msg-modal-primary-text)', font: 'inherit', fontWeight: 900, cursor: 'pointer' }}>Review custom order →</button>
               </div>
             ) : (
               <div>
-                <div style={{ padding: '0.9rem', borderRadius: 14, background: 'rgba(129,140,248,0.08)', border: '1px solid rgba(129,140,248,0.22)' }}>
-                  <div style={{ color: '#c4b5fd', fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Review proposal</div>
-                  <div style={{ marginTop: '0.35rem', color: '#f8fafc', fontSize: '1.05rem', fontWeight: 800 }}>{customOrderForm.title.trim()}</div>
-                  <div style={{ marginTop: '0.65rem', color: '#cbd5e1', fontSize: '0.82rem', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{customOrderForm.description.trim()}</div>
-                  <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.9rem', color: '#e0e7ff', fontSize: '0.8rem', fontWeight: 800 }}>
+                <div style={{ padding: '0.9rem', borderRadius: 14, background: 'var(--msg-modal-accent-bg)', border: '1px solid var(--msg-modal-accent-border)' }}>
+                  <div style={{ color: 'var(--msg-modal-accent)', fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Review proposal</div>
+                  <div style={{ marginTop: '0.35rem', color: 'var(--msg-modal-text)', fontSize: '1.05rem', fontWeight: 800 }}>{customOrderForm.title.trim()}</div>
+                  <div style={{ marginTop: '0.65rem', color: 'var(--msg-modal-secondary)', fontSize: '0.82rem', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{customOrderForm.description.trim()}</div>
+                  <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.9rem', color: 'var(--msg-modal-text)', fontSize: '0.8rem', fontWeight: 800 }}>
                     <span>€{Number(customOrderForm.amount).toFixed(2)}</span>
                     <span>Delivery in {Number(customOrderForm.deliveryDays)} days</span>
                   </div>
-                  {customOrderForm.deliveryDetails.trim() && <div style={{ marginTop: '0.7rem', color: '#94a3b8', fontSize: '0.78rem', lineHeight: 1.4 }}>{customOrderForm.deliveryDetails.trim()}</div>}
+                  {customOrderForm.deliveryDetails.trim() && <div style={{ marginTop: '0.7rem', color: 'var(--msg-modal-muted)', fontSize: '0.78rem', lineHeight: 1.4 }}>{customOrderForm.deliveryDetails.trim()}</div>}
                 </div>
-                <div style={{ marginTop: '0.75rem', color: '#94a3b8', fontSize: '0.75rem', lineHeight: 1.45 }}>The buyer will receive this as a pending FreeTrust order. Funds stay protected through the existing escrow flow.</div>
-                {customOrderError && <div role="alert" style={{ marginTop: '0.75rem', padding: '0.65rem 0.75rem', borderRadius: 10, background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.25)', color: '#fca5a5', fontSize: '0.78rem' }}>{customOrderError}</div>}
+                <div style={{ marginTop: '0.75rem', color: 'var(--msg-modal-muted)', fontSize: '0.75rem', lineHeight: 1.45 }}>The buyer will receive this as a pending FreeTrust order. Funds stay protected through the existing escrow flow.</div>
+                {customOrderError && <div role="alert" style={{ marginTop: '0.75rem', padding: '0.65rem 0.75rem', borderRadius: 10, background: 'var(--msg-error-bg)', border: '1px solid var(--msg-error-border)', color: 'var(--msg-danger-text)', fontSize: '0.78rem' }}>{customOrderError}</div>}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: '0.65rem', marginTop: '1rem' }}>
-                  <button type="button" disabled={customOrderSubmitting} onClick={() => { setCustomOrderError(null); setCustomOrderStep('form') }} style={{ border: '1px solid rgba(148,163,184,0.2)', borderRadius: 11, padding: '0.8rem', background: 'transparent', color: '#cbd5e1', font: 'inherit', fontWeight: 800, cursor: customOrderSubmitting ? 'wait' : 'pointer' }}>Edit</button>
-                  <button type="button" disabled={customOrderSubmitting} onClick={submitCustomOrder} style={{ border: 0, borderRadius: 11, padding: '0.8rem', background: 'linear-gradient(135deg,#34d399,#14b8a6)', color: '#042f2e', font: 'inherit', fontWeight: 900, cursor: customOrderSubmitting ? 'wait' : 'pointer', opacity: customOrderSubmitting ? 0.65 : 1 }}>{customOrderSubmitting ? 'Sending…' : 'Send protected order'}</button>
+                  <button type="button" disabled={customOrderSubmitting} onClick={() => { setCustomOrderError(null); setCustomOrderStep('form') }} style={{ border: '1px solid var(--msg-border-strong)', borderRadius: 11, padding: '0.8rem', background: 'transparent', color: 'var(--msg-modal-secondary)', font: 'inherit', fontWeight: 800, cursor: customOrderSubmitting ? 'wait' : 'pointer' }}>Edit</button>
+                  <button type="button" disabled={customOrderSubmitting} onClick={submitCustomOrder} style={{ border: 0, borderRadius: 11, padding: '0.8rem', background: 'var(--msg-safe-action-bg)', color: 'var(--msg-safe-action-text)', font: 'inherit', fontWeight: 900, cursor: customOrderSubmitting ? 'wait' : 'pointer', opacity: customOrderSubmitting ? 0.65 : 1 }}>{customOrderSubmitting ? 'Sending…' : 'Send protected order'}</button>
                 </div>
               </div>
             )}
@@ -1625,14 +1722,14 @@ function MessagesPageInner() {
         >
           <div
             onClick={e => e.stopPropagation()}
-            style={{ background: '#1e293b', border: '1px solid rgba(56,189,248,0.2)', borderRadius: 14, padding: '1.5rem', maxWidth: 440, width: '100%', display: 'flex', flexDirection: 'column', maxHeight: '80vh' }}
+            style={{ background: 'var(--msg-modal-bg)', border: '1px solid var(--msg-border-strong)', borderRadius: 14, padding: '1.5rem', maxWidth: 440, width: '100%', display: 'flex', flexDirection: 'column', maxHeight: '80vh' }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
               <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0 }}>New Message</h3>
               <button
                 onClick={() => setShowNewModal(false)}
                 aria-label="Close"
-                style={{ background: 'transparent', border: 'none', color: '#94a3b8', fontSize: '1.5rem', cursor: 'pointer', lineHeight: 1, padding: '0.25rem 0.5rem' }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--msg-text-muted)', fontSize: '1.5rem', cursor: 'pointer', lineHeight: 1, padding: '0.25rem 0.5rem' }}
               >
                 ×
               </button>
@@ -1643,19 +1740,19 @@ function MessagesPageInner() {
               onChange={e => setNewSearch(e.target.value)}
               placeholder="Search members by name…"
               autoFocus
-              style={{ width: '100%', background: '#0f172a', border: '1px solid rgba(56,189,248,0.15)', borderRadius: 8, color: '#f1f5f9', padding: '0.7rem 0.95rem', fontSize: '16px', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', marginBottom: '0.75rem' }}
+              style={{ width: '100%', background: 'var(--msg-modal-field)', border: '1px solid var(--msg-border-strong)', borderRadius: 8, color: 'var(--msg-modal-text)', padding: '0.7rem 0.95rem', fontSize: '16px', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', marginBottom: '0.75rem' }}
             />
 
             {/* Results dropdown — scrolls independently inside the modal */}
             <div style={{ flex: 1, overflowY: 'auto', margin: '0 -0.5rem', paddingRight: '0.25rem' }}>
               {newSearchLoading && newResults.length === 0 && (
-                <div style={{ textAlign: 'center', padding: '1.5rem 0', color: '#64748b', fontSize: '0.85rem' }}>
+                <div style={{ textAlign: 'center', padding: '1.5rem 0', color: 'var(--msg-text-faint)', fontSize: '0.85rem' }}>
                   Searching members…
                 </div>
               )}
 
               {!newSearchLoading && newResults.length === 0 && (
-                <div style={{ textAlign: 'center', padding: '1.5rem 0', color: '#64748b', fontSize: '0.85rem' }}>
+                <div style={{ textAlign: 'center', padding: '1.5rem 0', color: 'var(--msg-text-faint)', fontSize: '0.85rem' }}>
                   {newSearch.trim().length > 0
                     ? 'No members match your search.'
                     : 'Start typing to search members, or browse all →'}
@@ -1684,11 +1781,11 @@ function MessagesPageInner() {
                     borderRadius:   8,
                     textAlign:      'left',
                     cursor:         'pointer',
-                    color:          '#f1f5f9',
+                    color:          'var(--msg-text)',
                     fontFamily:     'inherit',
                     minHeight:      56,
                   }}
-                  onMouseEnter={e => (e.currentTarget.style.background = 'rgba(56,189,248,0.08)')}
+                  onMouseEnter={e => (e.currentTarget.style.background = 'var(--msg-hover)')}
                   onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                 >
                   {m.avatar_url ? (
@@ -1711,7 +1808,7 @@ function MessagesPageInner() {
                       {m.full_name || 'Member'}
                     </div>
                     {m.subtitle && (
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--msg-text-faint)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {m.subtitle}
                       </div>
                     )}
@@ -1723,7 +1820,7 @@ function MessagesPageInner() {
             <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid rgba(56,189,248,0.1)' }}>
               <button
                 onClick={() => { setShowNewModal(false); router.push('/browse') }}
-                style={{ width: '100%', background: 'rgba(56,189,248,0.08)', border: '1px solid rgba(56,189,248,0.2)', borderRadius: 8, padding: '0.6rem', fontSize: '0.85rem', fontWeight: 600, color: '#38bdf8', cursor: 'pointer', fontFamily: 'inherit' }}
+                style={{ width: '100%', background: 'var(--msg-accent-soft)', border: '1px solid var(--msg-border-strong)', borderRadius: 8, padding: '0.6rem', fontSize: '0.85rem', fontWeight: 600, color: 'var(--msg-accent)', cursor: 'pointer', fontFamily: 'inherit' }}
               >
                 Or browse all members →
               </button>

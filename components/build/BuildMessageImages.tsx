@@ -60,8 +60,8 @@ export default function BuildMessageImages({ imageUrls, localPreviewUrls }: Buil
             type="button"
             onClick={() => setExpanded(src)}
             style={{
-              width: 64, height: 64, borderRadius: 10, overflow: 'hidden', border: '1px solid #1c3548',
-              padding: 0, background: '#0e1f2e', cursor: 'zoom-in', flexShrink: 0,
+              width: 64, height: 64, borderRadius: 10, overflow: 'hidden', border: '1px solid var(--build-border)',
+              padding: 0, background: 'var(--build-surface)', cursor: 'zoom-in', flexShrink: 0,
             }}
             aria-label="View reference photo"
           >
@@ -87,8 +87,8 @@ export default function BuildMessageImages({ imageUrls, localPreviewUrls }: Buil
             onClick={() => setExpanded(null)}
             style={{
               position: 'fixed', top: 'max(1rem, env(safe-area-inset-top))', right: '1rem', width: 44, height: 44,
-              border: '1px solid rgba(255,255,255,0.22)', borderRadius: 999, background: 'rgba(15,23,42,0.8)',
-              color: 'white', fontSize: '1.6rem', lineHeight: 1, cursor: 'pointer',
+              border: '1px solid var(--build-close-border)', borderRadius: 999, background: 'var(--build-close-bg)',
+              color: 'var(--build-close-text)', fontSize: '1.6rem', lineHeight: 1, cursor: 'pointer',
             }}
           >
             ×

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { useTheme } from '@/context/ThemeContext'
 import type { DesignSpec } from '@/lib/build/spec'
 
 interface BuildViewerProps {
@@ -235,7 +236,7 @@ function buildDoorMesh(dims: { w: number; h: number; d: number }, doorColor: num
  * full group either — the ground grid is sized `maxFootprintDim * 3` and
  * would separately dominate the bounding box for the same reason.
  */
-function buildModel(spec: DesignSpec): { group: THREE.Group; contentSize: THREE.Vector3 } {
+function buildModel(spec: DesignSpec, lightEnvironment = false): { group: THREE.Group; contentSize: THREE.Vector3 } {
   const group = new THREE.Group()
   const { footprint, storeys, storey_height_m, roof, elements, materials_palette } = spec
 
@@ -376,7 +377,12 @@ function buildModel(spec: DesignSpec): { group: THREE.Group; contentSize: THREE.
   const contentSize = new THREE.Vector3(footprint.width_m, totalHeight + roofHeight, footprint.depth_m)
 
   // Ground grid
-  const grid = new THREE.GridHelper(Math.max(footprint.width_m, footprint.depth_m) * 3, 20, 0x1c3548, 0x152a38)
+  const grid = new THREE.GridHelper(
+    Math.max(footprint.width_m, footprint.depth_m) * 3,
+    20,
+    lightEnvironment ? 0xcbd5e1 : 0x1c3548,
+    lightEnvironment ? 0xe2e8f0 : 0x152a38,
+  )
   group.add(grid)
 
   // Recentre the whole group so orbit target sits at the building's centre.
@@ -386,7 +392,7 @@ function buildModel(spec: DesignSpec): { group: THREE.Group; contentSize: THREE.
   return { group, contentSize }
 }
 
-function buildPlaceholder(): { group: THREE.Group; contentSize: THREE.Vector3 } {
+function buildPlaceholder(lightEnvironment = false): { group: THREE.Group; contentSize: THREE.Vector3 } {
   const group = new THREE.Group()
   const geo = new THREE.BoxGeometry(4, 2.4, 4)
   const mat = new THREE.MeshStandardMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.25, wireframe: false })
@@ -395,13 +401,38 @@ function buildPlaceholder(): { group: THREE.Group; contentSize: THREE.Vector3 } 
   const edges = new THREE.EdgesGeometry(geo)
   group.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x2dd4bf })))
   const contentSize = new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3())
-  const grid = new THREE.GridHelper(12, 12, 0x1c3548, 0x152a38)
+  const grid = new THREE.GridHelper(12, 12, lightEnvironment ? 0xcbd5e1 : 0x1c3548, lightEnvironment ? 0xe2e8f0 : 0x152a38)
   group.add(grid)
   group.position.set(0, -1.2, 0)
   return { group, contentSize }
 }
 
+/** Update only the orientation grid; generated model material colors are untouched. */
+function applyGridTheme(group: THREE.Group | null, lightEnvironment: boolean) {
+  if (!group) return
+  const centerColor = new THREE.Color(lightEnvironment ? 0xcbd5e1 : 0x1c3548)
+  const lineColor = new THREE.Color(lightEnvironment ? 0xe2e8f0 : 0x152a38)
+
+  group.traverse(object => {
+    if (!(object instanceof THREE.GridHelper)) return
+    const colors = object.geometry.getAttribute('color')
+    const lineCount = colors.count / 4
+    // GridHelper stores both perpendicular center axes in the same
+    // four-vertex group at the middle division.
+    const centerLine = Math.floor(lineCount / 2)
+    for (let vertex = 0; vertex < colors.count; vertex++) {
+      const line = Math.floor(vertex / 4)
+      const color = line === centerLine ? centerColor : lineColor
+      colors.setXYZ(vertex, color.r, color.g, color.b)
+    }
+    colors.needsUpdate = true
+  })
+}
+
 export default function BuildViewer({ designSpec, renderError }: BuildViewerProps) {
+  const { theme } = useTheme()
+  const themeRef = useRef(theme)
+  themeRef.current = theme
   const mountRef = useRef<HTMLDivElement>(null)
   const stateRef = useRef<{
     renderer: THREE.WebGLRenderer
@@ -526,13 +557,14 @@ export default function BuildViewer({ designSpec, renderError }: BuildViewerProp
 
     let group: THREE.Group
     let contentSize: THREE.Vector3
+    const lightEnvironment = themeRef.current === 'light'
     try {
-      const built = designSpec ? buildModel(designSpec) : buildPlaceholder()
+      const built = designSpec ? buildModel(designSpec, lightEnvironment) : buildPlaceholder(lightEnvironment)
       group = built.group
       contentSize = built.contentSize
     } catch (err) {
       console.error('[BuildViewer] model build failed', err)
-      const built = buildPlaceholder()
+      const built = buildPlaceholder(lightEnvironment)
       group = built.group
       contentSize = built.contentSize
     }
@@ -572,14 +604,25 @@ export default function BuildViewer({ designSpec, renderError }: BuildViewerProp
     state.dirLight.target.updateMatrixWorld()
   }, [designSpec])
 
+  useEffect(() => {
+    const state = stateRef.current
+    if (!state) return
+
+    // The scene backdrop and orientation grid follow the UI theme without
+    // rebuilding the generated house or changing its material palette.
+    const lightEnvironment = theme === 'light'
+    state.scene.background = new THREE.Color(lightEnvironment ? 0xf8fafc : 0x0a1420)
+    applyGridTheme(state.modelGroup, lightEnvironment)
+  }, [theme])
+
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
       <div ref={mountRef} style={{ width: '100%', height: '100%', touchAction: 'none' }} />
       <div
         style={{
-          position: 'absolute', top: 10, left: 12, fontSize: 10.5, color: '#8ca7b5',
-          background: 'rgba(0,0,0,0.35)', padding: '4px 9px', borderRadius: 999,
-          border: '1px solid #1c3548', pointerEvents: 'none', maxWidth: '42%', minWidth: 0,
+          position: 'absolute', top: 10, left: 12, fontSize: 10.5, color: 'var(--build-viewer-label-text)',
+          background: 'var(--build-viewer-label-bg)', padding: '4px 9px', borderRadius: 999,
+          border: '1px solid var(--build-viewer-label-border)', pointerEvents: 'none', maxWidth: '42%', minWidth: 0,
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}
       >
@@ -588,9 +631,9 @@ export default function BuildViewer({ designSpec, renderError }: BuildViewerProp
       {designSpec && (
         <div
           style={{
-            position: 'absolute', top: 10, right: 12, fontSize: 11, fontWeight: 600, color: '#2dd4bf',
-            background: 'rgba(0,0,0,0.35)', padding: '4px 11px', borderRadius: 999,
-            border: '1px solid #1c3548', pointerEvents: 'none', maxWidth: '42%', minWidth: 0,
+            position: 'absolute', top: 10, right: 12, fontSize: 11, fontWeight: 600, color: 'var(--build-viewer-name)',
+            background: 'var(--build-viewer-label-bg)', padding: '4px 11px', borderRadius: 999,
+            border: '1px solid var(--build-viewer-label-border)', pointerEvents: 'none', maxWidth: '42%', minWidth: 0,
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
           }}
         >
@@ -600,9 +643,9 @@ export default function BuildViewer({ designSpec, renderError }: BuildViewerProp
       {renderError && (
         <div
           style={{
-            position: 'absolute', bottom: 10, left: 12, right: 12, fontSize: 11.5, color: '#f59e0b',
-            background: 'rgba(0,0,0,0.5)', padding: '6px 10px', borderRadius: 8,
-            border: '1px solid rgba(245,158,11,0.4)', textAlign: 'center',
+            position: 'absolute', bottom: 10, left: 12, right: 12, fontSize: 11.5, color: 'var(--build-warning)',
+            background: 'var(--build-viewer-warning-bg)', padding: '6px 10px', borderRadius: 8,
+            border: '1px solid var(--build-warning-border)', textAlign: 'center',
           }}
         >
           Design could not be rendered — try rephrasing.

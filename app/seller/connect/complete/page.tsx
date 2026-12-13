@@ -33,7 +33,7 @@ export default function ConnectCompletePage() {
         ) : success ? (
           <>
             <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>🎉</div>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '0.75rem', color: '#34d399' }}>You're ready to sell!</h1>
+            <h1 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '0.75rem', color: 'var(--ft-success-text)' }}>You're ready to sell!</h1>
             <p style={{ color: 'var(--ft-text-tertiary)', lineHeight: 1.7, marginBottom: '2rem' }}>Your Stripe account is connected. Buyers can now pay you directly — funds are released to your bank after delivery confirmation.</p>
             <Link href="/seller/gigs/create" style={{ display: 'block', background: 'linear-gradient(135deg,var(--ft-accent),#0284c7)', borderRadius: 10, padding: '0.85rem', fontSize: '1rem', fontWeight: 800, color: 'var(--ft-bg)', textDecoration: 'none', marginBottom: '0.75rem' }}>
               Create Your First Listing →
@@ -45,9 +45,9 @@ export default function ConnectCompletePage() {
         ) : (
           <>
             <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>⚠️</div>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '0.75rem', color: '#fbbf24' }}>Setup not complete</h1>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '0.75rem', color: 'var(--ft-warning-text)' }}>Setup not complete</h1>
             <p style={{ color: 'var(--ft-text-tertiary)', lineHeight: 1.7, marginBottom: '2rem' }}>Your Stripe account isn't fully verified yet. Please complete all required steps.</p>
-            <Link href="/seller/connect" style={{ display: 'block', background: '#fbbf24', borderRadius: 10, padding: '0.85rem', fontSize: '1rem', fontWeight: 800, color: 'var(--ft-bg)', textDecoration: 'none' }}>
+            <Link href="/seller/connect" style={{ display: 'block', background: '#fbbf24', borderRadius: 10, padding: '0.85rem', fontSize: '1rem', fontWeight: 800, color: '#0f172a', textDecoration: 'none' }}>
               Continue Setup →
             </Link>
           </>

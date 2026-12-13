@@ -220,7 +220,7 @@ export default function OrganisationsPage() {
                     aria-haspopup="menu"
                     aria-expanded={openOptionsOrgId === org.id}
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpenOptionsOrgId(openOptionsOrgId === org.id ? null : org.id) }}
-                    style={{ width: 34, height: 34, borderRadius: 999, border: '1px solid rgba(255,255,255,0.16)', background: 'rgba(15,23,42,0.82)', color: '#f8fafc', cursor: 'pointer', fontSize: 18, lineHeight: 1, boxShadow: '0 10px 24px rgba(0,0,0,0.28)' }}
+                    style={{ width: 34, height: 34, borderRadius: 999, border: '1px solid var(--ft-border-strong)', background: 'var(--ft-surface)', color: 'var(--ft-text)', cursor: 'pointer', fontSize: 18, lineHeight: 1, boxShadow: '0 10px 24px rgba(0,0,0,0.12)' }}
                     title="Organisation options"
                   >
                     ⋯

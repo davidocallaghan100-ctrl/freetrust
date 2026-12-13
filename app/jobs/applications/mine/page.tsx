@@ -37,10 +37,10 @@ interface Stats {
 }
 
 const STATUS_CONFIG: Record<AppStatus, { label: string; emoji: string; color: string; bg: string; border: string; message?: string }> = {
-  pending:     { label: 'Pending',     emoji: '⏳', color: '#fbbf24', bg: 'rgba(251,191,36,0.1)',   border: 'rgba(251,191,36,0.3)' },
+  pending:     { label: 'Pending',     emoji: '⏳', color: 'var(--ft-warning-text)', bg: 'rgba(251,191,36,0.1)',   border: 'rgba(251,191,36,0.3)' },
   reviewed:    { label: 'Reviewed',    emoji: '👀', color: 'var(--ft-accent)', bg: 'rgba(56,189,248,0.1)',   border: 'rgba(56,189,248,0.3)' },
-  shortlisted: { label: 'Shortlisted', emoji: '⭐', color: '#a78bfa', bg: 'rgba(167,139,250,0.1)', border: 'rgba(167,139,250,0.3)', message: "🎉 You've been shortlisted!" },
-  hired:       { label: 'Hired',       emoji: '✅', color: '#34d399', bg: 'rgba(52,211,153,0.1)',   border: 'rgba(52,211,153,0.3)', message: '🏆 You got the job!' },
+  shortlisted: { label: 'Shortlisted', emoji: '⭐', color: 'var(--ft-violet-text)', bg: 'rgba(167,139,250,0.1)', border: 'rgba(167,139,250,0.3)', message: "🎉 You've been shortlisted!" },
+  hired:       { label: 'Hired',       emoji: '✅', color: 'var(--ft-success-text)', bg: 'rgba(52,211,153,0.1)',   border: 'rgba(52,211,153,0.3)', message: '🏆 You got the job!' },
   rejected:    { label: 'Rejected',    emoji: '❌', color: 'var(--ft-danger)', bg: 'rgba(248,113,113,0.1)',  border: 'rgba(248,113,113,0.3)', message: 'Keep going — the right opportunity is out there.' },
 }
 
@@ -48,12 +48,12 @@ const JOB_TYPE_LABELS: Record<string, string> = {
   full_time: 'Full Time', part_time: 'Part Time', contract: 'Contract', freelance: 'Freelance',
 }
 const JOB_TYPE_COLORS: Record<string, string> = {
-  full_time: 'var(--ft-accent)', part_time: '#a78bfa', contract: '#fbbf24', freelance: '#34d399',
+  full_time: 'var(--ft-accent)', part_time: 'var(--ft-violet-text)', contract: 'var(--ft-warning-text)', freelance: 'var(--ft-success-text)',
 }
 const LOC_LABELS: Record<string, { emoji: string; label: string; color: string }> = {
-  remote:  { emoji: '🌍', label: 'Remote',  color: '#34d399' },
-  hybrid:  { emoji: '🔀', label: 'Hybrid',  color: '#a78bfa' },
-  on_site: { emoji: '🏢', label: 'On-site', color: '#fb923c' },
+  remote:  { emoji: '🌍', label: 'Remote',  color: 'var(--ft-success-text)' },
+  hybrid:  { emoji: '🔀', label: 'Hybrid',  color: 'var(--ft-violet-text)' },
+  on_site: { emoji: '🏢', label: 'On-site', color: 'var(--ft-event-text)' },
 }
 
 function daysAgo(iso: string) {
@@ -123,12 +123,12 @@ function ApplicationCard({ app }: { app: JobApplication }) {
           {/* Pills row */}
           <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.45rem' }}>
             {jobTypeBadge && (
-              <span style={{ background: `${jobTypeColor}18`, color: jobTypeColor, border: `1px solid ${jobTypeColor}40`, borderRadius: 999, padding: '0.1rem 0.55rem', fontSize: '0.72rem', fontWeight: 600 }}>
+              <span style={{ background: `color-mix(in srgb, ${jobTypeColor} 10%, transparent)`, color: jobTypeColor, border: `1px solid color-mix(in srgb, ${jobTypeColor} 28%, transparent)`, borderRadius: 999, padding: '0.1rem 0.55rem', fontSize: '0.72rem', fontWeight: 600 }}>
                 {jobTypeBadge}
               </span>
             )}
             {locBadge && (
-              <span style={{ background: `${locBadge.color}18`, color: locBadge.color, border: `1px solid ${locBadge.color}40`, borderRadius: 999, padding: '0.1rem 0.55rem', fontSize: '0.72rem', fontWeight: 600 }}>
+              <span style={{ background: `color-mix(in srgb, ${locBadge.color} 10%, transparent)`, color: locBadge.color, border: `1px solid color-mix(in srgb, ${locBadge.color} 28%, transparent)`, borderRadius: 999, padding: '0.1rem 0.55rem', fontSize: '0.72rem', fontWeight: 600 }}>
                 {locBadge.emoji} {locBadge.label}
               </span>
             )}

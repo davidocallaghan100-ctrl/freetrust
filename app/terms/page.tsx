@@ -251,7 +251,7 @@ const sections = [
     content: (
       <>
         <p>For any questions about these Terms, please contact:</p>
-        <div className="mt-3 p-4 rounded-xl bg-[var(--ft-surface)] border border-[var(--ft-surface)]">
+        <div className="ft-policy-contact-card mt-3 p-4 rounded-xl bg-[var(--ft-surface)] border border-[var(--ft-surface)]">
           <p className="text-white font-semibold">FreeTrust</p>
           <p className="text-[var(--ft-text-secondary)]">Registered business in Ireland</p>
           <p className="mt-2">

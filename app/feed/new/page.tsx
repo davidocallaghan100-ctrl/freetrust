@@ -27,7 +27,7 @@ const S: Record<string, React.CSSProperties> = {
   typeBtnDesc: { fontSize: '0.75rem', color: 'var(--ft-text-tertiary)' },
   textarea: { width: '100%', minHeight: 140, background: 'rgba(56,189,248,0.05)', border: '1px solid rgba(56,189,248,0.15)', borderRadius: 8, padding: '0.75rem', color: 'var(--ft-text)', fontSize: '0.92rem', resize: 'vertical' as const, outline: 'none', fontFamily: 'system-ui', boxSizing: 'border-box' as const, marginBottom: '1rem' },
   input: { width: '100%', background: 'rgba(56,189,248,0.05)', border: '1px solid rgba(56,189,248,0.15)', borderRadius: 8, padding: '0.65rem 0.75rem', color: 'var(--ft-text)', fontSize: '0.92rem', outline: 'none', fontFamily: 'system-ui', boxSizing: 'border-box' as const, marginBottom: '1rem' },
-  chip: { display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(139,92,246,0.16)', border: '1px solid rgba(139,92,246,0.35)', color: '#ddd6fe', borderRadius: 999, padding: '0.25rem 0.6rem', fontSize: '0.78rem', fontWeight: 700, marginRight: 6, marginBottom: 8 },
+  chip: { display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(139,92,246,0.16)', border: '1px solid rgba(139,92,246,0.35)', color: 'var(--ft-violet-text)', borderRadius: 999, padding: '0.25rem 0.6rem', fontSize: '0.78rem', fontWeight: 700, marginRight: 6, marginBottom: 8 },
   charCount: { fontSize: '0.75rem', color: 'var(--ft-text-tertiary)', textAlign: 'right' as const, marginTop: '-0.75rem', marginBottom: '1rem' },
   actions: { display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' },
   cancelBtn: { background: 'transparent', border: '1px solid rgba(148,163,184,0.2)', borderRadius: 8, padding: '0.6rem 1.25rem', color: 'var(--ft-text-secondary)', fontSize: '0.88rem', cursor: 'pointer' },

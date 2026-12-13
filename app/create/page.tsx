@@ -2238,7 +2238,7 @@ export default function CreatePage() {
                 {/* Scope radio buttons */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '20px' }}>
                   {(['local', 'national', 'international', 'worldwide'] as const).map((scope) => (
-                    <label key={scope} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer', color: '#e5e7eb' }}>
+                    <label key={scope} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer', color: 'var(--ft-text-secondary)' }}>
                       <input
                         type="radio"
                         name="deliveryScope"
@@ -2283,18 +2283,18 @@ export default function CreatePage() {
                 {/* International: checkbox list (replaces broken <select multiple> on iOS) */}
                 {deliveryScope === 'international' && (
                   <div style={{ marginBottom: '16px' }}>
-                    <label style={{ display: 'block', color: '#9ca3af', fontSize: '13px', marginBottom: '6px' }}>
+                    <label style={{ display: 'block', color: 'var(--ft-text-secondary)', fontSize: '13px', marginBottom: '6px' }}>
                       Select countries
                     </label>
                     {deliveryCountries.length > 0 && (
-                      <p style={{ color: '#9ca3af', fontSize: '12px', marginBottom: '8px', marginTop: 0 }}>
+                      <p style={{ color: 'var(--ft-text-tertiary)', fontSize: '12px', marginBottom: '8px', marginTop: 0 }}>
                         {deliveryCountries.length} countr{deliveryCountries.length === 1 ? 'y' : 'ies'} selected: {deliveryCountries.join(', ')}
                       </p>
                     )}
                     <div style={{
                       maxHeight: 220,
                       overflowY: 'auto',
-                      border: '1px solid #374151',
+                      border: '1px solid var(--ft-border-strong)',
                       borderRadius: 8,
                       background: 'var(--ft-bg)',
                     }}>
@@ -2307,7 +2307,7 @@ export default function CreatePage() {
                             gap: 10,
                             padding: '10px 14px',
                             cursor: 'pointer',
-                            borderBottom: '1px solid #1f2937',
+                            borderBottom: '1px solid var(--ft-border)',
                             background: checked ? 'rgba(56,189,248,0.08)' : 'transparent',
                           }}>
                             <input
@@ -2320,7 +2320,7 @@ export default function CreatePage() {
                               }
                               style={{ accentColor: 'var(--ft-accent)', width: 18, height: 18, flexShrink: 0 }}
                             />
-                            <span style={{ fontSize: 14, color: '#e5e7eb' }}>{c.name}</span>
+                          <span style={{ fontSize: 14, color: 'var(--ft-text-secondary)' }}>{c.name}</span>
                           </label>
                         )
                       })}
@@ -2330,7 +2330,7 @@ export default function CreatePage() {
 
                 {/* Delivery notes */}
                 <div style={{ marginTop: '12px' }}>
-                  <label style={{ display: 'block', color: '#9ca3af', fontSize: '13px', marginBottom: '6px' }}>
+                  <label style={{ display: 'block', color: 'var(--ft-text-secondary)', fontSize: '13px', marginBottom: '6px' }}>
                     Delivery notes (optional, max 200 chars)
                   </label>
                   <textarea

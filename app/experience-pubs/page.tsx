@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import MapboxMap, { Marker, Popup, type MapRef } from 'react-map-gl/mapbox'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { PUB_EXPERIENCE_RESTRICTED_MESSAGE } from '@/lib/experience/irelandAccess'
+import { useTheme } from '@/context/ThemeContext'
 
 type ActivityType = 'casual_pints' | 'trad_session' | 'quiz_night' | 'sport_watch' | 'live_music' | 'after_work' | 'celebration' | 'other'
 type TabKey = 'nearby' | 'activities' | 'invites'
@@ -75,22 +76,130 @@ type InviteRow = {
 type Friend = Profile & { trust_score: number }
 
 const MAP_STYLE = 'mapbox://styles/davos212/cmo7emfe2000x01r3b3cn2zgq'
+const LIGHT_MAP_STYLE = 'mapbox://styles/mapbox/light-v11'
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''
 const HARP_LOGO_URL = 'https://davidocallaghan100829028694.adaptive.ai/cdn/L7R6HFi879eCpWRNirDQ6zbcgxeiTJyN.webp'
 
 const COLORS = {
-  bg: '#030303',
-  panel: '#080806',
-  card: '#11100A',
-  cardAlt: '#161306',
-  accent: '#D4AF37',
-  light: '#FFD966',
-  cream: '#FFF4CB',
-  muted: '#D0C39A',
-  border: 'rgba(255,217,102,0.24)',
-  borderStrong: 'rgba(255,217,102,0.48)',
-  green: '#3DAA5C',
-  red: '#D94444',
+  bg: 'var(--pubs-bg)',
+  panel: 'var(--pubs-panel)',
+  card: 'var(--pubs-card)',
+  cardAlt: 'var(--pubs-card-alt)',
+  accent: 'var(--pubs-accent)',
+  light: 'var(--pubs-light)',
+  cream: 'var(--pubs-cream)',
+  muted: 'var(--pubs-muted)',
+  border: 'var(--pubs-border)',
+  borderStrong: 'var(--pubs-border-strong)',
+  green: 'var(--pubs-green)',
+  red: 'var(--pubs-red)',
+  actionText: 'var(--pubs-action-text)',
+  inputBg: 'var(--pubs-input-bg)',
+  panelSoft: 'var(--pubs-panel-soft)',
+  panelSoftStrong: 'var(--pubs-panel-soft-strong)',
+  disabledBg: 'var(--pubs-disabled-bg)',
+  disabledText: 'var(--pubs-disabled-text)',
+  headerBg: 'var(--pubs-header-bg)',
+  filterInactiveBg: 'var(--pubs-filter-inactive-bg)',
+  tabInactiveBg: 'var(--pubs-tab-inactive-bg)',
+  tabActiveBg: 'var(--pubs-tab-active-bg)',
+  activityCreateBg: 'var(--pubs-activity-create-bg)',
+  inviteSelectedBg: 'var(--pubs-invite-selected-bg)',
+  inviteUnselectedBg: 'var(--pubs-invite-unselected-bg)',
+  declineBg: 'var(--pubs-decline-bg)',
+  closeBg: 'var(--pubs-close-bg)',
+  cardShadow: 'var(--pubs-card-shadow)',
+  toastShadow: 'var(--pubs-toast-shadow)',
+  mapBg: 'var(--pubs-map-bg)',
+  heroGlow: 'var(--pubs-hero-glow)',
+  markerBorder: 'var(--pubs-marker-border)',
+  tagBg: 'var(--pubs-tag-bg)',
+}
+
+function ExperiencePubsThemeStyles() {
+  return (
+    <style jsx global>{`
+      .experience-pubs-page {
+        --pubs-bg: #030303;
+        --pubs-panel: #080806;
+        --pubs-card: #11100a;
+        --pubs-card-alt: #161306;
+        --pubs-accent: #d4af37;
+        --pubs-light: #ffd966;
+        --pubs-cream: #fff4cb;
+        --pubs-muted: #d0c39a;
+        --pubs-border: rgba(255,217,102,0.24);
+        --pubs-border-strong: rgba(255,217,102,0.48);
+        --pubs-green: #3daa5c;
+        --pubs-red: #d94444;
+        --pubs-action-text: #050504;
+        --pubs-input-bg: rgba(0,0,0,0.62);
+        --pubs-panel-soft: rgba(0,0,0,0.48);
+        --pubs-panel-soft-strong: rgba(0,0,0,0.44);
+        --pubs-disabled-bg: #2a2a2a;
+        --pubs-disabled-text: #ffffff;
+        --pubs-header-bg: linear-gradient(135deg, rgba(3,3,3,0.98), rgba(18,16,8,0.96));
+        --pubs-filter-inactive-bg: rgba(8,8,6,0.92);
+        --pubs-tab-inactive-bg: rgba(8,8,6,0.64);
+        --pubs-tab-active-bg: rgba(212,175,55,0.16);
+        --pubs-activity-create-bg: rgba(8,8,6,0.5);
+        --pubs-invite-selected-bg: rgba(212,175,55,0.18);
+        --pubs-invite-unselected-bg: rgba(0,0,0,0.5);
+        --pubs-decline-bg: rgba(0,0,0,0.46);
+        --pubs-close-bg: rgba(0,0,0,0.62);
+        --pubs-card-shadow: 0 28px 80px rgba(0,0,0,0.45);
+        --pubs-toast-shadow: 0 18px 48px rgba(0,0,0,0.45);
+        --pubs-map-bg: #050504;
+        --pubs-hero-glow: rgba(241,214,130,0.13);
+        --pubs-marker-border: rgba(255,244,203,0.82);
+        --pubs-tag-bg: rgba(255,244,203,0.08);
+      }
+      [data-theme="light"] .experience-pubs-page {
+        --pubs-bg: #f5f8fc;
+        --pubs-panel: #ffffff;
+        --pubs-card: #ffffff;
+        --pubs-card-alt: #eff6ff;
+        --pubs-accent: #0369a1;
+        --pubs-light: #0369a1;
+        --pubs-cream: #0f172a;
+        --pubs-muted: #475569;
+        --pubs-border: #e2e8f0;
+        --pubs-border-strong: #93c5fd;
+        --pubs-green: #15803d;
+        --pubs-red: #b91c1c;
+        --pubs-action-text: #ffffff;
+        --pubs-input-bg: #ffffff;
+        --pubs-panel-soft: #f1f5f9;
+        --pubs-panel-soft-strong: #f8fafc;
+        --pubs-disabled-bg: #e2e8f0;
+        --pubs-disabled-text: #475569;
+        --pubs-header-bg: linear-gradient(135deg, #f5f8fc, #ffffff);
+        --pubs-filter-inactive-bg: #ffffff;
+        --pubs-tab-inactive-bg: #f8fafc;
+        --pubs-tab-active-bg: rgba(2,132,199,0.10);
+        --pubs-activity-create-bg: #f8fafc;
+        --pubs-invite-selected-bg: rgba(2,132,199,0.12);
+        --pubs-invite-unselected-bg: #f8fafc;
+        --pubs-decline-bg: #f8fafc;
+        --pubs-close-bg: #f8fafc;
+        --pubs-card-shadow: 0 28px 80px rgba(15,23,42,0.16);
+        --pubs-toast-shadow: 0 12px 28px rgba(15,23,42,0.18);
+        --pubs-map-bg: #f8fafc;
+        --pubs-hero-glow: rgba(2,132,199,0.08);
+        --pubs-marker-border: rgba(15,23,42,0.68);
+        --pubs-tag-bg: #eff6ff;
+      }
+      [data-theme="light"] .experience-pubs-page .mapboxgl-popup-content {
+        background: var(--pubs-panel) !important;
+        color: var(--pubs-cream) !important;
+        box-shadow: 0 12px 32px rgba(15,23,42,0.16) !important;
+      }
+      [data-theme="light"] .experience-pubs-page .mapboxgl-popup-tip {
+        border-top-color: var(--pubs-panel) !important;
+        border-bottom-color: var(--pubs-panel) !important;
+      }
+    `}</style>
+  )
 }
 
 const ACTIVITY_LABELS: Record<ActivityType, { label: string; emoji: string }> = {
@@ -256,6 +365,7 @@ function startOfFutureInput() {
 }
 
 export default function ExperiencePubsPage() {
+  const { theme } = useTheme()
   const mapRef = useRef<MapRef | null>(null)
   const mapShellRef = useRef<HTMLDivElement | null>(null)
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({})
@@ -474,7 +584,7 @@ export default function ExperiencePubsPage() {
     minHeight: 42,
     padding: '10px 14px',
     background: `linear-gradient(135deg, ${COLORS.accent}, ${COLORS.light})`,
-    color: '#050504',
+    color: COLORS.actionText,
     fontWeight: 900,
     cursor: 'pointer',
     fontSize: 13,
@@ -483,33 +593,41 @@ export default function ExperiencePubsPage() {
   if (!userId && !loading) {
     if (restrictedMessage) {
       return (
-        <div style={{ minHeight: 'calc(100vh - 104px)', background: `radial-gradient(circle at 50% 0%, rgba(241,214,130,0.13), transparent 42%), ${COLORS.bg}`, color: COLORS.cream, display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
-          <section style={{ maxWidth: 460, background: COLORS.panel, border: `1px solid ${COLORS.borderStrong}`, borderRadius: 28, padding: 28, boxShadow: '0 28px 80px rgba(0,0,0,0.45)' }}>
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}><HarpLogo size={92} /></div>
-            <h1 style={{ margin: 0, fontFamily: 'Playfair Display, Georgia, serif', fontSize: 34 }}>Experience Pubs</h1>
-            <p style={{ color: COLORS.muted, lineHeight: 1.6 }}>{restrictedMessage}</p>
-            <p style={{ color: COLORS.light, fontSize: 13, lineHeight: 1.5, margin: '10px 0 0' }}>If this looks wrong, update your FreeTrust profile location to Ireland or Northern Ireland.</p>
-            <a href="/settings" style={{ ...buttonStyle, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', marginTop: 14 }}>Update profile location</a>
-          </section>
-        </div>
+        <>
+          <ExperiencePubsThemeStyles />
+          <div className="experience-pubs-page" style={{ minHeight: 'calc(100vh - 104px)', background: `radial-gradient(circle at 50% 0%, ${COLORS.heroGlow}, transparent 42%), ${COLORS.bg}`, color: COLORS.cream, display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
+            <section style={{ maxWidth: 460, background: COLORS.panel, border: `1px solid ${COLORS.borderStrong}`, borderRadius: 28, padding: 28, boxShadow: COLORS.cardShadow }}>
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}><HarpLogo size={92} /></div>
+              <h1 style={{ margin: 0, fontFamily: 'Playfair Display, Georgia, serif', fontSize: 34 }}>Experience Pubs</h1>
+              <p style={{ color: COLORS.muted, lineHeight: 1.6 }}>{restrictedMessage}</p>
+              <p style={{ color: COLORS.light, fontSize: 13, lineHeight: 1.5, margin: '10px 0 0' }}>If this looks wrong, update your FreeTrust profile location to Ireland or Northern Ireland.</p>
+              <a href="/settings" style={{ ...buttonStyle, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', marginTop: 14 }}>Update profile location</a>
+            </section>
+          </div>
+        </>
       )
     }
     return (
-      <div style={{ minHeight: 'calc(100vh - 104px)', background: `radial-gradient(circle at 50% 0%, rgba(241,214,130,0.13), transparent 42%), ${COLORS.bg}`, color: COLORS.cream, display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
-        <section style={{ maxWidth: 440, background: COLORS.panel, border: `1px solid ${COLORS.borderStrong}`, borderRadius: 28, padding: 28, boxShadow: '0 28px 80px rgba(0,0,0,0.45)' }}>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}><HarpLogo size={92} /></div>
-          <h1 style={{ margin: 0, fontFamily: 'Playfair Display, Georgia, serif', fontSize: 34 }}>Experience Pubs</h1>
-          <p style={{ color: COLORS.muted, lineHeight: 1.6 }}>Sign in to discover pub plans, join trusted members, and invite friends around Cork.</p>
-          <a href="/login?redirect=/experience-pubs" style={{ ...buttonStyle, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', marginTop: 10 }}>Sign in to continue</a>
-        </section>
-      </div>
+      <>
+        <ExperiencePubsThemeStyles />
+        <div className="experience-pubs-page" style={{ minHeight: 'calc(100vh - 104px)', background: `radial-gradient(circle at 50% 0%, ${COLORS.heroGlow}, transparent 42%), ${COLORS.bg}`, color: COLORS.cream, display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
+          <section style={{ maxWidth: 440, background: COLORS.panel, border: `1px solid ${COLORS.borderStrong}`, borderRadius: 28, padding: 28, boxShadow: COLORS.cardShadow }}>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}><HarpLogo size={92} /></div>
+            <h1 style={{ margin: 0, fontFamily: 'Playfair Display, Georgia, serif', fontSize: 34 }}>Experience Pubs</h1>
+            <p style={{ color: COLORS.muted, lineHeight: 1.6 }}>Sign in to discover pub plans, join trusted members, and invite friends around Cork.</p>
+            <a href="/login?redirect=/experience-pubs" style={{ ...buttonStyle, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', marginTop: 10 }}>Sign in to continue</a>
+          </section>
+        </div>
+      </>
     )
   }
 
   return (
-    <div style={pageStyle}>
+    <>
+    <ExperiencePubsThemeStyles />
+    <div className="experience-pubs-page" style={pageStyle}>
       <main style={{ flex: isMobile ? '0 0 auto' : 1, width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', position: 'relative', boxSizing: 'border-box' }}>
-        <div style={{ padding: isMobile ? '12px 14px 10px' : '14px 16px 12px', background: 'linear-gradient(135deg, rgba(3,3,3,0.98), rgba(18,16,8,0.96))', borderBottom: `1px solid ${COLORS.border}`, display: 'flex', alignItems: isMobile ? 'flex-start' : 'center', justifyContent: 'space-between', gap: 12, boxSizing: 'border-box' }}>
+        <div style={{ padding: isMobile ? '12px 14px 10px' : '14px 16px 12px', background: COLORS.headerBg, borderBottom: `1px solid ${COLORS.border}`, display: 'flex', alignItems: isMobile ? 'flex-start' : 'center', justifyContent: 'space-between', gap: 12, boxSizing: 'border-box' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 10 : 14, minWidth: 0 }}>
             <HarpLogo size={isMobile ? 48 : 64} />
             <div style={{ minWidth: 0 }}>
@@ -521,11 +639,11 @@ export default function ExperiencePubsPage() {
           <button type="button" onClick={() => setMobilePanelOpen(v => !v)} style={{ ...buttonStyle, display: 'none' }}>Panel</button>
         </div>
 
-        <div ref={mapShellRef} style={{ flex: isMobile ? '0 0 auto' : 1, position: 'relative', minHeight: isMobile ? 300 : 360, height: isMobile ? '42vh' : undefined, maxHeight: isMobile ? 420 : undefined, width: '100%', minWidth: 0, overflow: 'hidden', background: '#050504' }}>
+        <div ref={mapShellRef} style={{ flex: isMobile ? '0 0 auto' : 1, position: 'relative', minHeight: isMobile ? 300 : 360, height: isMobile ? '42vh' : undefined, maxHeight: isMobile ? 420 : undefined, width: '100%', minWidth: 0, overflow: 'hidden', background: COLORS.mapBg }}>
           <MapboxMap
             ref={mapRef}
             mapboxAccessToken={MAPBOX_TOKEN}
-            mapStyle={MAP_STYLE}
+            mapStyle={theme === 'light' ? LIGHT_MAP_STYLE : MAP_STYLE}
             initialViewState={{ longitude: location?.lng ?? -8.4756, latitude: location?.lat ?? 51.8985, zoom: 14 }}
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
             attributionControl={false}
@@ -545,10 +663,10 @@ export default function ExperiencePubsPage() {
               return (
                 <Marker key={pub.id} longitude={asNumber(pub.lng)} latitude={asNumber(pub.lat)} anchor="bottom" onClick={event => { event.originalEvent.stopPropagation(); selectPub(pub) }}>
                   <div style={{ position: 'relative', width: 40, height: 40, cursor: 'pointer', opacity: selected ? 1 : clamp(0.56 + scale * 0.36, 0.56, 0.96), transform: `scale(${scale})`, transformOrigin: '50% 100%', transition: 'transform 180ms ease, opacity 180ms ease' }}>
-                    <div style={{ width: 32, height: 32, borderRadius: '50% 50% 50% 0', background: `linear-gradient(135deg, ${COLORS.light}, ${marker.colour})`, transform: 'rotate(45deg)', border: '2px solid rgba(255,244,203,0.82)', boxShadow: pub.is_verified ? `0 0 0 3px rgba(61,170,92,0.24), 0 0 15px ${COLORS.green}` : '0 7px 18px rgba(0,0,0,0.38)', display: 'grid', placeItems: 'center' }}>
+                    <div style={{ width: 32, height: 32, borderRadius: '50% 50% 50% 0', background: `linear-gradient(135deg, ${COLORS.light}, ${marker.colour})`, transform: 'rotate(45deg)', border: `2px solid ${COLORS.markerBorder}`, boxShadow: pub.is_verified ? `0 0 0 3px rgba(61,170,92,0.24), 0 0 15px ${COLORS.green}` : '0 7px 18px rgba(0,0,0,0.38)', display: 'grid', placeItems: 'center' }}>
                       <span style={{ transform: 'rotate(-45deg)', fontSize: 16, lineHeight: 1 }}>{marker.emoji}</span>
                     </div>
-                    {count > 0 && countBadgeVisibleZoom(mapZoom) && <span style={{ position: 'absolute', top: -6, right: 0, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, background: COLORS.red, color: '#fff', fontSize: 10, display: 'grid', placeItems: 'center', fontWeight: 900, border: '2px solid #050504', boxSizing: 'border-box' }}>{count}</span>}
+                    {count > 0 && countBadgeVisibleZoom(mapZoom) && <span style={{ position: 'absolute', top: -6, right: 0, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, background: COLORS.red, color: '#fff', fontSize: 10, display: 'grid', placeItems: 'center', fontWeight: 900, border: `2px solid ${COLORS.mapBg}`, boxSizing: 'border-box' }}>{count}</span>}
                   </div>
                 </Marker>
               )
@@ -566,7 +684,7 @@ export default function ExperiencePubsPage() {
 
           <div style={{ position: 'absolute', left: isMobile ? 10 : 14, right: isMobile ? 10 : 14, bottom: isMobile ? 10 : 14, display: 'flex', gap: 8, flexWrap: isMobile ? 'nowrap' : 'wrap', overflowX: isMobile ? 'auto' : 'visible', maxWidth: '100%', zIndex: 4, paddingBottom: isMobile ? 3 : 0, WebkitOverflowScrolling: 'touch' }}>
             {FILTERS.map(filter => (
-              <button key={filter.key} type="button" onClick={() => setActiveFilter(filter.key)} style={{ border: `1px solid ${activeFilter === filter.key ? COLORS.light : COLORS.border}`, background: activeFilter === filter.key ? `linear-gradient(135deg, ${COLORS.accent}, ${COLORS.light})` : 'rgba(8,8,6,0.92)', color: activeFilter === filter.key ? '#050504' : COLORS.cream, borderRadius: 999, padding: '9px 12px', fontSize: 12, fontWeight: 850, cursor: 'pointer', minHeight: 38, backdropFilter: 'blur(12px)', flexShrink: 0 }}>{filter.label}</button>
+              <button key={filter.key} type="button" onClick={() => setActiveFilter(filter.key)} style={{ border: `1px solid ${activeFilter === filter.key ? COLORS.light : COLORS.border}`, background: activeFilter === filter.key ? `linear-gradient(135deg, ${COLORS.accent}, ${COLORS.light})` : COLORS.filterInactiveBg, color: activeFilter === filter.key ? COLORS.actionText : COLORS.cream, borderRadius: 999, padding: '9px 12px', fontSize: 12, fontWeight: 850, cursor: 'pointer', minHeight: 38, backdropFilter: 'blur(12px)', flexShrink: 0 }}>{filter.label}</button>
             ))}
           </div>
         </div>
@@ -576,7 +694,7 @@ export default function ExperiencePubsPage() {
         <div style={{ padding: isMobile ? 12 : 14, borderBottom: `1px solid ${COLORS.border}` }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
             {(['nearby', 'activities', 'invites'] as TabKey[]).map(tab => (
-              <button key={tab} type="button" onClick={() => setActiveTab(tab)} style={{ border: `1px solid ${activeTab === tab ? COLORS.light : COLORS.border}`, background: activeTab === tab ? 'rgba(212,175,55,0.16)' : 'rgba(8,8,6,0.64)', color: activeTab === tab ? COLORS.light : COLORS.muted, borderRadius: 12, padding: '10px 6px', fontSize: 12, fontWeight: 900, cursor: 'pointer', minHeight: 42 }}>
+              <button key={tab} type="button" onClick={() => setActiveTab(tab)} style={{ border: `1px solid ${activeTab === tab ? COLORS.light : COLORS.border}`, background: activeTab === tab ? COLORS.tabActiveBg : COLORS.tabInactiveBg, color: activeTab === tab ? COLORS.light : COLORS.muted, borderRadius: 12, padding: '10px 6px', fontSize: 12, fontWeight: 900, cursor: 'pointer', minHeight: 42 }}>
                 {tab === 'nearby' ? 'Nearby' : tab === 'activities' ? 'Activities' : `Invites${invites.length ? ` · ${invites.length}` : ''}`}
               </button>
             ))}
@@ -595,7 +713,7 @@ export default function ExperiencePubsPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {activities.map(activity => <ActivityCard key={activity.id} activity={activity} userId={userId} onJoin={() => joinActivity(activity)} onInvite={() => activity.pub && setInviteContext({ pub: activity.pub, activity })} />)}
               {activities.length === 0 && <PanelEmpty text="No upcoming pub activities yet." />}
-              <button type="button" onClick={() => setCreatePub(selectedPub)} style={{ border: `1.5px dashed ${COLORS.borderStrong}`, background: 'rgba(8,8,6,0.5)', borderRadius: 18, padding: 18, color: COLORS.light, fontWeight: 900, cursor: 'pointer', minHeight: 82 }}>＋ Host your own pub activity</button>
+              <button type="button" onClick={() => setCreatePub(selectedPub)} style={{ border: `1.5px dashed ${COLORS.borderStrong}`, background: COLORS.activityCreateBg, borderRadius: 18, padding: 18, color: COLORS.light, fontWeight: 900, cursor: 'pointer', minHeight: 82 }}>＋ Host your own pub activity</button>
             </div>
           )}
           {activeTab === 'invites' && (
@@ -607,15 +725,16 @@ export default function ExperiencePubsPage() {
         </div>
       </aside>
 
-      {toast && <div style={{ position: 'absolute', left: '50%', bottom: 24, transform: 'translateX(-50%)', background: COLORS.green, color: '#fff', borderRadius: 999, padding: '12px 18px', fontWeight: 900, zIndex: 20, boxShadow: '0 18px 48px rgba(0,0,0,0.45)' }}>{toast}</div>}
+      {toast && <div style={{ position: 'absolute', left: '50%', bottom: 24, transform: 'translateX(-50%)', background: COLORS.green, color: '#fff', borderRadius: 999, padding: '12px 18px', fontWeight: 900, zIndex: 20, boxShadow: COLORS.toastShadow }}>{toast}</div>}
       {inviteContext && <InviteModal context={inviteContext} activities={activities.filter(a => a.pub_id === inviteContext.pub.id)} friends={friends} userId={userId} onClose={() => setInviteContext(null)} onSent={async () => { setInviteContext(null); showToast('✅ Invites sent via FreeTrust!'); await loadAll() }} />}
       {createPub !== null && <CreateActivityModal pubs={displayPubs} initialPub={createPub} userId={userId} onClose={() => setCreatePub(null)} onCreated={async () => { setCreatePub(null); showToast('🎉 Activity posted to the community!'); await loadAll(); setActiveTab('activities') }} />}
     </div>
+    </>
   )
 }
 
 function PanelEmpty({ text }: { text: string }) {
-  return <div style={{ border: `1px solid ${COLORS.border}`, background: 'rgba(0,0,0,0.48)', borderRadius: 18, padding: 18, color: COLORS.muted, textAlign: 'center', lineHeight: 1.5 }}>{text}</div>
+  return <div style={{ border: `1px solid ${COLORS.border}`, background: COLORS.panelSoft, borderRadius: 18, padding: 18, color: COLORS.muted, textAlign: 'center', lineHeight: 1.5 }}>{text}</div>
 }
 
 function PubCard({ pub, km, selected, activityCount, onClick, onInvite, onCreate, setRef }: { pub: Pub; km: number | null; selected: boolean; activityCount: number; onClick: () => void; onInvite: () => void; onCreate: () => void; setRef: (el: HTMLDivElement | null) => void }) {
@@ -632,10 +751,10 @@ function PubCard({ pub, km, selected, activityCount, onClick, onInvite, onCreate
         {pub.avg_rating !== null && <span style={{ borderRadius: 999, padding: '5px 8px', background: 'rgba(212,175,55,0.14)', color: COLORS.light, fontSize: 11, fontWeight: 850 }}>★ {asNumber(pub.avg_rating).toFixed(1)}</span>}
         <span style={{ color: COLORS.muted, fontSize: 12 }}>{activityCount} activities</span>
       </div>
-      {tags.length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>{tags.map(tag => <span key={tag} style={{ borderRadius: 999, padding: '4px 7px', background: 'rgba(255,244,203,0.08)', color: COLORS.muted, fontSize: 10, fontWeight: 800 }}>{tag}</span>)}</div>}
+      {tags.length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>{tags.map(tag => <span key={tag} style={{ borderRadius: 999, padding: '4px 7px', background: COLORS.tagBg, color: COLORS.muted, fontSize: 10, fontWeight: 800 }}>{tag}</span>)}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 12 }}>
-        <button type="button" onClick={event => { event.stopPropagation(); onInvite() }} style={{ minHeight: 40, borderRadius: 12, border: `1px solid ${COLORS.borderStrong}`, background: 'rgba(0,0,0,0.44)', color: COLORS.light, fontWeight: 900, cursor: 'pointer' }}>Invite Friends</button>
-        <button type="button" onClick={event => { event.stopPropagation(); onCreate() }} style={{ minHeight: 40, borderRadius: 12, border: 'none', background: COLORS.accent, color: '#050504', fontWeight: 900, cursor: 'pointer' }}>Create Activity</button>
+        <button type="button" onClick={event => { event.stopPropagation(); onInvite() }} style={{ minHeight: 40, borderRadius: 12, border: `1px solid ${COLORS.borderStrong}`, background: COLORS.panelSoftStrong, color: COLORS.light, fontWeight: 900, cursor: 'pointer' }}>Invite Friends</button>
+        <button type="button" onClick={event => { event.stopPropagation(); onCreate() }} style={{ minHeight: 40, borderRadius: 12, border: 'none', background: COLORS.accent, color: COLORS.actionText, fontWeight: 900, cursor: 'pointer' }}>Create Activity</button>
       </div>
     </div>
   )
@@ -662,8 +781,8 @@ function ActivityCard({ activity, userId, onJoin, onInvite }: { activity: Activi
         <div style={{ display: 'flex', marginRight: 4 }}>{attendees.slice(0, 4).map((a, idx) => <span key={`${a.user_id}-${idx}`} style={{ width: 24, height: 24, borderRadius: '50%', background: COLORS.accent, marginLeft: idx ? -8 : 0, border: `2px solid ${COLORS.card}`, display: 'grid', placeItems: 'center', fontSize: 10 }}>👤</span>)}{attendees.length > 4 && <span style={{ color: COLORS.muted, fontSize: 12, marginLeft: 4 }}>+{attendees.length - 4}</span>}</div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 12 }}>
-        <button type="button" disabled={going || full} onClick={onJoin} style={{ minHeight: 40, borderRadius: 12, border: 'none', background: going ? COLORS.green : full ? '#2A2A2A' : COLORS.accent, color: going || full ? '#fff' : '#050504', fontWeight: 900, cursor: going || full ? 'not-allowed' : 'pointer' }}>{going ? '✅ Going' : full ? 'Full' : 'Join Activity'}</button>
-        <button type="button" onClick={onInvite} style={{ minHeight: 40, borderRadius: 12, border: `1px solid ${COLORS.borderStrong}`, background: 'rgba(0,0,0,0.44)', color: COLORS.light, fontWeight: 900, cursor: 'pointer' }}>Invite Friends</button>
+        <button type="button" disabled={going || full} onClick={onJoin} style={{ minHeight: 40, borderRadius: 12, border: 'none', background: going ? COLORS.green : full ? COLORS.disabledBg : COLORS.accent, color: going ? '#fff' : full ? COLORS.disabledText : COLORS.actionText, fontWeight: 900, cursor: going || full ? 'not-allowed' : 'pointer' }}>{going ? '✅ Going' : full ? 'Full' : 'Join Activity'}</button>
+        <button type="button" onClick={onInvite} style={{ minHeight: 40, borderRadius: 12, border: `1px solid ${COLORS.borderStrong}`, background: COLORS.panelSoftStrong, color: COLORS.light, fontWeight: 900, cursor: 'pointer' }}>Invite Friends</button>
       </div>
     </div>
   )
@@ -679,7 +798,7 @@ function InviteCard({ invite, onAccept, onDecline }: { invite: InviteRow; onAcce
       {invite.message && <p style={{ color: COLORS.cream, fontSize: 13, lineHeight: 1.45, margin: '10px 0 0' }}>{invite.message}</p>}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginTop: 12 }}>
         <button type="button" onClick={onAccept} style={{ minHeight: 40, borderRadius: 12, border: 'none', background: COLORS.green, color: '#fff', fontWeight: 900, cursor: 'pointer' }}>Accept</button>
-        <button type="button" onClick={onDecline} style={{ minHeight: 40, borderRadius: 12, border: `1px solid ${COLORS.border}`, background: 'rgba(0,0,0,0.46)', color: COLORS.muted, fontWeight: 900, cursor: 'pointer' }}>Decline</button>
+        <button type="button" onClick={onDecline} style={{ minHeight: 40, borderRadius: 12, border: `1px solid ${COLORS.border}`, background: COLORS.declineBg, color: COLORS.muted, fontWeight: 900, cursor: 'pointer' }}>Decline</button>
         <a href={`/messages?to=${invite.from_user_id}`} style={{ minHeight: 40, borderRadius: 12, border: `1px solid ${COLORS.borderStrong}`, color: COLORS.light, textDecoration: 'none', display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 900 }}>Message</a>
       </div>
     </div>
@@ -700,7 +819,7 @@ function ModalShell({ title, children, onClose }: { title: string; children: Rea
       <section role="dialog" aria-modal="true" aria-label={title} style={{ width: 'min(520px, calc(100vw - 28px))', maxHeight: 'calc(100dvh - 28px)', overflowY: 'auto', background: COLORS.panel, color: COLORS.cream, border: `1px solid ${COLORS.borderStrong}`, borderRadius: 24, boxShadow: '0 30px 100px rgba(0,0,0,0.72)', padding: 18, boxSizing: 'border-box', WebkitOverflowScrolling: 'touch' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
           <h2 style={{ margin: 0, fontFamily: 'Playfair Display, Georgia, serif', fontSize: 26 }}>{title}</h2>
-          <button type="button" onClick={onClose} style={{ width: 40, height: 40, borderRadius: '50%', border: `1px solid ${COLORS.border}`, background: 'rgba(0,0,0,0.62)', color: COLORS.cream, cursor: 'pointer', fontSize: 18 }}>×</button>
+          <button type="button" onClick={onClose} style={{ width: 40, height: 40, borderRadius: '50%', border: `1px solid ${COLORS.border}`, background: COLORS.closeBg, color: COLORS.cream, cursor: 'pointer', fontSize: 18 }}>×</button>
         </div>
         {children}
       </section>
@@ -708,7 +827,7 @@ function ModalShell({ title, children, onClose }: { title: string; children: Rea
   )
 }
 
-const fieldStyle: CSSProperties = { width: '100%', minHeight: 46, borderRadius: 12, border: `1px solid ${COLORS.border}`, background: 'rgba(0,0,0,0.62)', color: COLORS.cream, padding: '10px 12px', fontSize: 16, boxSizing: 'border-box' }
+const fieldStyle: CSSProperties = { width: '100%', minHeight: 46, borderRadius: 12, border: `1px solid ${COLORS.border}`, background: COLORS.inputBg, color: COLORS.cream, padding: '10px 12px', fontSize: 16, boxSizing: 'border-box' }
 const labelStyle: CSSProperties = { display: 'block', color: COLORS.muted, fontSize: 12, fontWeight: 900, margin: '12px 0 6px' }
 
 function InviteModal({ context, activities, friends, userId, onClose, onSent }: { context: { pub: Pub; activity?: ActivityRow | null }; activities: ActivityRow[]; friends: Friend[]; userId: string | null; onClose: () => void; onSent: () => void }) {
@@ -737,7 +856,7 @@ function InviteModal({ context, activities, friends, userId, onClose, onSent }: 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {friends.map(friend => {
           const checked = selected.has(friend.id)
-          return <button key={friend.id} type="button" onClick={() => setSelected(prev => { const next = new Set(prev); if (next.has(friend.id)) next.delete(friend.id); else next.add(friend.id); return next })} style={{ border: `1px solid ${checked ? COLORS.light : COLORS.border}`, background: checked ? 'rgba(212,175,55,0.18)' : 'rgba(0,0,0,0.5)', color: COLORS.cream, borderRadius: 999, padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 7, minHeight: 42, cursor: 'pointer' }}><span>{friend.avatar_url ? '👤' : '🙂'}</span>{profileName(friend)} · ₮{friend.trust_score}</button>
+          return <button key={friend.id} type="button" onClick={() => setSelected(prev => { const next = new Set(prev); if (next.has(friend.id)) next.delete(friend.id); else next.add(friend.id); return next })} style={{ border: `1px solid ${checked ? COLORS.light : COLORS.border}`, background: checked ? COLORS.inviteSelectedBg : COLORS.inviteUnselectedBg, color: COLORS.cream, borderRadius: 999, padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 7, minHeight: 42, cursor: 'pointer' }}><span>{friend.avatar_url ? '👤' : '🙂'}</span>{profileName(friend)} · ₮{friend.trust_score}</button>
         })}
         {friends.length === 0 && <div style={{ color: COLORS.muted, fontSize: 13 }}>No mutual friends with Trust Score ≥ 30 found yet.</div>}
       </div>
@@ -749,7 +868,7 @@ function InviteModal({ context, activities, friends, userId, onClose, onSent }: 
       {!activityId && <><label style={labelStyle}>When</label><input type="datetime-local" value={when} onChange={e => setWhen(e.target.value)} style={fieldStyle} /></>}
       <label style={labelStyle}>Message</label>
       <textarea value={message} onChange={e => setMessage(e.target.value)} rows={4} style={{ ...fieldStyle, resize: 'vertical', lineHeight: 1.45 }} />
-      <button type="button" onClick={submit} disabled={busy || selected.size === 0} style={{ marginTop: 14, width: '100%', minHeight: 48, borderRadius: 14, border: 'none', background: selected.size ? COLORS.accent : '#2A2A2A', color: selected.size ? '#050504' : COLORS.muted, fontWeight: 950, cursor: selected.size ? 'pointer' : 'not-allowed' }}>{busy ? 'Sending…' : 'Send Invites'}</button>
+      <button type="button" onClick={submit} disabled={busy || selected.size === 0} style={{ marginTop: 14, width: '100%', minHeight: 48, borderRadius: 14, border: 'none', background: selected.size ? COLORS.accent : COLORS.disabledBg, color: selected.size ? COLORS.actionText : COLORS.muted, fontWeight: 950, cursor: selected.size ? 'pointer' : 'not-allowed' }}>{busy ? 'Sending…' : 'Send Invites'}</button>
     </ModalShell>
   )
 }
@@ -788,7 +907,7 @@ function CreateActivityModal({ pubs, initialPub, userId, onClose, onCreated }: {
       <label style={labelStyle}>Activity Type</label><select value={type} onChange={e => setType(e.target.value as ActivityType)} style={fieldStyle}>{Object.entries(ACTIVITY_LABELS).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}</select>
       <label style={labelStyle}>Description</label><textarea value={description} onChange={e => setDescription(e.target.value)} rows={4} style={{ ...fieldStyle, resize: 'vertical', lineHeight: 1.45 }} />
       <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 10 }}><input type="checkbox" checked={open} onChange={e => setOpen(e.target.checked)} style={{ width: 18, height: 18 }} /> Open to all</label>
-      <button type="button" onClick={submit} disabled={busy} style={{ marginTop: 14, width: '100%', minHeight: 48, borderRadius: 14, border: 'none', background: COLORS.accent, color: '#050504', fontWeight: 950, cursor: 'pointer' }}>{busy ? 'Posting…' : 'Post Activity'}</button>
+      <button type="button" onClick={submit} disabled={busy} style={{ marginTop: 14, width: '100%', minHeight: 48, borderRadius: 14, border: 'none', background: COLORS.accent, color: COLORS.actionText, fontWeight: 950, cursor: 'pointer' }}>{busy ? 'Posting…' : 'Post Activity'}</button>
     </ModalShell>
   )
 }

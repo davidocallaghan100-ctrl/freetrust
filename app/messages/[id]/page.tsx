@@ -486,7 +486,7 @@ export default function ConversationPage() {
 
   if (conversationId) {
     return (
-      <div style={{ minHeight: 'calc(100dvh - 58px)', display: 'grid', placeItems: 'center', background: '#07111f', color: '#94a3b8', fontFamily: 'system-ui', padding: 24, textAlign: 'center' }}>
+      <div style={{ minHeight: 'calc(100dvh - 58px)', display: 'grid', placeItems: 'center', background: 'var(--ft-bg)', color: 'var(--ft-text-secondary)', fontFamily: 'system-ui', padding: 24, textAlign: 'center' }}>
         Opening the updated FreeTrust messages…
       </div>
     )
@@ -499,10 +499,29 @@ export default function ConversationPage() {
            and the Android soft keyboard don't push the input off
            screen. 100vh is kept as a fallback for older browsers. */
         .conv-root {
+          --conv-bg: #0f172a;
+          --conv-surface: #111827;
+          --conv-thread-bg: #0f172a;
+          --conv-text: #f1f5f9;
+          --conv-secondary: #cbd5e1;
+          --conv-muted: #94a3b8;
+          --conv-faint: #64748b;
+          --conv-border: rgba(56,189,248,0.1);
+          --conv-border-strong: rgba(56,189,248,0.2);
+          --conv-accent: #38bdf8;
+          --conv-accent-soft: rgba(56,189,248,0.08);
+          --conv-received-bg: #1e293b;
+          --conv-received-text: #e2e8f0;
+          --conv-sent-bg: #38bdf8;
+          --conv-sent-text: #0f172a;
+          --conv-field-bg: #1e293b;
+          --conv-danger: #fca5a5;
+          --conv-danger-bg: rgba(248,113,113,0.08);
+          --conv-danger-border: rgba(248,113,113,0.3);
           height: calc(100vh - 58px);
           height: calc(100dvh - 58px);
-          background: #0f172a;
-          color: #f1f5f9;
+          background: var(--conv-bg);
+          color: var(--conv-text);
           font-family: system-ui;
           display: flex;
           flex-direction: column;
@@ -525,8 +544,8 @@ export default function ConversationPage() {
           line-height: 1.5;
           word-break: break-word;
         }
-        .conv-bubble.sent { background: #38bdf8; color: #0f172a; border-bottom-right-radius: 4px; }
-        .conv-bubble.recv { background: #1e293b; color: #e2e8f0; border-bottom-left-radius: 4px; border: 1px solid rgba(56,189,248,0.1); }
+        .conv-bubble.sent { background: var(--conv-sent-bg); color: var(--conv-sent-text); border-bottom-right-radius: 4px; }
+        .conv-bubble.recv { background: var(--conv-received-bg); color: var(--conv-received-text); border-bottom-left-radius: 4px; border: 1px solid var(--conv-border); }
         .conv-bubble.gif-only { padding: 0; background: transparent; border: none; max-width: min(72%, 260px); }
         .conv-bubble.pending { opacity: 0.6; }
         .conv-message-highlight .conv-bubble { box-shadow: 0 0 0 3px rgba(251,191,36,0.55); }
@@ -534,18 +553,18 @@ export default function ConversationPage() {
           align-self: center;
           border: none;
           background: transparent;
-          color: #64748b;
+          color: var(--conv-faint);
           cursor: pointer;
           font-size: 0.72rem;
           padding: 0.25rem 0.4rem;
         }
-        .conv-reply-action:hover { color: #38bdf8; }
+        .conv-reply-action:hover { color: var(--conv-accent); }
         .conv-quote {
-          border-left: 3px solid rgba(56,189,248,0.55);
+          border-left: 3px solid var(--conv-border-strong);
           border-radius: 8px;
           padding: 0.38rem 0.55rem;
           margin-bottom: 0.45rem;
-          background: rgba(15,23,42,0.18);
+          background: var(--conv-thread-bg);
           color: inherit;
           width: 100%;
           text-align: left;
@@ -556,39 +575,39 @@ export default function ConversationPage() {
         .conv-quote-text { display: block; font-size: 0.78rem; opacity: 0.86; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .conv-reply-preview {
           margin: 0.7rem 1rem 0;
-          border: 1px solid rgba(56,189,248,0.2);
+          border: 1px solid var(--conv-border-strong);
           border-radius: 12px;
-          background: rgba(30,41,59,0.92);
+          background: var(--conv-field-bg);
           padding: 0.58rem 0.7rem;
           display: flex;
           gap: 0.7rem;
           align-items: center;
         }
         .conv-reply-preview-main { flex: 1; min-width: 0; }
-        .conv-reply-cancel { border: none; background: transparent; color: #94a3b8; font-size: 1.2rem; cursor: pointer; }
+        .conv-reply-cancel { border: none; background: transparent; color: var(--conv-muted); font-size: 1.2rem; cursor: pointer; }
 
         .conv-header {
           padding: 0.9rem 1.25rem;
-          border-bottom: 1px solid rgba(56,189,248,0.1);
+          border-bottom: 1px solid var(--conv-border);
           display: flex;
           align-items: center;
           gap: 0.75rem;
-          background: #111827;
+          background: var(--conv-surface);
           flex-shrink: 0;
         }
 
         .conv-input-area {
           padding: 0.85rem 1rem;
-          border-top: 1px solid rgba(56,189,248,0.1);
+          border-top: 1px solid var(--conv-border);
           display: flex;
           gap: 0.65rem;
           align-items: flex-end;
-          background: #111827;
+          background: var(--conv-surface);
           flex-shrink: 0;
         }
         .conv-input-stack {
-          border-top: 1px solid rgba(56,189,248,0.1);
-          background: #111827;
+          border-top: 1px solid var(--conv-border);
+          background: var(--conv-surface);
           flex-shrink: 0;
         }
         .conv-attachment-preview-row {
@@ -602,10 +621,10 @@ export default function ConversationPage() {
           align-items: center;
           gap: 0.4rem;
           max-width: 100%;
-          border: 1px solid rgba(56,189,248,0.18);
+          border: 1px solid var(--conv-border-strong);
           border-radius: 999px;
-          background: rgba(30,41,59,0.92);
-          color: #cbd5e1;
+          background: var(--conv-field-bg);
+          color: var(--conv-secondary);
           padding: 0.35rem 0.5rem 0.35rem 0.65rem;
           font-size: 0.72rem;
         }
@@ -613,7 +632,7 @@ export default function ConversationPage() {
           border: none;
           border-radius: 999px;
           background: rgba(248,113,113,0.15);
-          color: #fca5a5;
+          color: var(--conv-danger);
           width: 22px;
           height: 22px;
           cursor: pointer;
@@ -622,9 +641,9 @@ export default function ConversationPage() {
           width: 44px;
           height: 44px;
           border-radius: 10px;
-          border: 1px solid rgba(56,189,248,0.18);
-          background: #1e293b;
-          color: #38bdf8;
+          border: 1px solid var(--conv-border-strong);
+          background: var(--conv-field-bg);
+          color: var(--conv-accent);
           font-size: 1.4rem;
           cursor: pointer;
           flex-shrink: 0;
@@ -642,10 +661,10 @@ export default function ConversationPage() {
 
         .conv-textarea {
           flex: 1;
-          background: #1e293b;
-          border: 1px solid rgba(56,189,248,0.15);
+          background: var(--conv-field-bg);
+          border: 1px solid var(--conv-border-strong);
           border-radius: 10px;
-          color: #f1f5f9;
+          color: var(--conv-text);
           font-family: inherit;
           font-size: 16px;           /* 16px prevents iOS Safari auto-zoom on focus */
           padding: 0.65rem 0.9rem;
@@ -654,10 +673,10 @@ export default function ConversationPage() {
           max-height: 120px;
           overflow-y: auto;
         }
-        .conv-textarea:focus { border-color: rgba(56,189,248,0.35); }
+        .conv-textarea:focus { border-color: var(--conv-accent); }
 
         .conv-send-btn {
-          background: #38bdf8;
+          background: var(--conv-accent);
           border: none;
           border-radius: 10px;
           width: 44px;
@@ -673,17 +692,40 @@ export default function ConversationPage() {
 
         .conv-err-banner {
           margin: 0 1rem 0.5rem;
-          background: rgba(248,113,113,0.08);
-          border: 1px solid rgba(248,113,113,0.3);
+          background: var(--conv-danger-bg);
+          border: 1px solid var(--conv-danger-border);
           border-radius: 10px;
           padding: 0.55rem 0.8rem;
           display: flex;
           align-items: center;
           gap: 0.6rem;
           font-size: 0.78rem;
-          color: #fca5a5;
+          color: var(--conv-danger);
           flex-shrink: 0;
         }
+        [data-theme="light"] .conv-root {
+          --conv-bg: #fff;
+          --conv-surface: #fff;
+          --conv-thread-bg: #fff;
+          --conv-text: #0f172a;
+          --conv-secondary: #334155;
+          --conv-muted: #475569;
+          --conv-faint: #64748b;
+          --conv-border: #e2e8f0;
+          --conv-border-strong: rgba(2,132,199,0.24);
+          --conv-accent: #0284c7;
+          --conv-accent-soft: rgba(2,132,199,0.08);
+          --conv-received-bg: #f1f5f9;
+          --conv-received-text: #0f172a;
+          --conv-sent-bg: #0284c7;
+          --conv-sent-text: #fff;
+          --conv-field-bg: #fff;
+          --conv-danger: #b91c1c;
+          --conv-danger-bg: rgba(220,38,38,0.06);
+          --conv-danger-border: rgba(220,38,38,0.24);
+        }
+        [data-theme="light"] .conv-quote { background: #f1f5f9; }
+        [data-theme="light"] .conv-send-btn svg { stroke: #fff; }
       `}</style>
 
       {/* Header */}
@@ -694,7 +736,7 @@ export default function ConversationPage() {
           style={{
             background: 'none',
             border: 'none',
-            color: '#64748b',
+            color: 'var(--conv-faint)',
             cursor: 'pointer',
             fontSize: '1.4rem',
             textDecoration: 'none',
@@ -720,12 +762,12 @@ export default function ConversationPage() {
             <Link
               href={`/profile?id=${otherUser.id}`}
               style={{
-                background: 'rgba(56,189,248,0.08)',
-                border: '1px solid rgba(56,189,248,0.2)',
+                background: 'var(--conv-accent-soft)',
+                border: '1px solid var(--conv-border-strong)',
                 borderRadius: 7,
                 padding: '0.4rem 0.8rem',
                 fontSize: '0.78rem',
-                color: '#38bdf8',
+                color: 'var(--conv-accent)',
                 textDecoration: 'none',
                 minHeight: 36,
                 display: 'inline-flex',
@@ -736,7 +778,7 @@ export default function ConversationPage() {
             </Link>
           </>
         ) : (
-          <div style={{ flex: 1, color: '#64748b', fontSize: '0.85rem' }}>
+          <div style={{ flex: 1, color: 'var(--conv-faint)', fontSize: '0.85rem' }}>
             {loading ? 'Loading…' : 'Member'}
           </div>
         )}
@@ -748,27 +790,27 @@ export default function ConversationPage() {
           <div
             role="alert"
             style={{
-              background:    'rgba(248,113,113,0.08)',
-              border:        '1px solid rgba(248,113,113,0.3)',
+              background:    'var(--conv-danger-bg)',
+              border:        '1px solid var(--conv-danger-border)',
               borderRadius:  10,
               padding:       '0.85rem 1rem',
               marginBottom:  '1rem',
               fontSize:      '0.82rem',
-              color:         '#fca5a5',
+              color:         'var(--conv-danger)',
               lineHeight:    1.5,
             }}
           >
-            <div style={{ fontWeight: 700, color: '#f87171', marginBottom: 4 }}>
+            <div style={{ fontWeight: 700, color: 'var(--ft-danger)', marginBottom: 4 }}>
               Couldn&apos;t load this conversation
             </div>
             <div style={{ wordBreak: 'break-word' }}>{loadError}</div>
-            <div style={{ marginTop: 6, fontSize: '0.75rem', color: '#94a3b8' }}>
-              Conversation id: <code style={{ color: '#cbd5e1' }}>{conversationId}</code>
+            <div style={{ marginTop: 6, fontSize: '0.75rem', color: 'var(--conv-muted)' }}>
+              Conversation id: <code style={{ color: 'var(--conv-secondary)' }}>{conversationId}</code>
             </div>
           </div>
         )}
         {messages.length === 0 && !loading && !loadError && (
-          <div style={{ textAlign: 'center', color: '#475569', fontSize: '0.85rem', marginTop: '2rem' }}>
+          <div style={{ textAlign: 'center', color: 'var(--conv-faint)', fontSize: '0.85rem', marginTop: '2rem' }}>
             No messages yet. Say hello! 👋
           </div>
         )}
@@ -781,7 +823,7 @@ export default function ConversationPage() {
           return (
             <div key={msg.id}>
               {showTime && (
-                <div style={{ textAlign: 'center', fontSize: '0.72rem', color: '#475569', margin: '0.75rem 0' }}>
+                <div style={{ textAlign: 'center', fontSize: '0.72rem', color: 'var(--conv-faint)', margin: '0.75rem 0' }}>
                   {new Date(msg.created_at).toLocaleString()}
                 </div>
               )}
@@ -831,8 +873,8 @@ export default function ConversationPage() {
       {sendError && (
         <div className="conv-err-banner" role="alert">
           <span aria-hidden="true">⚠️</span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 700, color: '#f87171' }}>Message failed to send</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 700, color: 'var(--ft-danger)' }}>Message failed to send</div>
             <div style={{ wordBreak: 'break-word' }}>{sendError}</div>
           </div>
           <button
@@ -842,7 +884,7 @@ export default function ConversationPage() {
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#fca5a5',
+              color: 'var(--conv-danger)',
               fontSize: '1.1rem',
               cursor: 'pointer',
               padding: '0.25rem 0.5rem',
@@ -859,8 +901,8 @@ export default function ConversationPage() {
         {replyingTo && (
           <div className="conv-reply-preview" role="status">
             <div className="conv-reply-preview-main">
-              <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#38bdf8' }}>Replying to {replyingTo.sender_id === userId ? 'your message' : (otherUser?.full_name || 'member')}</div>
-              <div style={{ fontSize: '0.8rem', color: '#cbd5e1', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--conv-accent)' }}>Replying to {replyingTo.sender_id === userId ? 'your message' : (otherUser?.full_name || 'member')}</div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--conv-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {replyingTo.content || (replyingTo.attachments?.length ? 'Attachment' : 'Message')}
               </div>
             </div>
@@ -886,10 +928,10 @@ export default function ConversationPage() {
           </div>
         )}
         {selectedGif && (
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: 6, borderRadius: 14, border: '1px solid rgba(52,211,153,0.24)', background: 'rgba(15,23,42,0.72)', alignSelf: 'flex-start' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: 6, borderRadius: 14, border: '1px solid var(--conv-border-strong)', background: 'var(--conv-field-bg)', alignSelf: 'flex-start' }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={selectedGif.previewUrl} alt={selectedGif.title} style={{ width: 96, height: 72, borderRadius: 10, objectFit: 'cover', display: 'block' }} />
-            <span style={{ maxWidth: 160, color: '#cbd5e1', fontSize: 12, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selectedGif.title || 'GIF'}</span>
+            <span style={{ maxWidth: 160, color: 'var(--conv-secondary)', fontSize: 12, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selectedGif.title || 'GIF'}</span>
           </div>
         )}
         <div className="conv-input-area">
@@ -928,7 +970,7 @@ export default function ConversationPage() {
           disabled={(!input.trim() && attachedFiles.length === 0 && !selectedGif) || sending}
           aria-label="Send message"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--conv-bg)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <line x1="22" y1="2" x2="11" y2="13" />
             <polygon points="22 2 15 22 11 13 2 9 22 2" />
           </svg>

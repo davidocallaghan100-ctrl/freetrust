@@ -167,7 +167,7 @@ function ResetPasswordForm() {
     alignItems: 'center',
     justifyContent: 'center',
     padding: 16,
-    background: '#0f172a',
+    background: 'var(--reset-page-bg)',
     position: 'relative',
     overflow: 'hidden',
   }
@@ -176,53 +176,91 @@ function ResetPasswordForm() {
     zIndex: 1,
     width: '100%',
     maxWidth: 420,
-    background: 'rgba(30,41,59,0.65)',
-    border: '1px solid rgba(16,185,129,0.18)',
+    background: 'var(--reset-card-bg)',
+    border: '1px solid var(--reset-card-border)',
     borderRadius: 20,
     padding: '32px 28px',
     backdropFilter: 'blur(20px)',
     WebkitBackdropFilter: 'blur(20px)',
-    boxShadow: '0 0 0 1px rgba(16,185,129,0.05), 0 24px 48px rgba(0,0,0,0.45)',
+    boxShadow: 'var(--reset-card-shadow)',
   }
   const inputStyle: React.CSSProperties = {
     width: '100%',
-    background: 'rgba(15,23,42,0.7)',
-    border: '1px solid rgba(148,163,184,0.18)',
+    background: 'var(--reset-input-bg)',
+    border: '1px solid var(--reset-input-border)',
     borderRadius: 10,
     padding: '11px 14px',
     fontSize: 16,
-    color: '#f1f5f9',
+    color: 'var(--reset-text)',
     outline: 'none',
     fontFamily: 'inherit',
     minHeight: 46,
     boxSizing: 'border-box' as const,
   }
-  const labelStyle: React.CSSProperties = { fontSize: 13, fontWeight: 500, color: '#94a3b8', display: 'block', marginBottom: 5 }
+  const labelStyle: React.CSSProperties = { fontSize: 13, fontWeight: 500, color: 'var(--reset-label)', display: 'block', marginBottom: 5 }
 
   return (
-    <div style={pageStyle}>
+    <>
+    <style>{`
+      .reset-password-page {
+        --reset-page-bg: #0f172a;
+        --reset-card-bg: rgba(30,41,59,0.65);
+        --reset-card-border: rgba(16,185,129,0.18);
+        --reset-card-shadow: 0 0 0 1px rgba(16,185,129,0.05), 0 24px 48px rgba(0,0,0,0.45);
+        --reset-text: #f1f5f9;
+        --reset-muted: #64748b;
+        --reset-label: #94a3b8;
+        --reset-input-bg: rgba(15,23,42,0.7);
+        --reset-input-border: rgba(148,163,184,0.18);
+        --reset-link: #38bdf8;
+        --reset-error-text: #fca5a5;
+        --reset-success-text: #10b981;
+      }
+      [data-theme="light"] .reset-password-page {
+        --reset-page-bg: #f8fbff;
+        --reset-card-bg: #fff;
+        --reset-card-border: #bfdbfe;
+        --reset-card-shadow: 0 18px 48px rgba(15,23,42,0.10);
+        --reset-text: #0f172a;
+        --reset-muted: #475569;
+        --reset-label: #334155;
+        --reset-input-bg: #fff;
+        --reset-input-border: #cbd5e1;
+        --reset-link: #0369a1;
+        --reset-error-text: #b91c1c;
+        --reset-success-text: #15803d;
+      }
+      .reset-primary-button { transition: filter 0.15s, transform 0.15s; }
+      .reset-primary-button:hover:not(:disabled) { filter: brightness(0.96); transform: translateY(-1px); }
+      [data-theme="light"] .reset-primary-button {
+        background: linear-gradient(135deg,#0369a1,#1d4ed8) !important;
+        color: #ffffff !important;
+      }
+    `}</style>
+    <div className="reset-password-page" style={pageStyle}>
       <div style={cardStyle}>
         <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', marginBottom: 24 }}>
-          <div style={{ width: 34, height: 34, background: 'linear-gradient(135deg,#38bdf8,#0284c7)', borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 900, color: '#0f172a' }}>FT</div>
-          <span style={{ fontSize: 18, fontWeight: 800, color: '#f1f5f9' }}>Free<span style={{ color: '#38bdf8' }}>Trust</span></span>
+          <div style={{ width: 34, height: 34, background: 'linear-gradient(135deg,#38bdf8,#0284c7)', borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 900, color: 'var(--reset-text)' }}>FT</div>
+          <span style={{ fontSize: 18, fontWeight: 800, color: 'var(--reset-text)' }}>Free<span style={{ color: 'var(--reset-link)' }}>Trust</span></span>
         </Link>
 
         {stage === 'checking' && (
           <div style={{ textAlign: 'center', padding: '2rem 0' }}>
             <div style={{ display: 'inline-block', width: 32, height: 32, border: '3px solid rgba(56,189,248,0.2)', borderTopColor: '#38bdf8', borderRadius: '50%', animation: 'spin 0.7s linear infinite', marginBottom: 16 }} />
             <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-            <div style={{ color: '#94a3b8', fontSize: 14 }}>Verifying your reset link…</div>
+            <div style={{ color: 'var(--reset-muted)', fontSize: 14 }}>Verifying your reset link…</div>
           </div>
         )}
 
         {stage === 'no-token' && (
           <div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: '#f1f5f9', marginBottom: 8 }}>Link expired or invalid</div>
-            <p style={{ fontSize: 14, color: '#64748b', marginBottom: 20, lineHeight: 1.6 }}>
+            <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--reset-text)', marginBottom: 8 }}>Link expired or invalid</div>
+            <p style={{ fontSize: 14, color: 'var(--reset-muted)', marginBottom: 20, lineHeight: 1.6 }}>
               This password reset link has expired or is no longer valid. Reset links are single-use and expire after an hour.
             </p>
             <Link
               href="/login"
+              className="reset-primary-button"
               style={{
                 display: 'block',
                 width: '100%',
@@ -243,8 +281,8 @@ function ResetPasswordForm() {
 
         {(stage === 'ready' || stage === 'saving') && (
           <form onSubmit={handleSubmit} noValidate>
-            <div style={{ fontSize: 22, fontWeight: 800, color: '#f1f5f9', marginBottom: 4 }}>Set a new password</div>
-            <p style={{ fontSize: 14, color: '#64748b', marginBottom: 20 }}>
+            <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--reset-text)', marginBottom: 4 }}>Set a new password</div>
+            <p style={{ fontSize: 14, color: 'var(--reset-muted)', marginBottom: 20 }}>
               Pick something strong — at least 8 characters with a number and a special character.
             </p>
 
@@ -298,7 +336,7 @@ function ResetPasswordForm() {
                 autoComplete="new-password"
               />
               {confirmPw && newPw === confirmPw && (
-                <div style={{ fontSize: 11, color: '#10b981', marginTop: 4 }}>✓ Passwords match</div>
+                <div style={{ fontSize: 11, color: 'var(--reset-success-text)', marginTop: 4 }}>✓ Passwords match</div>
               )}
             </div>
 
@@ -311,7 +349,7 @@ function ResetPasswordForm() {
                   borderRadius: 10,
                   padding: '11px 13px',
                   fontSize: 13,
-                  color: '#fca5a5',
+                  color: 'var(--reset-error-text)',
                   marginBottom: 14,
                   display: 'flex',
                   alignItems: 'flex-start',
@@ -326,6 +364,7 @@ function ResetPasswordForm() {
 
             <button
               type="submit"
+              className="reset-primary-button"
               disabled={stage === 'saving'}
               style={{
                 width: '100%',
@@ -352,8 +391,8 @@ function ResetPasswordForm() {
               {stage === 'saving' ? 'Updating password…' : 'Update password'}
             </button>
 
-            <p style={{ fontSize: 12, color: '#475569', textAlign: 'center', marginTop: 16 }}>
-              Remembered it? <Link href="/login" style={{ color: '#38bdf8', textDecoration: 'none', fontWeight: 600 }}>Back to sign in</Link>
+            <p style={{ fontSize: 12, color: 'var(--reset-muted)', textAlign: 'center', marginTop: 16 }}>
+              Remembered it? <Link href="/login" style={{ color: 'var(--reset-link)', textDecoration: 'none', fontWeight: 600 }}>Back to sign in</Link>
             </p>
           </form>
         )}
@@ -361,8 +400,8 @@ function ResetPasswordForm() {
         {stage === 'success' && (
           <div style={{ textAlign: 'center', padding: '8px 0' }}>
             <div style={{ width: 64, height: 64, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, margin: '0 auto 18px' }}>✅</div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: '#f1f5f9', marginBottom: 8 }}>Password updated</div>
-            <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.65, marginBottom: 20 }}>
+            <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--reset-text)', marginBottom: 8 }}>Password updated</div>
+            <p style={{ fontSize: 14, color: 'var(--reset-muted)', lineHeight: 1.65, marginBottom: 20 }}>
               Taking you to sign in with your new password…
             </p>
             <div style={{ display: 'inline-block', width: 24, height: 24, border: '3px solid rgba(56,189,248,0.2)', borderTopColor: '#38bdf8', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
@@ -370,6 +409,7 @@ function ResetPasswordForm() {
         )}
       </div>
     </div>
+    </>
   )
 }
 

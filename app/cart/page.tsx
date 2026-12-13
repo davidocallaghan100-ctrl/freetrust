@@ -234,8 +234,8 @@ export default function CartPage() {
           display: none;
           position: fixed;
           left: 0; right: 0; bottom: 0;
-          background: #111827;
-          border-top: 1px solid rgba(56,189,248,0.2);
+          background: var(--ft-surface);
+          border-top: 1px solid var(--ft-border-strong);
           padding: 0.75rem 1rem;
           padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
           align-items: center;

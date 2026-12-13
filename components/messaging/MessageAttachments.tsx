@@ -117,7 +117,7 @@ export default function MessageAttachments({ attachments, compact = false }: Mes
           border: 0;
           border-radius: 12px;
           overflow: hidden;
-          background: rgba(15,23,42,0.35);
+          background: var(--ft-surface);
           cursor: zoom-in;
           max-width: min(280px, 72vw);
         }
@@ -141,8 +141,8 @@ export default function MessageAttachments({ attachments, compact = false }: Mes
           max-width: min(300px, 78vw);
           padding: 0.58rem 0.7rem;
           border-radius: 12px;
-          border: 1px solid rgba(148,163,184,0.2);
-          background: rgba(15,23,42,0.26);
+          border: 1px solid var(--ft-border-strong);
+          background: var(--ft-surface);
           color: inherit;
           text-decoration: none;
         }

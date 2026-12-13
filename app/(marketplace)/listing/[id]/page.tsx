@@ -45,11 +45,13 @@ export default function ListingDetailPage(props: Props) {
         <style>{`
           *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
           body { background: var(--ft-bg); font-family: 'Segoe UI', system-ui, sans-serif; color: #f8fafc; min-height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+          [data-theme="light"] .ft-dev-listing-empty { color: var(--ft-text); }
           h1 { font-size: 28px; font-weight: 800; margin-bottom: 12px; }
           p { color: var(--ft-text-tertiary); margin-bottom: 24px; }
           a { display: inline-flex; padding: 10px 20px; background: linear-gradient(135deg,#10b981,#059669); color: #fff; border-radius: 10px; text-decoration: none; font-weight: 600; }
+          [data-theme="light"] .ft-dev-listing-empty a { background: var(--ft-action-gradient); }
         `}</style>
-        <div>
+        <div className="ft-dev-listing-page ft-dev-listing-empty">
           <div style={{ fontSize: 48, marginBottom: 16 }}>🔍</div>
           <h1>Listing not found</h1>
           <p>This tool may have been removed or the link is incorrect.</p>
@@ -122,8 +124,34 @@ export default function ListingDetailPage(props: Props) {
         .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
         .trust-row { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.06); }
         .trust-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ft-text-tertiary); }
+
+        [data-theme="light"] .ft-dev-listing-page { color: var(--ft-text); }
+        [data-theme="light"] .ft-dev-listing-page .nav { background: rgba(255,255,255,0.96); border-bottom-color: var(--ft-border); }
+        [data-theme="light"] .ft-dev-listing-page .nav-logo-text,
+        [data-theme="light"] .ft-dev-listing-page .listing-name,
+        [data-theme="light"] .ft-dev-listing-page .stat-val,
+        [data-theme="light"] .ft-dev-listing-page .section-title,
+        [data-theme="light"] .ft-dev-listing-page .detail-val { color: var(--ft-text); }
+        [data-theme="light"] .ft-dev-listing-page .nav-logo-text span,
+        [data-theme="light"] .ft-dev-listing-page .category-tag { color: var(--ft-accent); }
+        [data-theme="light"] .ft-dev-listing-page .category-tag { background: var(--ft-accent-soft); border-color: var(--ft-accent); }
+        [data-theme="light"] .ft-dev-listing-page .listing-hero,
+        [data-theme="light"] .ft-dev-listing-page .detail-card,
+        [data-theme="light"] .ft-dev-listing-page .sidebar-card { background: #ffffff; border-color: var(--ft-border); box-shadow: 0 10px 28px rgba(15,23,42,0.06); }
+        [data-theme="light"] .ft-dev-listing-page .listing-logo,
+        [data-theme="light"] .ft-dev-listing-page .tag,
+        [data-theme="light"] .ft-dev-listing-page .btn-outline { background: #f8fafc; border-color: var(--ft-border); }
+        [data-theme="light"] .ft-dev-listing-page .tag,
+        [data-theme="light"] .ft-dev-listing-page .btn-outline { color: var(--ft-text-secondary); }
+        [data-theme="light"] .ft-dev-listing-page .divider { background: var(--ft-border); }
+        [data-theme="light"] .ft-dev-listing-page .detail-row { border-bottom-color: var(--ft-border); }
+        [data-theme="light"] .ft-dev-listing-page .trust-row { border-top-color: var(--ft-border); }
+        [data-theme="light"] .ft-dev-listing-page .btn-blue { background: var(--ft-action-gradient); color: #ffffff; }
+        [data-theme="light"] .ft-dev-listing-page .btn-green { background: var(--ft-action-gradient); }
+        [data-theme="light"] .ft-dev-listing-page .price-value { color: var(--ft-success-text); }
       `}</style>
 
+      <div className="ft-dev-listing-page">
       <nav className="nav">
         <Link href="/" className="nav-logo">
           <div className="nav-logo-icon">🛡</div>
@@ -230,6 +258,7 @@ export default function ListingDetailPage(props: Props) {
             </div>
           </div>
         </div>
+      </div>
       </div>
     </>
   )

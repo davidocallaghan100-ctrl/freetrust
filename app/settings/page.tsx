@@ -182,19 +182,19 @@ function SettingsPageInner() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ color: '#64748b', fontSize: 14 }}>Loading settings…</div>
+      <div className="settings-theme-root" style={{ minHeight: '100vh', background: 'var(--ft-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ color: 'var(--ft-text-tertiary)', fontSize: 14 }}>Loading settings…</div>
       </div>
     )
   }
 
   if (!user || !profile) {
     return (
-      <div style={{ minHeight: '100vh', background: '#0f172a', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-        <div style={{ color: '#94a3b8', fontSize: 15 }}>Could not load settings.</div>
+      <div className="settings-theme-root" style={{ minHeight: '100vh', background: 'var(--ft-bg)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, color: 'var(--ft-text)' }}>
+        <div style={{ color: 'var(--ft-text-secondary)', fontSize: 15 }}>Could not load settings.</div>
         <button
           onClick={() => window.location.reload()}
-          style={{ background: '#38bdf8', color: '#0f172a', border: 'none', borderRadius: 8, padding: '10px 22px', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
+          style={{ background: 'var(--ft-accent)', color: 'var(--ft-bg)', border: 'none', borderRadius: 8, padding: '10px 22px', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
         >
           Try again
         </button>
@@ -203,48 +203,49 @@ function SettingsPageInner() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0f172a', color: '#f1f5f9', paddingTop: 80 }}>
+    <div className="settings-theme-root" style={{ minHeight: '100vh', background: 'var(--ft-bg)', color: 'var(--ft-text)', paddingTop: 80 }}>
       <style>{`
+        .settings-theme-root { --settings-success: #34d399; --settings-warning: #f59e0b; --settings-danger: #f87171; --settings-danger-border: #7f1d1d; }
         .settings-layout { max-width: 1000px; margin: 0 auto; padding: 24px 16px 80px; display: flex; gap: 24px; }
         .settings-sidebar { width: 220px; flex-shrink: 0; }
         .settings-main { flex: 1; min-width: 0; }
-        .tab-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border-radius: 10px; border: none; background: transparent; color: #94a3b8; cursor: pointer; font-size: 14px; font-weight: 500; text-align: left; transition: all 0.15s; margin-bottom: 2px; }
-        .tab-btn:hover { background: #1e293b; color: #f1f5f9; }
+        .tab-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border-radius: 10px; border: none; background: transparent; color: var(--ft-text-secondary); cursor: pointer; font-size: 14px; font-weight: 500; text-align: left; transition: all 0.15s; margin-bottom: 2px; }
+        .tab-btn:hover { background: #1e293b; color: var(--ft-text); }
         .tab-btn.active { background: #1e3a5f; color: #38bdf8; }
         .tab-icon { font-size: 16px; width: 20px; text-align: center; }
-        .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 24px; margin-bottom: 20px; }
-        .section-title { font-size: 18px; font-weight: 700; color: #f1f5f9; margin: 0 0 4px; }
-        .section-desc { font-size: 13px; color: #64748b; margin: 0 0 20px; }
-        .field-label { font-size: 13px; font-weight: 500; color: #94a3b8; margin-bottom: 6px; display: block; }
-        .field-input { width: 100%; background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; color: #f1f5f9; font-size: 14px; outline: none; box-sizing: border-box; transition: border-color 0.15s; }
-        .field-input:focus { border-color: #38bdf8; }
+        .card { background: var(--ft-surface); border: 1px solid var(--ft-border-strong); border-radius: 14px; padding: 24px; margin-bottom: 20px; }
+        .section-title { font-size: 18px; font-weight: 700; color: var(--ft-text); margin: 0 0 4px; }
+        .section-desc { font-size: 13px; color: var(--ft-text-tertiary); margin: 0 0 20px; }
+        .field-label { font-size: 13px; font-weight: 500; color: var(--ft-text-secondary); margin-bottom: 6px; display: block; }
+        .field-input { width: 100%; background: var(--ft-bg); border: 1px solid var(--ft-border-strong); border-radius: 8px; padding: 10px 12px; color: var(--ft-text); font-size: 14px; outline: none; box-sizing: border-box; transition: border-color 0.15s; }
+        .field-input:focus { border-color: var(--ft-accent); }
         .field-textarea { resize: vertical; min-height: 80px; }
-        .save-btn { background: #38bdf8; color: #0f172a; border: none; border-radius: 8px; padding: 10px 24px; font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.15s; }
+        .save-btn { background: var(--ft-accent); color: var(--ft-bg); border: none; border-radius: 8px; padding: 10px 24px; font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.15s; }
         .save-btn:hover { opacity: 0.9; }
         .save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-        .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #1e293b; }
+        .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--ft-border); }
         .toggle-row:last-child { border-bottom: none; }
-        .toggle-label { font-size: 14px; color: #f1f5f9; }
-        .toggle-desc { font-size: 12px; color: #64748b; margin-top: 2px; }
+        .toggle-label { font-size: 14px; color: var(--ft-text); }
+        .toggle-desc { font-size: 12px; color: var(--ft-text-tertiary); margin-top: 2px; }
         .toggle { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
         .toggle input { opacity: 0; width: 0; height: 0; }
-        .toggle-slider { position: absolute; inset: 0; background: #334155; border-radius: 24px; cursor: pointer; transition: background 0.2s; }
-        .toggle input:checked + .toggle-slider { background: #38bdf8; }
+        .toggle-slider { position: absolute; inset: 0; background: var(--ft-border-strong); border-radius: 24px; cursor: pointer; transition: background 0.2s; }
+        .toggle input:checked + .toggle-slider { background: var(--ft-accent); }
         .toggle-slider::before { content: ''; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: transform 0.2s; }
         .toggle input:checked + .toggle-slider::before { transform: translateX(20px); }
-        .select-input { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 12px; color: #f1f5f9; font-size: 14px; cursor: pointer; outline: none; }
-        .trust-bar-wrap { background: #0f172a; border-radius: 8px; overflow: hidden; height: 8px; margin: 8px 0; }
+        .select-input { background: var(--ft-bg); border: 1px solid var(--ft-border-strong); border-radius: 8px; padding: 8px 12px; color: var(--ft-text); font-size: 14px; cursor: pointer; outline: none; }
+        .trust-bar-wrap { background: var(--ft-bg); border-radius: 8px; overflow: hidden; height: 8px; margin: 8px 0; }
         .trust-bar-fill { height: 100%; border-radius: 8px; transition: width 0.5s; }
-        .ledger-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #1e2d40; }
+        .ledger-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--ft-border); }
         .ledger-row:last-child { border-bottom: none; }
         .ledger-amount { font-size: 14px; font-weight: 600; }
-        .ledger-amount.positive { color: #34d399; }
-        .ledger-amount.negative { color: #f87171; }
+        .ledger-amount.positive { color: var(--settings-success); }
+        .ledger-amount.negative { color: var(--settings-danger); }
         .danger-btn { background: transparent; border: 1px solid #ef4444; color: #ef4444; border-radius: 8px; padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
         .danger-btn:hover { background: #ef4444; color: white; }
         .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
-        .modal-box { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 28px; max-width: 400px; width: 100%; max-height: calc(100vh - 40px); overflow-y: auto; }
-        .danger-row { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; border-top: 1px solid #1e293b; gap: 16px; }
+        .modal-box { background: var(--ft-surface); border: 1px solid var(--ft-border-strong); border-radius: 14px; padding: 28px; max-width: 400px; width: 100%; max-height: calc(100vh - 40px); overflow-y: auto; color: var(--ft-text); }
+        .danger-row { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; border-top: 1px solid var(--ft-border); gap: 16px; }
         .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
         .identity-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
         .identity-card-intro { display: flex; align-items: flex-start; gap: 14px; flex: 1 1 300px; min-width: 0; }
@@ -274,6 +275,31 @@ function SettingsPageInner() {
         .stripe-btn { background: #635bff; color: white; border: none; border-radius: 8px; padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.15s; text-decoration: none; display: inline-block; }
         .stripe-btn:hover { opacity: 0.9; }
         .success-toast { position: fixed; bottom: 24px; right: 24px; background: #166534; border: 1px solid #16a34a; color: #bbf7d0; border-radius: 10px; padding: 12px 20px; font-size: 14px; z-index: 999; animation: slideIn 0.3s ease; }
+        [data-theme="light"] .settings-theme-root { --settings-success: #047857; --settings-warning: #a16207; --settings-danger: #b91c1c; --settings-danger-border: #fecaca; }
+        [data-theme="light"] .settings-theme-root .tab-btn:hover { background: #f1f5f9; color: #0f172a; }
+        [data-theme="light"] .settings-theme-root .tab-btn.active { background: #eff6ff; color: #0369a1; }
+        [data-theme="light"] .settings-theme-root .card { border-color: #e2e8f0; box-shadow: 0 2px 10px rgba(15,23,42,0.04); }
+        [data-theme="light"] .settings-theme-root .ledger-amount.positive { color: var(--settings-success); }
+        [data-theme="light"] .settings-theme-root .ledger-amount.negative { color: var(--settings-danger); }
+        [data-theme="light"] .settings-theme-root .identity-step { background: #f8fafc; border-color: #e2e8f0; }
+        [data-theme="light"] .settings-theme-root .identity-step.active { background: #eff6ff; border-color: #93c5fd; }
+        [data-theme="light"] .settings-theme-root .identity-step.done { background: #ecfdf5; border-color: #a7f3d0; }
+        [data-theme="light"] .settings-theme-root .identity-step-label { color: #0f172a; }
+        [data-theme="light"] .settings-theme-root .identity-step-detail { color: #475569; }
+        [data-theme="light"] .settings-theme-root .identity-visual { background: radial-gradient(circle at 50% 42%, rgba(2,132,199,0.1), transparent 42%), linear-gradient(135deg, #eff6ff, #ffffff 58%, #f0f9ff); border-color: #bfdbfe; }
+        [data-theme="light"] .settings-theme-root .identity-visual::before { border-color: rgba(2,132,199,0.16); }
+        [data-theme="light"] .settings-theme-root .identity-visual-kicker { color: #0369a1; }
+        [data-theme="light"] .settings-theme-root .identity-visual-copy { color: #475569; }
+        [data-theme="light"] .settings-theme-root .stripe-badge { background: #eff6ff; color: #0369a1; }
+        [data-theme="light"] .settings-theme-root .stripe-setup-warning { background: linear-gradient(135deg, #fffbeb, #fff7ed) !important; border-color: #fde68a !important; }
+        [data-theme="light"] .settings-theme-root .settings-status-alert.success { background: #ecfdf5 !important; border-color: #a7f3d0 !important; color: #047857 !important; }
+        [data-theme="light"] .settings-theme-root .settings-status-alert.error { background: #fef2f2 !important; border-color: #fecaca !important; color: #b91c1c !important; }
+        [data-theme="light"] .settings-theme-root .settings-status-alert.warning { background: #fffbeb !important; border-color: #fde68a !important; color: #92400e !important; }
+        [data-theme="light"] .settings-theme-root .settings-status-alert.warning button { color: #92400e !important; border-color: #f59e0b !important; }
+        [data-theme="light"] .settings-theme-root .settings-analytics-info { background: linear-gradient(135deg, #eff6ff, #ffffff) !important; border-color: #bfdbfe !important; }
+        [data-theme="light"] .settings-theme-root .settings-map-info { background: #eff6ff !important; border-color: #bfdbfe !important; color: #475569 !important; }
+        [data-theme="light"] .settings-theme-root .danger-btn { border-color: #dc2626; color: #b91c1c; }
+        [data-theme="light"] .settings-theme-root .danger-btn:hover { background: #dc2626; color: #ffffff; }
         @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
         @media (max-width: 640px) {
           .settings-layout { flex-direction: column; gap: 16px; }
@@ -502,13 +528,13 @@ function AccountTab({
           </div>
           <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatarUpload} />
           <div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: '#f1f5f9' }}>
+            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ft-text)' }}>
               {`${form.first_name} ${form.last_name}`.trim() || 'Your Name'}
             </div>
-            <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{user.email}</div>
+            <div style={{ fontSize: 12, color: 'var(--ft-text-tertiary)', marginTop: 2 }}>{user.email}</div>
             <button
               onClick={() => fileRef.current?.click()}
-              style={{ marginTop: 8, background: 'transparent', border: '1px solid #334155', color: '#94a3b8', borderRadius: 6, padding: '4px 12px', fontSize: 12, cursor: 'pointer' }}
+              style={{ marginTop: 8, background: 'transparent', border: '1px solid var(--ft-border-strong)', color: 'var(--ft-text-secondary)', borderRadius: 6, padding: '4px 12px', fontSize: 12, cursor: 'pointer' }}
             >
               Upload photo
             </button>
@@ -565,7 +591,7 @@ function AccountTab({
             onChange={setStructLoc}
             placeholder="Your city"
           />
-          <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+          <div style={{ fontSize: 11, color: 'var(--ft-text-tertiary)', marginTop: 4 }}>
             Used to default your browse filters to listings near you.
           </div>
         </div>
@@ -626,8 +652,8 @@ function AccountTab({
                   <span style={{
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                     width: 22, height: 22, borderRadius: 5,
-                    background: 'rgba(15,23,42,0.6)',
-                    border: '1px solid rgba(148,163,184,0.18)',
+                    background: 'var(--ft-surface)',
+                    border: '1px solid var(--ft-border)',
                     color: platform.brand,
                     flexShrink: 0,
                   }}>
@@ -695,8 +721,8 @@ function ContentTab() {
       >
         <span style={{ fontSize: 22 }}>⚙️</span>
         <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 600, fontSize: 14, color: '#f1f5f9' }}>Manage listings</div>
-          <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>Edit or delete your services, products, and rent &amp; share items</div>
+          <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--ft-text)' }}>Manage listings</div>
+          <div style={{ fontSize: 12, color: 'var(--ft-text-tertiary)', marginTop: 2 }}>Edit or delete your services, products, and rent &amp; share items</div>
         </div>
         <span style={{ color: '#38bdf8', fontSize: 14, fontWeight: 600 }}>→</span>
       </a>
@@ -916,9 +942,10 @@ function PrivacyTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profi
         </div>
 
         <div
+          className="settings-analytics-info"
           style={{ display: 'flex', alignItems: 'flex-start', gap: 14, marginTop: 18, padding: '16px', borderRadius: 14, border: '1px solid rgba(56,189,248,0.24)', background: 'linear-gradient(135deg, rgba(56,189,248,0.07), rgba(15,23,42,0.35))' }}
         >
-          <div aria-hidden="true" style={{ width: 46, height: 46, flex: '0 0 46px', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#22d3ee', background: 'rgba(8,145,178,0.12)', border: '1px solid rgba(34,211,238,0.35)' }}>
+              <div aria-hidden="true" style={{ width: 46, height: 46, flex: '0 0 46px', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ft-accent)', background: 'rgba(8,145,178,0.12)', border: '1px solid rgba(34,211,238,0.35)' }}>
             <svg viewBox="0 0 48 48" width="30" height="30" fill="none">
               <path d="M24 3 42 10v12c0 11-7.4 19-18 23C13.4 41 6 33 6 22V10L24 3Z" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
               <path d="M16 30v-6m8 6V17m8 13v-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
@@ -945,7 +972,7 @@ function PrivacyTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profi
         </div>
 
         {analyticsSaveError && (
-          <div role="alert" aria-live="polite" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 16, padding: '12px 14px', border: '1px solid #f97316', borderRadius: 12, background: 'rgba(124,45,18,0.2)', color: '#fbbf24', fontSize: 13, lineHeight: 1.4 }}>
+          <div role="alert" aria-live="polite" className="settings-status-alert warning" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 16, padding: '12px 14px', border: '1px solid #f97316', borderRadius: 12, background: 'rgba(124,45,18,0.2)', color: '#fbbf24', fontSize: 13, lineHeight: 1.4 }}>
             <span>⚠ {analyticsSaveError}</span>
             <button type="button" onClick={() => void handleSave()} disabled={saving} style={{ minHeight: 42, flexShrink: 0, padding: '7px 12px', color: '#fbbf24', border: '1px solid rgba(245,158,11,0.72)', borderRadius: 9, background: 'transparent', font: 'inherit', fontWeight: 750, cursor: saving ? 'wait' : 'pointer' }}>
               Retry save
@@ -1010,9 +1037,9 @@ function PrivacyTab({ profile, onSaved }: { profile: Profile; onSaved: (p: Profi
           </label>
         </div>
 
-        <div style={{ marginTop: 12, padding: '10px 14px', background: 'rgba(56,189,248,0.06)', border: '1px solid rgba(56,189,248,0.15)', borderRadius: 8, fontSize: 12, color: '#64748b', lineHeight: 1.5 }}>
+        <div className="settings-map-info" style={{ marginTop: 12, padding: '10px 14px', background: 'rgba(56,189,248,0.06)', border: '1px solid rgba(56,189,248,0.15)', borderRadius: 8, fontSize: 12, color: 'var(--ft-text-tertiary)', lineHeight: 1.5 }}>
           ℹ️ Your location is only shown if you have set a city in your{' '}
-          <a href="/settings?tab=account" style={{ color: '#38bdf8', textDecoration: 'none' }}>Account settings</a>.
+            <a href="/settings?tab=account" style={{ color: 'var(--ft-accent)', textDecoration: 'none' }}>Account settings</a>.
           Disabling this hides you immediately from the map.
         </div>
       </div>
@@ -1194,7 +1221,7 @@ function EmailPreferencesCard() {
     return (
       <div className="card" style={{ marginTop: 16 }}>
         <h2 className="section-title">Email notifications by type</h2>
-        <p style={{ color: '#64748b', fontSize: 13 }}>Loading preferences…</p>
+        <p style={{ color: 'var(--ft-text-tertiary)', fontSize: 13 }}>Loading preferences…</p>
       </div>
     )
   }
@@ -1214,7 +1241,7 @@ function EmailPreferencesCard() {
         const meta = CATEGORY_META[cat]
         return (
           <div key={cat} style={{ marginBottom: 20 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ft-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
               <span>{meta?.icon ?? '•'}</span>
               <span>{meta?.label ?? cat}</span>
             </div>
@@ -1265,7 +1292,7 @@ function TrustTab({ userId }: { userId: string }) {
     load()
   }, [userId])
 
-  if (loading) return <div style={{ color: '#64748b', padding: 24 }}>Loading trust data…</div>
+  if (loading) return <div style={{ color: 'var(--ft-text-tertiary)', padding: 24 }}>Loading trust data…</div>
 
   const earned = ledger.filter(e => e.amount > 0).reduce((s, e) => s + e.amount, 0)
   const spent = Math.abs(ledger.filter(e => e.amount < 0).reduce((s, e) => s + e.amount, 0))
@@ -1279,38 +1306,38 @@ function TrustTab({ userId }: { userId: string }) {
 
         {/* Balance hero */}
         <div style={{ display: 'flex', gap: 16, marginBottom: 24 }}>
-          <div style={{ flex: 1, background: '#0f172a', borderRadius: 10, padding: '16px 20px' }}>
-            <div style={{ fontSize: 12, color: '#64748b', marginBottom: 4 }}>Current balance</div>
-            <div style={{ fontSize: 32, fontWeight: 700, color: '#38bdf8' }}>₮{balance?.balance ?? 0}</div>
+          <div style={{ flex: 1, background: 'var(--ft-bg)', borderRadius: 10, padding: '16px 20px' }}>
+            <div style={{ fontSize: 12, color: 'var(--ft-text-tertiary)', marginBottom: 4 }}>Current balance</div>
+            <div style={{ fontSize: 32, fontWeight: 700, color: 'var(--ft-accent)' }}>₮{balance?.balance ?? 0}</div>
           </div>
-          <div style={{ flex: 1, background: '#0f172a', borderRadius: 10, padding: '16px 20px' }}>
-            <div style={{ fontSize: 12, color: '#64748b', marginBottom: 4 }}>Lifetime earned</div>
-            <div style={{ fontSize: 32, fontWeight: 700, color: '#34d399' }}>₮{balance?.lifetime ?? 0}</div>
+          <div style={{ flex: 1, background: 'var(--ft-bg)', borderRadius: 10, padding: '16px 20px' }}>
+            <div style={{ fontSize: 12, color: 'var(--ft-text-tertiary)', marginBottom: 4 }}>Lifetime earned</div>
+            <div style={{ fontSize: 32, fontWeight: 700, color: 'var(--settings-success)' }}>₮{balance?.lifetime ?? 0}</div>
           </div>
         </div>
 
         {/* Breakdown bars */}
         <div style={{ marginBottom: 24 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-            <span style={{ fontSize: 12, color: '#34d399' }}>Earned ₮{earned}</span>
-            <span style={{ fontSize: 12, color: '#f87171' }}>Spent ₮{spent}</span>
+            <span style={{ fontSize: 12, color: 'var(--settings-success)' }}>Earned ₮{earned}</span>
+            <span style={{ fontSize: 12, color: 'var(--settings-danger)' }}>Spent ₮{spent}</span>
           </div>
-          <div style={{ display: 'flex', gap: 4, height: 10, borderRadius: 8, overflow: 'hidden', background: '#0f172a' }}>
-            <div style={{ width: `${(earned / total) * 100}%`, background: '#34d399', borderRadius: '8px 0 0 8px' }} />
-            <div style={{ width: `${(spent / total) * 100}%`, background: '#f87171', borderRadius: '0 8px 8px 0' }} />
+          <div style={{ display: 'flex', gap: 4, height: 10, borderRadius: 8, overflow: 'hidden', background: 'var(--ft-bg)' }}>
+            <div style={{ width: `${(earned / total) * 100}%`, background: 'var(--settings-success)', borderRadius: '8px 0 0 8px' }} />
+            <div style={{ width: `${(spent / total) * 100}%`, background: 'var(--settings-danger)', borderRadius: '0 8px 8px 0' }} />
           </div>
         </div>
 
         {/* Ledger */}
-        <h3 style={{ fontSize: 14, fontWeight: 600, color: '#94a3b8', marginBottom: 8 }}>Recent transactions</h3>
+        <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--ft-text-secondary)', marginBottom: 8 }}>Recent transactions</h3>
         {ledger.length === 0 ? (
-          <div style={{ color: '#64748b', fontSize: 13, padding: '12px 0' }}>No transactions yet.</div>
+          <div style={{ color: 'var(--ft-text-tertiary)', fontSize: 13, padding: '12px 0' }}>No transactions yet.</div>
         ) : (
           ledger.map(entry => (
             <div key={entry.id} className="ledger-row">
               <div>
-                <div style={{ fontSize: 13, color: '#f1f5f9' }}>{entry.description ?? entry.type}</div>
-                <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>{timeAgo(entry.created_at)}</div>
+                <div style={{ fontSize: 13, color: 'var(--ft-text)' }}>{entry.description ?? entry.type}</div>
+                <div style={{ fontSize: 11, color: 'var(--ft-text-tertiary)', marginTop: 2 }}>{timeAgo(entry.created_at)}</div>
               </div>
               <div className={`ledger-amount ${entry.amount >= 0 ? 'positive' : 'negative'}`}>
                 {entry.amount >= 0 ? '+' : ''}₮{entry.amount}
@@ -1368,7 +1395,7 @@ function ReferralTab() {
     setTimeout(() => setToast(''), 2500)
   }
 
-  if (loading) return <div style={{ color: '#64748b', padding: 24 }}>Loading referral data…</div>
+  if (loading) return <div style={{ color: 'var(--ft-text-tertiary)', padding: 24 }}>Loading referral data…</div>
 
   const code = data?.referral_code ?? ''
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
@@ -1412,7 +1439,7 @@ function ReferralTab() {
   return (
     <div>
       {toast && (
-        <div style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', background: '#1e293b', border: '1px solid #334155', borderRadius: 10, padding: '10px 18px', fontSize: 13, color: '#f1f5f9', zIndex: 9999, boxShadow: '0 8px 30px rgba(0,0,0,0.4)' }}>
+        <div style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', background: 'var(--ft-surface)', border: '1px solid var(--ft-border-strong)', borderRadius: 10, padding: '10px 18px', fontSize: 13, color: 'var(--ft-text)', zIndex: 9999, boxShadow: '0 8px 30px rgba(0,0,0,0.4)' }}>
           {toast}
         </div>
       )}
@@ -1423,43 +1450,43 @@ function ReferralTab() {
 
         {/* Stats grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 24 }}>
-          <div style={{ background: '#0f172a', borderRadius: 10, padding: '14px 16px' }}>
-            <div style={{ fontSize: 11, color: '#64748b', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: '#f1f5f9' }}>{stats.total}</div>
+          <div style={{ background: 'var(--ft-bg)', borderRadius: 10, padding: '14px 16px' }}>
+            <div style={{ fontSize: 11, color: 'var(--ft-text-tertiary)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total</div>
+            <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--ft-text)' }}>{stats.total}</div>
           </div>
-          <div style={{ background: '#0f172a', borderRadius: 10, padding: '14px 16px' }}>
-            <div style={{ fontSize: 11, color: '#64748b', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Pending</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: '#f59e0b' }}>{stats.pending}</div>
+          <div style={{ background: 'var(--ft-bg)', borderRadius: 10, padding: '14px 16px' }}>
+            <div style={{ fontSize: 11, color: 'var(--ft-text-tertiary)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Pending</div>
+            <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--settings-warning)' }}>{stats.pending}</div>
           </div>
-          <div style={{ background: '#0f172a', borderRadius: 10, padding: '14px 16px' }}>
-            <div style={{ fontSize: 11, color: '#64748b', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Completed</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: '#34d399' }}>{stats.completed}</div>
+          <div style={{ background: 'var(--ft-bg)', borderRadius: 10, padding: '14px 16px' }}>
+            <div style={{ fontSize: 11, color: 'var(--ft-text-tertiary)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Completed</div>
+            <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--settings-success)' }}>{stats.completed}</div>
           </div>
-          <div style={{ background: '#0f172a', borderRadius: 10, padding: '14px 16px' }}>
-            <div style={{ fontSize: 11, color: '#64748b', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Earned</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: '#38bdf8' }}>₮{stats.tokens_earned}</div>
+          <div style={{ background: 'var(--ft-bg)', borderRadius: 10, padding: '14px 16px' }}>
+            <div style={{ fontSize: 11, color: 'var(--ft-text-tertiary)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Earned</div>
+            <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--ft-accent)' }}>₮{stats.tokens_earned}</div>
           </div>
         </div>
 
         {/* Referral link + copy */}
-        <label style={{ fontSize: 12, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6, display: 'block' }}>Your referral link</label>
+        <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ft-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6, display: 'block' }}>Your referral link</label>
         <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
           <input
             readOnly
             value={inviteUrl}
             onClick={e => (e.target as HTMLInputElement).select()}
-            style={{ flex: 1, minWidth: 220, background: '#0f172a', border: '1px solid #334155', borderRadius: 10, padding: '12px 14px', fontSize: 13, color: '#f1f5f9', outline: 'none', fontFamily: 'monospace' }}
+            style={{ flex: 1, minWidth: 220, background: 'var(--ft-bg)', border: '1px solid var(--ft-border-strong)', borderRadius: 10, padding: '12px 14px', fontSize: 13, color: 'var(--ft-text)', outline: 'none', fontFamily: 'monospace' }}
           />
           <button
             onClick={handleCopy}
-            style={{ background: copied ? 'rgba(52,211,153,0.15)' : 'linear-gradient(135deg,#38bdf8,#0284c7)', border: copied ? '1px solid rgba(52,211,153,0.4)' : 'none', color: copied ? '#34d399' : '#0f172a', fontWeight: 700, fontSize: 13, padding: '12px 22px', borderRadius: 10, cursor: 'pointer' }}
+            style={{ background: copied ? 'rgba(52,211,153,0.15)' : 'linear-gradient(135deg,#38bdf8,#0284c7)', border: copied ? '1px solid rgba(52,211,153,0.4)' : 'none', color: copied ? 'var(--settings-success)' : 'var(--ft-bg)', fontWeight: 700, fontSize: 13, padding: '12px 22px', borderRadius: 10, cursor: 'pointer' }}
           >
             {copied ? '✓ Copied' : '📋 Copy'}
           </button>
         </div>
 
         {/* Share buttons */}
-        <label style={{ fontSize: 12, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6, display: 'block' }}>Share</label>
+        <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--ft-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6, display: 'block' }}>Share</label>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
           <a
             href={whatsappUrl}
@@ -1486,7 +1513,7 @@ function ReferralTab() {
           {typeof navigator !== 'undefined' && 'share' in navigator && (
             <button
               onClick={handleNativeShare}
-              style={{ background: 'rgba(148,163,184,0.1)', border: '1px solid rgba(148,163,184,0.25)', color: '#94a3b8', fontSize: 13, fontWeight: 600, padding: '10px 16px', borderRadius: 10, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'inherit' }}
+              style={{ background: 'rgba(148,163,184,0.1)', border: '1px solid var(--ft-border-strong)', color: 'var(--ft-text-secondary)', fontSize: 13, fontWeight: 600, padding: '10px 16px', borderRadius: 10, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'inherit' }}
             >
               ↗ More…
             </button>
@@ -1494,9 +1521,9 @@ function ReferralTab() {
         </div>
 
         {/* How it works */}
-        <div style={{ background: '#0f172a', borderRadius: 10, padding: '14px 16px', marginBottom: 20, border: '1px solid rgba(56,189,248,0.12)' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#38bdf8', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.04em' }}>How it works</div>
-          <ol style={{ margin: 0, paddingLeft: 20, fontSize: 13, color: '#94a3b8', lineHeight: 1.7 }}>
+        <div style={{ background: 'var(--ft-bg)', borderRadius: 10, padding: '14px 16px', marginBottom: 20, border: '1px solid var(--ft-border)' }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ft-accent)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.04em' }}>How it works</div>
+          <ol style={{ margin: 0, paddingLeft: 20, fontSize: 13, color: 'var(--ft-text-secondary)', lineHeight: 1.7 }}>
             <li>Share your link with a friend</li>
             <li>They sign up using your link</li>
             <li>When they complete their first transaction, you earn ₮50 trust</li>
@@ -1504,9 +1531,9 @@ function ReferralTab() {
         </div>
 
         {/* Referrals list */}
-        <h3 style={{ fontSize: 14, fontWeight: 600, color: '#94a3b8', marginBottom: 8 }}>Your referrals</h3>
+        <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--ft-text-secondary)', marginBottom: 8 }}>Your referrals</h3>
         {referrals.length === 0 ? (
-          <div style={{ color: '#64748b', fontSize: 13, padding: '12px 0' }}>
+          <div style={{ color: 'var(--ft-text-tertiary)', fontSize: 13, padding: '12px 0' }}>
             No referrals yet. Share your link above to get started!
           </div>
         ) : (
@@ -1520,18 +1547,18 @@ function ReferralTab() {
                     </div>
                 }
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: '#f1f5f9' }}>{r.referred_name}</div>
-                  <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ft-text)' }}>{r.referred_name}</div>
+                  <div style={{ fontSize: 11, color: 'var(--ft-text-tertiary)', marginTop: 2 }}>
                     Joined {timeAgo(r.created_at)}
                     {r.status === 'completed' && r.completed_at && ` · Rewarded ${timeAgo(r.completed_at)}`}
                   </div>
                 </div>
                 {r.status === 'completed' ? (
-                  <span style={{ fontSize: 12, fontWeight: 700, color: '#34d399', background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.3)', borderRadius: 999, padding: '4px 10px' }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--settings-success)', background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.3)', borderRadius: 999, padding: '4px 10px' }}>
                     +₮{r.reward_amount}
                   </span>
                 ) : (
-                  <span style={{ fontSize: 12, fontWeight: 600, color: '#f59e0b', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 999, padding: '4px 10px' }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--settings-warning)', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 999, padding: '4px 10px' }}>
                     Pending
                   </span>
                 )}
@@ -1572,14 +1599,14 @@ function StripeTab({ profile }: { profile: Profile }) {
 
         {isConnected && !stripeFullyOnboarded ? (
           <div>
-            <div style={{ border: '1px solid rgba(251,191,36,0.32)', background: 'linear-gradient(135deg,rgba(251,191,36,0.10),rgba(15,23,42,0.94))', borderRadius: 14, padding: 18, marginBottom: 18 }}>
+        <div className="stripe-setup-warning" style={{ border: '1px solid rgba(251,191,36,0.32)', background: 'linear-gradient(135deg,rgba(251,191,36,0.10),rgba(15,23,42,0.94))', borderRadius: 14, padding: 18, marginBottom: 18 }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
                 <div style={{ width: 46, height: 46, borderRadius: 14, background: 'rgba(251,191,36,0.14)', border: '1px solid rgba(251,191,36,0.30)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>
                   💳
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <h3 style={{ margin: 0, fontSize: 19, lineHeight: 1.25, color: '#f8fafc', fontWeight: 850 }}>Finish Stripe payout setup</h3>
-                  <p style={{ margin: '8px 0 0', fontSize: 14, color: '#cbd5e1', lineHeight: 1.6 }}>
+                  <h3 style={{ margin: 0, fontSize: 19, lineHeight: 1.25, color: 'var(--ft-text)', fontWeight: 850 }}>Finish Stripe payout setup</h3>
+                  <p style={{ margin: '8px 0 0', fontSize: 14, color: 'var(--ft-text-secondary)', lineHeight: 1.6 }}>
                     Your Stripe account is saved on FreeTrust, but payouts are not marked active yet. Open setup to finish verification or refresh your status.
                   </p>
                   <a
@@ -1608,7 +1635,7 @@ function StripeTab({ profile }: { profile: Profile }) {
               <span>⏳</span>
               <span>Stripe account saved</span>
               {profile.stripe_account_id && (
-                <span style={{ color: '#64748b' }}>·· {profile.stripe_account_id.slice(-4)}</span>
+                <span style={{ color: 'var(--ft-text-tertiary)' }}>·· {profile.stripe_account_id.slice(-4)}</span>
               )}
             </div>
           </div>
@@ -1618,7 +1645,7 @@ function StripeTab({ profile }: { profile: Profile }) {
               <span>✅</span>
               <span>Stripe payouts active</span>
               {profile.stripe_account_id && (
-                <span style={{ color: '#64748b' }}>·· {profile.stripe_account_id.slice(-4)}</span>
+                <span style={{ color: 'var(--ft-text-tertiary)' }}>·· {profile.stripe_account_id.slice(-4)}</span>
               )}
             </div>
             <button
@@ -1629,8 +1656,8 @@ function StripeTab({ profile }: { profile: Profile }) {
           </div>
         ) : (
           <div>
-            <div style={{ background: '#0f172a', borderRadius: 10, padding: 16, marginBottom: 20, fontSize: 13, color: '#94a3b8', lineHeight: 1.6 }}>
-              <strong style={{ color: '#f1f5f9' }}>Why connect Stripe?</strong><br />
+            <div style={{ background: 'var(--ft-bg)', borderRadius: 10, padding: 16, marginBottom: 20, fontSize: 13, color: 'var(--ft-text-secondary)', lineHeight: 1.6 }}>
+              <strong style={{ color: 'var(--ft-text)' }}>Why connect Stripe?</strong><br />
               Accept payments for your services, products, and events directly on FreeTrust. You keep 92–95% of every sale — FreeTrust only takes a small platform fee.
             </div>
 
@@ -1752,7 +1779,7 @@ function SecurityTab({ user }: { user: { email?: string } }) {
         <form onSubmit={handlePasswordChange} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {['current', 'newPw', 'confirm'].map((key, i) => (
             <div key={key}>
-              <label style={{ fontSize: 13, color: '#94a3b8', display: 'block', marginBottom: 5 }}>
+              <label style={{ fontSize: 13, color: 'var(--ft-text-secondary)', display: 'block', marginBottom: 5 }}>
                 {['Current password', 'New password', 'Confirm new password'][i]}
               </label>
               <input
@@ -1764,8 +1791,8 @@ function SecurityTab({ user }: { user: { email?: string } }) {
               />
             </div>
           ))}
-          {pwError && <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '10px 12px', fontSize: 13, color: '#fca5a5' }}>{pwError}</div>}
-          {pwSuccess && <div style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 8, padding: '10px 12px', fontSize: 13, color: '#6ee7b7' }}>{pwSuccess}</div>}
+          {pwError && <div className="settings-status-alert error" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '10px 12px', fontSize: 13, color: '#fca5a5' }}>{pwError}</div>}
+          {pwSuccess && <div className="settings-status-alert success" style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 8, padding: '10px 12px', fontSize: 13, color: '#6ee7b7' }}>{pwSuccess}</div>}
           <button type="submit" className="save-btn" disabled={pwLoading}>{pwLoading ? 'Updating…' : 'Update password'}</button>
         </form>
       </div>
@@ -1775,17 +1802,17 @@ function SecurityTab({ user }: { user: { email?: string } }) {
         <h2 className="section-title">Two-Factor Authentication</h2>
         <p className="section-desc">Add an extra layer of security with an authenticator app (Google Authenticator, Authy, etc.).</p>
 
-        {success && <div style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 8, padding: '10px 12px', fontSize: 13, color: '#6ee7b7', marginBottom: 14 }}>{success}</div>}
+        {success && <div className="settings-status-alert success" style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 8, padding: '10px 12px', fontSize: 13, color: '#6ee7b7', marginBottom: 14 }}>{success}</div>}
 
         {mfaLoading ? (
-          <div style={{ color: '#64748b', fontSize: 13 }}>Loading…</div>
+          <div style={{ color: 'var(--ft-text-tertiary)', fontSize: 13 }}>Loading…</div>
         ) : mfaFactors.length > 0 ? (
           <div>
             {mfaFactors.map(f => (
-              <div key={f.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 0', borderTop: '1px solid #1e293b' }}>
+              <div key={f.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 0', borderTop: '1px solid var(--ft-border)' }}>
                 <div>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: '#f1f5f9' }}>🔐 {f.friendly_name ?? 'Authenticator App'}</div>
-                  <div style={{ fontSize: 12, color: '#22c55e', marginTop: 2 }}>✓ Active</div>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ft-text)' }}>🔐 {f.friendly_name ?? 'Authenticator App'}</div>
+                  <div style={{ fontSize: 12, color: 'var(--settings-success)', marginTop: 2 }}>✓ Active</div>
                 </div>
                 <button
                   className="danger-btn"
@@ -1800,12 +1827,12 @@ function SecurityTab({ user }: { user: { email?: string } }) {
           </div>
         ) : qrCode ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <p style={{ fontSize: 13, color: '#94a3b8' }}>Scan this QR code with your authenticator app:</p>
+            <p style={{ fontSize: 13, color: 'var(--ft-text-secondary)' }}>Scan this QR code with your authenticator app:</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={qrCode} alt="2FA QR Code" style={{ width: 180, height: 180, borderRadius: 10, background: '#fff', padding: 8 }} />
-            {secret && <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: 8, padding: '10px 12px', fontSize: 12, color: '#94a3b8', wordBreak: 'break-all' }}>Manual key: <strong style={{ color: '#f1f5f9' }}>{secret}</strong></div>}
+            {secret && <div style={{ background: 'var(--ft-bg)', border: '1px solid var(--ft-border)', borderRadius: 8, padding: '10px 12px', fontSize: 12, color: 'var(--ft-text-secondary)', wordBreak: 'break-all' }}>Manual key: <strong style={{ color: 'var(--ft-text)' }}>{secret}</strong></div>}
             <div>
-              <label style={{ fontSize: 13, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Enter the 6-digit code from your app:</label>
+              <label style={{ fontSize: 13, color: 'var(--ft-text-secondary)', display: 'block', marginBottom: 6 }}>Enter the 6-digit code from your app:</label>
               <input
                 className="field-input"
                 type="text"
@@ -1818,14 +1845,14 @@ function SecurityTab({ user }: { user: { email?: string } }) {
                 style={{ letterSpacing: '0.2em', maxWidth: 160 }}
               />
             </div>
-            {verifyError && <div style={{ fontSize: 13, color: '#fca5a5' }}>{verifyError}</div>}
+            {verifyError && <div className="settings-status-alert error" style={{ fontSize: 13, color: '#fca5a5' }}>{verifyError}</div>}
             <button className="save-btn" onClick={verifyEnroll} disabled={verifying || verifyCode.length < 6}>
               {verifying ? 'Verifying…' : 'Enable 2FA'}
             </button>
           </div>
         ) : (
           <div style={{ paddingTop: 8 }}>
-            <p style={{ fontSize: 13, color: '#64748b', marginBottom: 14 }}>2FA is not enabled on your account.</p>
+            <p style={{ fontSize: 13, color: 'var(--ft-text-tertiary)', marginBottom: 14 }}>2FA is not enabled on your account.</p>
             <button className="save-btn" onClick={startEnroll} disabled={enrolling}>
               {enrolling ? 'Setting up…' : '+ Enable Two-Factor Authentication'}
             </button>
@@ -1933,11 +1960,11 @@ function IdentityVerificationCard() {
   }
 
   const badge = (() => {
-    if (status === 'verified') return { icon: '✅', label: 'Verified profile', color: '#34d399', border: 'rgba(52,211,153,0.35)', bg: 'rgba(52,211,153,0.10)' }
-    if (status === 'pending') return { icon: '⏳', label: 'Review pending', color: '#38bdf8', border: 'rgba(56,189,248,0.35)', bg: 'rgba(56,189,248,0.10)' }
-    if (status === 'failed') return { icon: '⚠️', label: 'Action needed', color: '#f59e0b', border: 'rgba(245,158,11,0.35)', bg: 'rgba(245,158,11,0.10)' }
-    if (status === 'unconfigured') return { icon: '🛠️', label: 'Setup required', color: '#f59e0b', border: 'rgba(245,158,11,0.35)', bg: 'rgba(245,158,11,0.10)' }
-    return { icon: '🛡️', label: 'Not verified yet', color: '#94a3b8', border: 'rgba(148,163,184,0.28)', bg: 'rgba(148,163,184,0.08)' }
+    if (status === 'verified') return { icon: '✅', label: 'Verified profile', color: 'var(--settings-success)', border: 'rgba(52,211,153,0.35)', bg: 'rgba(52,211,153,0.10)' }
+    if (status === 'pending') return { icon: '⏳', label: 'Review pending', color: 'var(--ft-accent)', border: 'rgba(56,189,248,0.35)', bg: 'rgba(56,189,248,0.10)' }
+    if (status === 'failed') return { icon: '⚠️', label: 'Action needed', color: 'var(--settings-warning)', border: 'rgba(245,158,11,0.35)', bg: 'rgba(245,158,11,0.10)' }
+    if (status === 'unconfigured') return { icon: '🛠️', label: 'Setup required', color: 'var(--settings-warning)', border: 'rgba(245,158,11,0.35)', bg: 'rgba(245,158,11,0.10)' }
+    return { icon: '🛡️', label: 'Not verified yet', color: 'var(--ft-text-secondary)', border: 'rgba(148,163,184,0.28)', bg: 'rgba(148,163,184,0.08)' }
   })()
 
   const verificationSteps = [
@@ -1962,7 +1989,7 @@ function IdentityVerificationCard() {
             </svg>
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ color: '#7dd3fc', fontSize: 11, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 6 }}>FreeTrust Trust Layer</div>
+            <div style={{ color: 'var(--ft-accent)', fontSize: 11, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 6 }}>FreeTrust Trust Layer</div>
             <h2 className="section-title">Identity Verification</h2>
           </div>
         </div>
@@ -1970,7 +1997,7 @@ function IdentityVerificationCard() {
           className="save-btn identity-cta"
           onClick={startVerification}
           disabled={loading || starting || status === 'verified' || status === 'unconfigured'}
-          style={{ background: status === 'failed' ? '#f59e0b' : status === 'verified' ? '#166534' : '#38bdf8' }}
+          style={{ background: status === 'failed' ? '#f59e0b' : status === 'verified' ? '#166534' : 'var(--ft-accent)', color: status === 'failed' ? '#422006' : status === 'verified' ? '#ffffff' : 'var(--ft-bg)' }}
         >
           {starting ? 'Opening Stripe…' : status === 'failed' ? 'Try again' : status === 'pending' ? 'Continue verification' : status === 'verified' ? 'Verified' : 'Start verification'}
         </button>
@@ -2003,10 +2030,10 @@ function IdentityVerificationCard() {
             <span>{loading ? 'Loading…' : badge.label}</span>
           </div>
           {status === 'verified' && verifiedAt && (
-            <div style={{ fontSize: 12, color: '#64748b', marginTop: 10 }}>Verified {new Date(verifiedAt).toLocaleDateString('en-IE')}</div>
+            <div style={{ fontSize: 12, color: 'var(--ft-text-tertiary)', marginTop: 10 }}>Verified {new Date(verifiedAt).toLocaleDateString('en-IE')}</div>
           )}
           {attempts > 0 && status !== 'verified' && (
-            <div style={{ fontSize: 12, color: '#64748b', marginTop: 10 }}>Verification attempts: {attempts}</div>
+            <div style={{ fontSize: 12, color: 'var(--ft-text-tertiary)', marginTop: 10 }}>Verification attempts: {attempts}</div>
           )}
       </div>
 
@@ -2023,19 +2050,19 @@ function IdentityVerificationCard() {
         })}
       </div>
 
-      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', background: '#0f172a', border: '1px solid rgba(56,189,248,0.16)', borderRadius: 10, padding: '12px 14px', marginTop: 14, fontSize: 13, lineHeight: 1.6, color: '#94a3b8' }}>
-        <span aria-hidden="true" style={{ color: '#7dd3fc', fontSize: 16, lineHeight: 1.4 }}>🔒</span>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', background: 'var(--ft-bg)', border: '1px solid var(--ft-border)', borderRadius: 10, padding: '12px 14px', marginTop: 14, fontSize: 13, lineHeight: 1.6, color: 'var(--ft-text-secondary)' }}>
+        <span aria-hidden="true" style={{ color: 'var(--ft-accent)', fontSize: 16, lineHeight: 1.4 }}>🔒</span>
         <span>Stripe handles the document check. FreeTrust stores only the verification status, timestamps, and Stripe session ID — never your ID documents.</span>
       </div>
 
-      {message && <div style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 8, padding: '10px 12px', fontSize: 13, color: '#6ee7b7', marginTop: 14 }}>{message}</div>}
-      {error && <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '10px 12px', fontSize: 13, color: '#fca5a5', marginTop: 14 }}>{error}</div>}
+      {message && <div className="settings-status-alert success" style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 8, padding: '10px 12px', fontSize: 13, color: '#6ee7b7', marginTop: 14 }}>{message}</div>}
+      {error && <div className="settings-status-alert error" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '10px 12px', fontSize: 13, color: '#fca5a5', marginTop: 14 }}>{error}</div>}
       {status === 'unconfigured' && (
         <a
           href={setupUrl ?? 'https://dashboard.stripe.com/identity/application'}
           target="_blank"
           rel="noreferrer"
-          style={{ display: 'inline-block', marginTop: 12, color: '#7dd3fc', fontSize: 13, fontWeight: 800 }}
+          style={{ display: 'inline-block', marginTop: 12, color: 'var(--ft-accent)', fontSize: 13, fontWeight: 800 }}
         >
           Complete Stripe Identity setup in Stripe Dashboard ↗
         </a>
@@ -2077,14 +2104,14 @@ function DangerTab({ onDeleted }: { onDeleted: () => void }) {
 
   return (
     <div>
-      <div className="card" style={{ borderColor: '#7f1d1d' }}>
-        <h2 className="section-title" style={{ color: '#f87171' }}>Danger Zone</h2>
+      <div className="card" style={{ borderColor: 'var(--settings-danger-border)' }}>
+        <h2 className="section-title" style={{ color: 'var(--settings-danger)' }}>Danger Zone</h2>
         <p className="section-desc">These actions are irreversible. Please proceed with caution.</p>
 
         <div className="danger-row">
           <div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: '#f1f5f9' }}>Delete your account</div>
-            <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ft-text)' }}>Delete your account</div>
+            <div style={{ fontSize: 12, color: 'var(--ft-text-tertiary)', marginTop: 2 }}>
               Permanently removes your profile and data from FreeTrust.
             </div>
           </div>
@@ -2098,12 +2125,12 @@ function DangerTab({ onDeleted }: { onDeleted: () => void }) {
       {showModal && (
         <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) setShowModal(false) }}>
           <div className="modal-box">
-            <h3 style={{ fontSize: 18, fontWeight: 700, color: '#f87171', marginBottom: 8 }}>Delete account</h3>
-            <p style={{ fontSize: 13, color: '#94a3b8', marginBottom: 16, lineHeight: 1.6 }}>
-              This action <strong style={{ color: '#f1f5f9' }}>cannot be undone</strong>. Your profile, listings, Trust balance, and all associated data will be permanently removed.
+            <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--settings-danger)', marginBottom: 8 }}>Delete account</h3>
+            <p style={{ fontSize: 13, color: 'var(--ft-text-secondary)', marginBottom: 16, lineHeight: 1.6 }}>
+              This action <strong style={{ color: 'var(--ft-text)' }}>cannot be undone</strong>. Your profile, listings, Trust balance, and all associated data will be permanently removed.
             </p>
-            <p style={{ fontSize: 13, color: '#94a3b8', marginBottom: 10 }}>
-              Type <strong style={{ color: '#f87171' }}>DELETE</strong> to confirm:
+            <p style={{ fontSize: 13, color: 'var(--ft-text-secondary)', marginBottom: 10 }}>
+              Type <strong style={{ color: 'var(--settings-danger)' }}>DELETE</strong> to confirm:
             </p>
             <input
               className="field-input"
@@ -2112,11 +2139,11 @@ function DangerTab({ onDeleted }: { onDeleted: () => void }) {
               placeholder="DELETE"
               style={{ marginBottom: 12 }}
             />
-            {error && <p style={{ color: '#f87171', fontSize: 12, marginBottom: 10 }}>{error}</p>}
+            {error && <p style={{ color: 'var(--settings-danger)', fontSize: 12, marginBottom: 10 }}>{error}</p>}
             <div className="modal-actions">
               <button
                 onClick={() => { setShowModal(false); setConfirmText(''); setError('') }}
-                style={{ background: 'transparent', border: '1px solid #334155', color: '#94a3b8', borderRadius: 8, padding: '8px 16px', fontSize: 14, cursor: 'pointer' }}
+                style={{ background: 'transparent', border: '1px solid var(--ft-border-strong)', color: 'var(--ft-text-secondary)', borderRadius: 8, padding: '8px 16px', fontSize: 14, cursor: 'pointer' }}
               >
                 Cancel
               </button>

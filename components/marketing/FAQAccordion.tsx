@@ -19,9 +19,10 @@ export default function FAQAccordion({ items }: { items: readonly FAQItem[] }) {
 
   return (
     <div
+      className="ft-faq-accordion"
       style={{
-        background: '#1e293b',
-        border: '1px solid rgba(56,189,248,0.1)',
+        background: 'var(--ft-surface)',
+        border: '1px solid var(--ft-border)',
         borderRadius: 14,
         overflow: 'hidden',
       }}
@@ -54,7 +55,7 @@ export default function FAQAccordion({ items }: { items: readonly FAQItem[] }) {
                   padding:        '1rem 1.25rem',
                   background:     'transparent',
                   border:         'none',
-                  color:          '#f1f5f9',
+                   color:          'var(--ft-text)',
                   fontSize:       '0.95rem',
                   fontWeight:     700,
                   textAlign:      'left',
@@ -96,7 +97,7 @@ export default function FAQAccordion({ items }: { items: readonly FAQItem[] }) {
                 <div
                   style={{
                     padding:    '0 1.25rem 1.1rem',
-                    color:      '#94a3b8',
+                    color:      'var(--ft-text-secondary)',
                     fontSize:   '0.88rem',
                     lineHeight: 1.65,
                   }}

@@ -158,7 +158,7 @@ export default function AccountingPage() {
           <button
             onClick={() => exportCSV()}
             style={{
-              padding: '0.5rem 1rem', background: '#10b981', color: 'var(--ft-bg)',
+              padding: '0.5rem 1rem', background: '#10b981', color: '#0f172a',
               border: 'none', borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontSize: '0.875rem',
             }}
           >
@@ -182,7 +182,7 @@ export default function AccountingPage() {
       {!loading && error && (
         <div style={{
           background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)',
-          borderRadius: 10, padding: '1rem 1.25rem', color: '#fca5a5', fontSize: 14,
+          borderRadius: 10, padding: '1rem 1.25rem', color: 'var(--ft-danger-text)', fontSize: 14,
           marginBottom: '1.5rem',
         }}>
           ⚠️ {error}
@@ -201,7 +201,7 @@ export default function AccountingPage() {
           </p>
           <Link href="/browse" style={{
             display: 'inline-block', padding: '0.6rem 1.25rem',
-            background: '#10b981', color: 'var(--ft-bg)', borderRadius: 8,
+            background: '#10b981', color: '#0f172a', borderRadius: 8,
             fontWeight: 700, fontSize: 14, textDecoration: 'none',
           }}>
             Browse listings →
@@ -216,8 +216,8 @@ export default function AccountingPage() {
             {[
               { label: 'Gross Sales', value: euro(summary.totals.grossCents), color: 'var(--ft-accent)', icon: '💰' },
               { label: 'Platform Fees', value: euro(summary.totals.feeCents), color: 'var(--ft-danger)', icon: '🏷' },
-              { label: 'Net Earnings', value: euro(summary.totals.netCents), color: '#10b981', icon: '✅' },
-              { label: 'Orders', value: String(summary.totals.orders), color: '#a78bfa', icon: '📦' },
+              { label: 'Net Earnings', value: euro(summary.totals.netCents), color: 'var(--ft-money-text)', icon: '✅' },
+              { label: 'Orders', value: String(summary.totals.orders), color: 'var(--ft-violet-text)', icon: '📦' },
             ].map(card => (
               <div key={card.label} style={{
                 background: 'var(--ft-surface)', borderRadius: 12, padding: '1rem',
@@ -255,20 +255,20 @@ export default function AccountingPage() {
                           background: isCurrent ? 'rgba(16,185,129,0.05)' : 'transparent',
                         }}
                       >
-                        <td style={{ padding: '0.65rem 1rem', color: isCurrent ? '#10b981' : 'var(--ft-text)', fontWeight: isCurrent ? 700 : 400 }}>
+                        <td style={{ padding: '0.65rem 1rem', color: isCurrent ? 'var(--ft-money-text)' : 'var(--ft-text)', fontWeight: isCurrent ? 700 : 400 }}>
                           {row.monthName} {isCurrent ? '← current' : ''}
                         </td>
                         <td style={{ padding: '0.65rem 1rem', color: row.orders > 0 ? 'var(--ft-text)' : 'var(--ft-border-strong)' }}>{row.orders}</td>
                         <td style={{ padding: '0.65rem 1rem', color: row.grossCents > 0 ? 'var(--ft-accent)' : 'var(--ft-border-strong)' }}>{row.grossCents > 0 ? euro(row.grossCents) : '—'}</td>
                         <td style={{ padding: '0.65rem 1rem', color: row.feeCents > 0 ? 'var(--ft-danger)' : 'var(--ft-border-strong)' }}>{row.feeCents > 0 ? euro(row.feeCents) : '—'}</td>
-                        <td style={{ padding: '0.65rem 1rem', color: row.netCents > 0 ? '#10b981' : 'var(--ft-border-strong)', fontWeight: row.netCents > 0 ? 700 : 400 }}>{row.netCents > 0 ? euro(row.netCents) : '—'}</td>
+                        <td style={{ padding: '0.65rem 1rem', color: row.netCents > 0 ? 'var(--ft-money-text)' : 'var(--ft-border-strong)', fontWeight: row.netCents > 0 ? 700 : 400 }}>{row.netCents > 0 ? euro(row.netCents) : '—'}</td>
                         <td style={{ padding: '0.65rem 1rem', textAlign: 'center' }}>
                           {row.orders > 0 ? (
                             <button
                               onClick={() => exportCSV(row.month)}
                               style={{
                                 padding: '0.3rem 0.6rem', background: 'rgba(16,185,129,0.1)',
-                                color: '#10b981', border: '1px solid rgba(16,185,129,0.25)', borderRadius: 6,
+                                color: 'var(--ft-money-text)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: 6,
                                 fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600,
                               }}
                             >
@@ -292,7 +292,7 @@ export default function AccountingPage() {
             {summary.recentInvoices.length === 0 ? (
               <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--ft-text-tertiary)' }}>
                 No completed orders in {year} yet.{' '}
-                <Link href="/browse" style={{ color: '#10b981' }}>Browse listings →</Link>
+                <Link href="/browse" style={{ color: 'var(--ft-money-text)' }}>Browse listings →</Link>
               </div>
             ) : (
               <div style={{ overflowX: 'auto' }}>
@@ -307,11 +307,11 @@ export default function AccountingPage() {
                   <tbody>
                     {summary.recentInvoices.map(inv => (
                       <tr key={inv.id} style={{ borderBottom: '1px solid rgba(148,163,184,0.05)' }}>
-                        <td style={{ padding: '0.65rem 1rem', color: '#a78bfa', fontWeight: 600 }}>{inv.invoiceNumber ?? inv.id.slice(0, 8).toUpperCase()}</td>
+                        <td style={{ padding: '0.65rem 1rem', color: 'var(--ft-violet-text)', fontWeight: 600 }}>{inv.invoiceNumber ?? inv.id.slice(0, 8).toUpperCase()}</td>
                         <td style={{ padding: '0.65rem 1rem', color: 'var(--ft-text-secondary)' }}>{formatDate(inv.date)}</td>
                         <td style={{ padding: '0.65rem 1rem', color: 'var(--ft-text)', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.itemTitle as string}</td>
                         <td style={{ padding: '0.65rem 1rem', color: 'var(--ft-text-secondary)' }}>{inv.buyerName}</td>
-                        <td style={{ padding: '0.65rem 1rem', color: '#10b981', fontWeight: 700 }}>{euro(inv.netCents)}</td>
+                        <td style={{ padding: '0.65rem 1rem', color: 'var(--ft-money-text)', fontWeight: 700 }}>{euro(inv.netCents)}</td>
                         <td style={{ padding: '0.65rem 1rem', textAlign: 'center' }}>
                           <button
                             onClick={() => downloadInvoice(inv.id)}

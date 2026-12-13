@@ -234,7 +234,7 @@ export default function JobDetailPage() {
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
                 <div style={{
                   width: 48, height: 48, borderRadius: 10, overflow: 'hidden', flexShrink: 0,
-                  background: 'rgba(15,23,42,0.8)', border: '1px solid rgba(148,163,184,0.15)',
+                  background: 'var(--ft-surface)', border: '1px solid var(--ft-border)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}>
                   {job.company_logo_url ? (

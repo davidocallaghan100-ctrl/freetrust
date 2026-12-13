@@ -487,7 +487,7 @@ export default function MessageDrawer({
           gap: 0.75rem;
           padding: 0.9rem 1rem;
           border-bottom: 1px solid rgba(56,189,248,0.1);
-          background: #111827;
+          background: var(--ft-surface);
         }
         .drawer-body {
           flex: 1;
@@ -509,7 +509,7 @@ export default function MessageDrawer({
           padding: 0.75rem;
           padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));
           border-top: 1px solid rgba(56,189,248,0.1);
-          background: #111827;
+          background: var(--ft-surface);
           position: relative;
           z-index: 10001;
         }
@@ -519,7 +519,7 @@ export default function MessageDrawer({
           min-width: 0;
           flex-shrink: 0;
           border-top: 1px solid rgba(56,189,248,0.1);
-          background: #111827;
+          background: var(--ft-surface);
           position: relative;
           z-index: 10001;
         }
@@ -536,7 +536,7 @@ export default function MessageDrawer({
           max-width: 100%;
           border: 1px solid rgba(52,211,153,0.2);
           border-radius: 999px;
-          background: rgba(30,41,59,0.92);
+          background: var(--ft-surface);
           color: var(--ft-text-secondary);
           padding: 0.32rem 0.45rem 0.32rem 0.6rem;
           font-size: 0.7rem;
@@ -545,7 +545,7 @@ export default function MessageDrawer({
           border: none;
           border-radius: 999px;
           background: rgba(248,113,113,0.15);
-          color: #fca5a5;
+          color: var(--ft-danger);
           width: 22px;
           height: 22px;
           cursor: pointer;
@@ -605,19 +605,64 @@ export default function MessageDrawer({
           overflow-wrap: anywhere;
         }
         .drawer-bubble.sent { background: #34d399; color: var(--ft-bg); border-bottom-right-radius: 4px; }
-        .drawer-bubble.recv { background: var(--ft-surface); color: #e2e8f0; border-bottom-left-radius: 4px; border: 1px solid rgba(56,189,248,0.1); }
+        .drawer-bubble.recv { background: var(--ft-surface); color: var(--ft-text); border-bottom-left-radius: 4px; border: 1px solid rgba(56,189,248,0.1); }
         .drawer-bubble.gif-only { padding: 0; background: transparent; border: none; max-width: min(80%, 250px); }
         .drawer-bubble.pending { opacity: 0.6; }
         .drawer-message-highlight .drawer-bubble { box-shadow: 0 0 0 3px rgba(251,191,36,0.55); }
         .drawer-reply-action { align-self: center; border: none; background: transparent; color: var(--ft-text-tertiary); cursor: pointer; font-size: 0.7rem; padding: 0.2rem 0.35rem; }
-        .drawer-reply-action:hover { color: #34d399; }
+        .drawer-reply-action:hover { color: var(--ft-accent); }
         .drawer-quote { border-left: 3px solid rgba(52,211,153,0.62); border-radius: 8px; padding: 0.35rem 0.5rem; margin-bottom: 0.42rem; background: rgba(15,23,42,0.18); color: inherit; width: 100%; text-align: left; cursor: pointer; font: inherit; }
         .drawer-quote-label { display: block; font-size: 0.66rem; font-weight: 800; opacity: 0.75; margin-bottom: 0.1rem; }
         .drawer-quote-text { display: block; font-size: 0.76rem; opacity: 0.86; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .drawer-reply-preview { margin: 0.65rem 0.75rem 0; border: 1px solid rgba(52,211,153,0.22); border-radius: 12px; background: rgba(30,41,59,0.92); padding: 0.55rem 0.65rem; display: flex; gap: 0.65rem; align-items: center; }
-        .drawer-reply-preview-main { flex: 1; min-width: 0; }
-        .drawer-reply-cancel { border: none; background: transparent; color: var(--ft-text-secondary); font-size: 1.15rem; cursor: pointer; }
-      `}</style>
+         .drawer-reply-preview { margin: 0.65rem 0.75rem 0; border: 1px solid rgba(52,211,153,0.22); border-radius: 12px; background: var(--ft-surface); padding: 0.55rem 0.65rem; display: flex; gap: 0.65rem; align-items: center; }
+         .drawer-reply-preview-main { flex: 1; min-width: 0; }
+         .drawer-reply-cancel { border: none; background: transparent; color: var(--ft-text-secondary); font-size: 1.15rem; cursor: pointer; }
+         [data-theme="light"] .drawer-panel .drawer-header,
+         [data-theme="light"] .drawer-panel .drawer-input-row,
+         [data-theme="light"] .drawer-panel .drawer-input-stack {
+           background: #fff;
+           border-color: var(--ft-border);
+         }
+         [data-theme="light"] .drawer-panel .drawer-attach {
+           background: var(--ft-accent-soft);
+           border-color: var(--ft-panel-border);
+           color: var(--ft-accent);
+         }
+         [data-theme="light"] .drawer-panel .drawer-textarea {
+           background: #fff;
+           border-color: var(--ft-border-strong);
+           color: var(--ft-text);
+           -webkit-text-fill-color: var(--ft-text);
+           caret-color: var(--ft-accent);
+         }
+         [data-theme="light"] .drawer-panel .drawer-textarea:focus {
+           border-color: var(--ft-accent);
+           box-shadow: 0 0 0 3px var(--ft-accent-soft);
+         }
+         [data-theme="light"] .drawer-panel .drawer-send,
+         [data-theme="light"] .drawer-panel .drawer-bubble.sent {
+           background: var(--ft-accent);
+           color: #fff;
+         }
+         [data-theme="light"] .drawer-panel .drawer-bubble.recv {
+           background: var(--ft-surface);
+           border-color: var(--ft-border);
+           color: var(--ft-text);
+         }
+         [data-theme="light"] .drawer-panel .drawer-attachment-chip,
+         [data-theme="light"] .drawer-panel .drawer-reply-preview {
+           background: var(--ft-surface);
+           border-color: var(--ft-border);
+           color: var(--ft-text-secondary);
+         }
+         [data-theme="light"] .drawer-panel .drawer-quote {
+           background: var(--ft-accent-soft);
+           border-left-color: var(--ft-accent);
+         }
+         [data-theme="light"] .drawer-panel .drawer-reply-action:hover {
+           color: var(--ft-accent);
+         }
+       `}</style>
 
       <div className="drawer-backdrop" onClick={close} />
 
@@ -674,7 +719,7 @@ export default function MessageDrawer({
                 padding:       '0.75rem 0.9rem',
                 marginBottom:  '0.85rem',
                 fontSize:      '0.8rem',
-                color:         '#fca5a5',
+                 color:         'var(--ft-danger)',
                 lineHeight:    1.5,
                 wordBreak:     'break-word',
               }}
@@ -692,7 +737,7 @@ export default function MessageDrawer({
                 aria-hidden="true"
                 style={{
                   width: 24, height: 24, margin: '0 auto 0.6rem',
-                  border: '3px solid rgba(52,211,153,0.2)',
+                   border: '3px solid var(--ft-accent-soft)',
                   borderTopColor: '#34d399',
                   borderRadius: '50%',
                   animation: 'spin 0.7s linear infinite',
@@ -768,7 +813,7 @@ export default function MessageDrawer({
           {replyingTo && (
             <div className="drawer-reply-preview" role="status">
               <div className="drawer-reply-preview-main">
-                <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#34d399' }}>Replying to {replyingTo.sender_id === currentUserId ? 'your message' : (recipient?.full_name || 'member')}</div>
+                <div style={{ fontSize: '0.7rem', fontWeight: 800, color: 'var(--ft-accent)' }}>Replying to {replyingTo.sender_id === currentUserId ? 'your message' : (recipient?.full_name || 'member')}</div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--ft-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {replyingTo.content || (replyingTo.attachments?.length ? 'Attachment' : 'Message')}
                 </div>
@@ -795,7 +840,7 @@ export default function MessageDrawer({
             </div>
           )}
           {selectedGif && (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: 6, borderRadius: 14, border: '1px solid rgba(52,211,153,0.24)', background: 'rgba(15,23,42,0.72)', alignSelf: 'flex-start' }}>
+           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: 6, borderRadius: 14, border: '1px solid rgba(52,211,153,0.24)', background: 'var(--ft-surface)', alignSelf: 'flex-start' }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={selectedGif.previewUrl} alt={selectedGif.title} style={{ width: 88, height: 66, borderRadius: 10, objectFit: 'cover', display: 'block' }} />
               <span style={{ maxWidth: 150, color: 'var(--ft-text-secondary)', fontSize: 12, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selectedGif.title || 'GIF'}</span>

@@ -273,11 +273,11 @@ export default function NewRentSharePage() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
             <div>
               <label style={labelStyle}>Available From</label>
-              <input type="date" value={availableFrom} onChange={e => setAvailableFrom(e.target.value)} style={{ ...inputStyle, colorScheme: 'dark' }} />
+              <input type="date" value={availableFrom} onChange={e => setAvailableFrom(e.target.value)} style={inputStyle} />
             </div>
             <div>
               <label style={labelStyle}>Available To</label>
-              <input type="date" value={availableTo} onChange={e => setAvailableTo(e.target.value)} style={{ ...inputStyle, colorScheme: 'dark' }} />
+              <input type="date" value={availableTo} onChange={e => setAvailableTo(e.target.value)} style={inputStyle} />
             </div>
           </div>
 

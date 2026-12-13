@@ -310,14 +310,14 @@ export default function EditListingPage() {
   }
 
   // ─── Theme ─────────────────────────────────────────────────────────────────
-  const bg = '#030712'
-  const card = '#111827'
-  const border = 'rgba(139,92,246,0.2)'
-  const accent = '#8b5cf6'
+  const bg = 'var(--ft-product-page-bg)'
+  const card = 'var(--ft-product-page-card)'
+  const border = 'var(--ft-product-page-control-border)'
+  const accent = 'var(--ft-product-page-accent)'
   const text = 'var(--ft-text)'
   const muted = 'var(--ft-text-tertiary)'
   const inputStyle = {
-    width: '100%', background: '#1f2937', border: '1px solid rgba(139,92,246,0.2)',
+    width: '100%', background: 'var(--ft-product-page-input-bg)', border: '1px solid var(--ft-product-page-control-border)',
     borderRadius: 10, padding: '0.75rem 1rem', color: text, fontSize: '0.9rem',
     outline: 'none', boxSizing: 'border-box' as const,
   }
@@ -351,7 +351,7 @@ export default function EditListingPage() {
   return (
     <main className="ft-page-content" style={{ minHeight: '100vh', background: bg, color: text, fontFamily: 'system-ui, sans-serif', paddingBottom: 100 }}>
       <style>{`
-        input:focus, textarea:focus, select:focus { border-color: ${accent} !important; box-shadow: 0 0 0 3px rgba(139,92,246,0.15); }
+        input:focus, textarea:focus, select:focus { border-color: ${accent} !important; box-shadow: 0 0 0 3px var(--ft-product-page-accent-focus); }
         .img-thumb:hover .img-remove { opacity: 1 !important; }
       `}</style>
 
@@ -360,7 +360,7 @@ export default function EditListingPage() {
         {/* Header — flexWrap so the title drops to its own line on
             very narrow viewports instead of overflowing or clipping. */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2rem', flexWrap: 'wrap' }}>
-          <button onClick={() => router.back()} style={{ background: '#1f2937', border: `1px solid ${border}`, borderRadius: 10, padding: '0.5rem 1rem', color: text, fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}>
+          <button onClick={() => router.back()} style={{ background: 'var(--ft-product-page-input-bg)', border: `1px solid ${border}`, borderRadius: 10, padding: '0.5rem 1rem', color: text, fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}>
             ← Back
           </button>
           <h1 style={{ fontSize: '1.4rem', fontWeight: 900, margin: 0 }}>Edit listing</h1>
@@ -417,7 +417,7 @@ export default function EditListingPage() {
             style={{ display: 'none' }}
           />
           <button onClick={() => fileInputRef.current?.click()} disabled={uploading}
-            style={{ background: 'rgba(139,92,246,0.1)', border: `1.5px dashed ${border}`, borderRadius: 10, padding: '0.75rem 1.25rem', color: uploading ? muted : accent, fontSize: '0.85rem', fontWeight: 600, cursor: uploading ? 'wait' : 'pointer', width: '100%' }}>
+            style={{ background: 'var(--ft-product-page-accent-soft)', border: `1.5px dashed ${border}`, borderRadius: 10, padding: '0.75rem 1.25rem', color: uploading ? muted : accent, fontSize: '0.85rem', fontWeight: 600, cursor: uploading ? 'wait' : 'pointer', width: '100%' }}>
             {uploading ? '⏳ Uploading…' : '+ Add photo'}
           </button>
         </section>

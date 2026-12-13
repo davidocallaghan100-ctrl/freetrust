@@ -66,7 +66,11 @@ export default function AboutPage() {
   }
 
   return (
-    <main id="main-content" style={{ minHeight: '100vh', padding: '96px 20px 48px', background: 'var(--ft-bg)', color: '#f8fafc' }}>
+    <main id="main-content" className="ft-about-page" style={{ minHeight: '100vh', padding: '96px 20px 48px', background: 'var(--ft-bg)', color: 'var(--ft-about-text)' }}>
+      <style>{`
+        .ft-about-page { --ft-about-text: #f8fafc; }
+        [data-theme="light"] .ft-about-page { --ft-about-text: var(--ft-text); }
+      `}</style>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
       <section style={{ maxWidth: 980, margin: '0 auto' }}>
         <p style={{ color: 'var(--ft-accent)', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', fontSize: 12 }}>About FreeTrust</p>
@@ -83,7 +87,7 @@ export default function AboutPage() {
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(230px,1fr))', gap: 14, marginTop: 42 }}>
           {sections.map(([title, body]) => (
-            <article key={title} style={{ background: 'rgba(15,23,42,0.72)', border: '1px solid rgba(148,163,184,0.18)', borderRadius: 18, padding: 20 }}>
+            <article key={title} style={{ background: 'var(--ft-card-bg)', border: '1px solid var(--ft-card-border)', borderRadius: 18, padding: 20 }}>
               <h2 style={{ margin: '0 0 8px', fontSize: '1.05rem' }}>{title}</h2>
               <p style={{ margin: 0, color: 'var(--ft-text-secondary)', lineHeight: 1.6, fontSize: '0.94rem' }}>{body}</p>
             </article>

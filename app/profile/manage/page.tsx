@@ -236,14 +236,14 @@ export default function ManageListingsPage() {
             {items.map(item => {
               const st = STATUS_STYLE[item.status] ?? STATUS_STYLE.active
               return (
-                <div key={item.id} style={{ background: 'rgba(30,41,59,0.6)', border: '1px solid rgba(148,163,184,0.15)', borderRadius: 14, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                <div key={item.id} style={{ background: 'var(--ft-surface)', border: '1px solid var(--ft-border)', borderRadius: 14, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                   {/* Thumbnail */}
                   {item.thumbnail_url ? (
                     <div style={{ height: 140, background: 'var(--ft-bg)', overflow: 'hidden' }}>
                       <img src={item.thumbnail_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     </div>
                   ) : (
-                    <div style={{ height: 100, background: 'rgba(15,23,42,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36 }}>
+                    <div style={{ height: 100, background: 'var(--ft-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36 }}>
                       {item.type === 'service' ? '🛠' : item.type === 'product' ? '📦' : '♻️'}
                     </div>
                   )}

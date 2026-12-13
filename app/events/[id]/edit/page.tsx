@@ -113,14 +113,14 @@ export default function EditEventPage() {
   }
 
   // ─── Theme ─────────────────────────────────────────────────────────────────
-  const bg = '#030712'
-  const card = '#111827'
-  const border = 'rgba(139,92,246,0.2)'
-  const accent = '#8b5cf6'
+  const bg = 'var(--ft-bg)'
+  const card = 'var(--ft-surface)'
+  const border = 'var(--ft-border-strong)'
+  const accent = 'var(--ft-accent)'
   const text = 'var(--ft-text)'
   const muted = 'var(--ft-text-tertiary)'
   const inputStyle = {
-    width: '100%', background: '#1f2937', border: '1px solid rgba(139,92,246,0.2)',
+    width: '100%', background: 'var(--ft-bg)', border: '1px solid var(--ft-border-strong)',
     borderRadius: 10, padding: '0.75rem 1rem', color: text, fontSize: '0.9rem',
     outline: 'none', boxSizing: 'border-box' as const,
   }
@@ -153,12 +153,12 @@ export default function EditEventPage() {
 
   return (
     <main className="ft-page-content" style={{ minHeight: '100vh', background: bg, color: text, fontFamily: 'system-ui, sans-serif', paddingBottom: 100 }}>
-      <style>{`input:focus, textarea:focus, select:focus { border-color: ${accent} !important; box-shadow: 0 0 0 3px rgba(139,92,246,0.15); }`}</style>
+      <style>{`input:focus, textarea:focus, select:focus { border-color: ${accent} !important; box-shadow: 0 0 0 3px var(--ft-accent-soft); }`}</style>
 
       <div style={{ maxWidth: 600, margin: '0 auto', padding: '0 1.25rem' }}>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2rem' }}>
-          <button onClick={() => router.back()} style={{ background: '#1f2937', border: `1px solid ${border}`, borderRadius: 10, padding: '0.5rem 1rem', color: text, fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}>← Back</button>
+          <button onClick={() => router.back()} style={{ background: 'var(--ft-surface)', border: `1px solid ${border}`, borderRadius: 10, padding: '0.5rem 1rem', color: text, fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}>← Back</button>
           <h1 style={{ fontSize: '1.4rem', fontWeight: 900, margin: 0 }}>Edit event</h1>
         </div>
 
@@ -199,7 +199,7 @@ export default function EditEventPage() {
           <div style={{ display: 'flex', gap: '0.75rem' }}>
             {[{ label: '💻 Online', val: true }, { label: '📍 In Person', val: false }].map(({ label, val }) => (
               <button key={label} onClick={() => set('is_online', val)}
-                style={{ flex: 1, padding: '0.65rem', borderRadius: 10, border: `1.5px solid ${form.is_online === val ? accent : border}`, background: form.is_online === val ? 'rgba(139,92,246,0.12)' : '#1f2937', color: form.is_online === val ? accent : 'var(--ft-text-secondary)', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer' }}>
+                style={{ flex: 1, padding: '0.65rem', borderRadius: 10, border: `1.5px solid ${form.is_online === val ? accent : border}`, background: form.is_online === val ? 'var(--ft-accent-soft)' : 'var(--ft-surface)', color: form.is_online === val ? accent : 'var(--ft-text-secondary)', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer' }}>
                 {label}
               </button>
             ))}

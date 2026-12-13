@@ -111,6 +111,23 @@ export default function IntegrationsTab() {
         .integration-action:disabled { opacity: 0.6; cursor: wait; }
         .integration-native { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: rgba(14,116,144,0.1); border: 1px solid rgba(56,189,248,0.2); border-radius: 12px; padding: 14px; margin-top: 12px; }
         .integration-native-link { color: #7dd3fc; font-size: 12px; font-weight: 800; text-decoration: none; white-space: nowrap; }
+        [data-theme="light"] .integrations-hero { background: linear-gradient(135deg, #eff6ff, #ffffff 62%, #f0f9ff); border-color: #bfdbfe; }
+        [data-theme="light"] .integrations-mark { background: #eff6ff; border-color: #bfdbfe; color: #0369a1; box-shadow: none; }
+        [data-theme="light"] .integrations-pill { background: #ffffff; border-color: #dbeafe; color: #334155; }
+        [data-theme="light"] .integration-card { background: #ffffff; border-color: #dbe3ee; box-shadow: 0 2px 8px rgba(15,23,42,0.04); }
+        [data-theme="light"] .integration-app-icon { background: #f1f5f9; border-color: #e2e8f0; }
+        [data-theme="light"] .integration-status { color: #64748b; }
+        [data-theme="light"] .integration-status.active { color: #047857; }
+        [data-theme="light"] .integration-status.pending, [data-theme="light"] .integration-status.revoked { color: #a16207; }
+        [data-theme="light"] .integration-status.error { color: #b91c1c; }
+        [data-theme="light"] .integration-capability { color: #475569; background: #f8fafc; border-color: #e2e8f0; }
+        [data-theme="light"] .integration-action-primary { background: #0369a1; border-color: #0369a1; color: #ffffff; }
+        [data-theme="light"] .integration-action-secondary { background: #ffffff; color: #0369a1; border-color: #93c5fd; }
+        [data-theme="light"] .integration-native { background: #eff6ff; border-color: #bfdbfe; }
+        [data-theme="light"] .integration-native-link { color: #0369a1; }
+        [data-theme="light"] .integration-notice.success { background: #ecfdf5 !important; border-color: #a7f3d0 !important; color: #047857 !important; }
+        [data-theme="light"] .integration-notice.error { background: #fef2f2 !important; border-color: #fecaca !important; color: #b91c1c !important; }
+        [data-theme="light"] .integration-config-alert { background: #fffbeb !important; border-color: #fde68a !important; color: #92400e !important; }
         @media (max-width: 640px) { .integrations-hero { padding: 18px; } .integrations-grid { grid-template-columns: 1fr; } .integration-native { align-items: flex-start; flex-direction: column; } }
       `}</style>
 
@@ -126,11 +143,11 @@ export default function IntegrationsTab() {
       </section>
 
       {notice && (
-        <div style={{ marginBottom: 16, padding: '11px 13px', borderRadius: 10, border: `1px solid ${notice.tone === 'success' ? 'rgba(52,211,153,0.32)' : 'rgba(248,113,113,0.34)'}`, background: notice.tone === 'success' ? 'rgba(16,185,129,0.08)' : 'rgba(127,29,29,0.2)', color: notice.tone === 'success' ? '#86efac' : '#fecaca', fontSize: 13 }}>{notice.text}</div>
+        <div className={`integration-notice ${notice.tone}`} style={{ marginBottom: 16, padding: '11px 13px', borderRadius: 10, border: `1px solid ${notice.tone === 'success' ? 'rgba(52,211,153,0.32)' : 'rgba(248,113,113,0.34)'}`, background: notice.tone === 'success' ? 'rgba(16,185,129,0.08)' : 'rgba(127,29,29,0.2)', color: notice.tone === 'success' ? '#86efac' : '#fecaca', fontSize: 13 }}>{notice.text}</div>
       )}
 
       {!configured && (
-        <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(251,191,36,0.28)', background: 'rgba(120,53,15,0.18)', color: '#fde68a', fontSize: 13, lineHeight: 1.5 }}>
+        <div className="integration-config-alert" style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(251,191,36,0.28)', background: 'rgba(120,53,15,0.18)', color: '#fde68a', fontSize: 13, lineHeight: 1.5 }}>
           App connections are being prepared. Composio still needs to be enabled on the FreeTrust server before a member can connect an app.
         </div>
       )}
@@ -139,7 +156,7 @@ export default function IntegrationsTab() {
         <h2 className="section-title">Available integrations</h2>
         <p className="section-desc">Choose an app to connect. FreeTrust only requests the permissions needed for the supported workflow.</p>
         {loading ? (
-          <div style={{ color: '#94a3b8', fontSize: 13, padding: '16px 0' }}>Checking your connections…</div>
+          <div style={{ color: 'var(--ft-text-secondary)', fontSize: 13, padding: '16px 0' }}>Checking your connections…</div>
         ) : (
           <div className="integrations-grid">
             {providers.map((provider) => {
@@ -151,12 +168,12 @@ export default function IntegrationsTab() {
                   <div className="integration-card-top">
                     <span className="integration-app-icon" style={{ color: provider.tone }}>{provider.icon}</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ color: '#f1f5f9', fontWeight: 800, fontSize: 14 }}>{provider.name}</div>
+                      <div style={{ color: 'var(--ft-text)', fontWeight: 800, fontSize: 14 }}>{provider.name}</div>
                       <div className={`integration-status ${provider.status}`}>{connected ? '✓ ' : ''}{STATUS_COPY[provider.status]}</div>
                     </div>
                   </div>
-                  <p style={{ color: '#94a3b8', fontSize: 12, lineHeight: 1.45, minHeight: 52, margin: '12px 0 0' }}>{provider.description}</p>
-                  {provider.accountName && connected && <div style={{ color: '#64748b', fontSize: 11, marginTop: 8, overflowWrap: 'anywhere' }}>{provider.accountName}</div>}
+                  <p style={{ color: 'var(--ft-text-secondary)', fontSize: 12, lineHeight: 1.45, minHeight: 52, margin: '12px 0 0' }}>{provider.description}</p>
+                  {provider.accountName && connected && <div style={{ color: 'var(--ft-text-tertiary)', fontSize: 11, marginTop: 8, overflowWrap: 'anywhere' }}>{provider.accountName}</div>}
                   <div className="integration-capabilities">{provider.capabilities.map((capability) => <span className="integration-capability" key={capability}>{capability}</span>)}</div>
                   <button
                     type="button"
@@ -174,14 +191,14 @@ export default function IntegrationsTab() {
 
         <div className="integration-native">
           <div>
-            <div style={{ color: '#f1f5f9', fontSize: 13, fontWeight: 800 }}>📅 Google Calendar</div>
-            <div style={{ color: '#94a3b8', fontSize: 12, lineHeight: 1.45, marginTop: 3 }}>Connected directly through FreeTrust for your gigs, events, and reminders.</div>
+            <div style={{ color: 'var(--ft-text)', fontSize: 13, fontWeight: 800 }}>📅 Google Calendar</div>
+            <div style={{ color: 'var(--ft-text-secondary)', fontSize: 12, lineHeight: 1.45, marginTop: 3 }}>Connected directly through FreeTrust for your gigs, events, and reminders.</div>
           </div>
           <Link className="integration-native-link" href="/settings/calendar">Manage Calendar →</Link>
         </div>
       </div>
 
-      <p style={{ color: '#64748b', fontSize: 11, lineHeight: 1.5, textAlign: 'center', margin: '18px 8px 0' }}>Connections are encrypted and scoped to your account. FreeTrust does not receive or display your app passwords.</p>
+      <p style={{ color: 'var(--ft-text-tertiary)', fontSize: 11, lineHeight: 1.5, textAlign: 'center', margin: '18px 8px 0' }}>Connections are encrypted and scoped to your account. FreeTrust does not receive or display your app passwords.</p>
     </div>
   )
 }

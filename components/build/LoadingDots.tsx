@@ -8,7 +8,7 @@ import type { CSSProperties } from 'react'
 // @keyframes convention already used elsewhere in the app (see
 // CheckoutSuccessContent.tsx, ProfilePage.tsx spin animations) rather than
 // styled-jsx or an icon library.
-export default function BuildLoadingDots({ color = '#8ca7b5', size = 5 }: { color?: string; size?: number }) {
+export default function BuildLoadingDots({ color = 'var(--build-muted, #8ca7b5)', size = 5 }: { color?: string; size?: number }) {
   const dotStyle = (delaySeconds: number): CSSProperties => ({
     width: size,
     height: size,

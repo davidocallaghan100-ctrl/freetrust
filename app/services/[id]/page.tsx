@@ -85,7 +85,7 @@ function Stars({ rating, size = 14 }: { rating: number; size?: number }) {
   return (
     <span style={{ display: 'inline-flex', gap: '1px' }}>
       {[1, 2, 3, 4, 5].map(n => (
-        <span key={n} style={{ color: n <= Math.round(rating) ? '#fbbf24' : 'var(--ft-border-strong)', fontSize: size + 'px' }}>★</span>
+        <span key={n} style={{ color: n <= Math.round(rating) ? 'var(--ft-warning-text)' : 'var(--ft-border-strong)', fontSize: size + 'px' }}>★</span>
       ))}
     </span>
   )
@@ -133,7 +133,7 @@ function BookCard({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onSelectPackage(option.key)}
-                    style={{ minHeight: 48, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, textAlign: 'left', padding: '10px 12px', borderRadius: 10, border: selected ? '1px solid var(--ft-accent)' : '1px solid var(--ft-border-strong)', background: selected ? 'rgba(56,189,248,0.1)' : 'rgba(15,23,42,0.28)', color: 'var(--ft-text)', cursor: 'pointer', fontFamily: 'inherit' }}
+                    style={{ minHeight: 48, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, textAlign: 'left', padding: '10px 12px', borderRadius: 10, border: selected ? '1px solid var(--ft-accent)' : '1px solid var(--ft-border-strong)', background: selected ? 'rgba(56,189,248,0.1)' : 'var(--sd-package-option-bg)', color: 'var(--ft-text)', cursor: 'pointer', fontFamily: 'inherit' }}
                   >
                     <span style={{ display: 'flex', alignItems: 'flex-start', gap: 9, minWidth: 0 }}>
                       <span aria-hidden="true" style={{ width: 17, height: 17, borderRadius: '50%', border: selected ? '5px solid var(--ft-accent)' : '1.5px solid var(--ft-text-tertiary)', flexShrink: 0 }} />
@@ -142,7 +142,7 @@ function BookCard({
                         {teaser && <span style={{ color: 'var(--ft-text-tertiary)', fontSize: 11, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' } as React.CSSProperties}>{teaser}</span>}
                       </span>
                     </span>
-                    <span style={{ color: '#34d399', fontSize: 15, fontWeight: 800, whiteSpace: 'nowrap' }}>{format(option.price, currency)}</span>
+                    <span style={{ color: 'var(--ft-success-text)', fontSize: 15, fontWeight: 800, whiteSpace: 'nowrap' }}>{format(option.price, currency)}</span>
                   </button>
                 )
               })}
@@ -171,7 +171,7 @@ function BookCard({
         {/* CTA */}
         <Link
           href={checkoutHref}
-          style={{ display: 'block', background: 'linear-gradient(135deg,var(--ft-accent),#818cf8)', borderRadius: '12px', padding: '15px', textAlign: 'center', fontWeight: 800, fontSize: '16px', color: '#fff', textDecoration: 'none', boxShadow: '0 4px 20px rgba(56,189,248,0.25)', marginBottom: '10px' }}
+          style={{ display: 'block', background: 'var(--ft-action-gradient)', borderRadius: '12px', padding: '15px', textAlign: 'center', fontWeight: 800, fontSize: '16px', color: '#fff', textDecoration: 'none', boxShadow: '0 4px 20px rgba(56,189,248,0.25)', marginBottom: '10px' }}
         >
           {selectedPackage ? `Continue with ${selectedPackage.name} — ${format(displayPrice, currency)}` : `Book Now — ${format(displayPrice, currency)}`}
         </Link>
@@ -208,7 +208,7 @@ function MobileStickyBar({ svc, selectedPackageKey }: { svc: ServiceListing; sel
       {/* CTA */}
       <Link
         href={checkoutHref}
-        style={{ flex: 1, display: 'block', background: 'linear-gradient(135deg,var(--ft-accent),#818cf8)', borderRadius: '12px', padding: '14px', textAlign: 'center', fontWeight: 800, fontSize: '15px', color: '#fff', textDecoration: 'none', boxShadow: '0 4px 20px rgba(56,189,248,0.25)' }}
+        style={{ flex: 1, display: 'block', background: 'var(--ft-action-gradient)', borderRadius: '12px', padding: '14px', textAlign: 'center', fontWeight: 800, fontSize: '15px', color: '#fff', textDecoration: 'none', boxShadow: '0 4px 20px rgba(56,189,248,0.25)' }}
       >
         {selectedPackage ? `Book ${selectedPackage.name} — ${format(displayPrice, currency)}` : `Book Now — ${format(displayPrice, currency)}`}
       </Link>
@@ -219,10 +219,14 @@ function MobileStickyBar({ svc, selectedPackageKey }: { svc: ServiceListing; sel
 // ─── Loading skeleton ─────────────────────────────────────────────────────────
 
 function LoadingSkeleton() {
-  const pulse: React.CSSProperties = { background: 'linear-gradient(90deg,var(--ft-surface) 25%,#273548 50%,var(--ft-surface) 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.4s infinite', borderRadius: '8px' }
+  const pulse: React.CSSProperties = { background: 'linear-gradient(90deg,var(--ft-surface) 25%,var(--sd-skeleton-mid) 50%,var(--ft-surface) 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.4s infinite', borderRadius: '8px' }
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--ft-bg)', color: 'var(--ft-text)', paddingTop: 64 }}>
-      <style>{`@keyframes shimmer { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }`}</style>
+    <div className="sd-loading-skeleton" style={{ minHeight: '100vh', background: 'var(--ft-bg)', color: 'var(--ft-text)', paddingTop: 64 }}>
+      <style>{`
+        .sd-loading-skeleton { --sd-skeleton-mid: #273548; }
+        [data-theme="light"] .sd-loading-skeleton { --sd-skeleton-mid: var(--ft-border-strong); }
+        @keyframes shimmer { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }
+      `}</style>
       <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '16px' }}>
         <div style={{ ...pulse, height: 12, width: 200, marginBottom: 24 }} />
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: 24 }}>
@@ -440,7 +444,7 @@ export default function ServiceDetailPage() {
   const isOwner = svc ? (isAdmin || currentUserId === svc.seller.id) : false
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui, sans-serif', paddingTop: 64 }}>
+      <div className="ft-service-detail-page" style={{ minHeight: '100vh', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui, sans-serif', paddingTop: 64 }}>
       {showDeleteModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 9000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px' }}>
           <div style={{ background: 'var(--ft-surface)', border: '1px solid #ef4444', borderRadius: 14, padding: '1.5rem', maxWidth: 420, width: '100%', boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}>
@@ -462,6 +466,8 @@ export default function ServiceDetailPage() {
         </div>
       )}
       <style>{`
+        .ft-service-detail-page { --sd-package-option-bg: rgba(15,23,42,0.28); }
+        [data-theme="light"] .ft-service-detail-page { --sd-package-option-bg: var(--ft-control-bg); }
         .sd-grid { display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: start; }
         .sd-right { position: sticky; top: 112px; }
         @media (max-width: 768px) {
@@ -518,7 +524,7 @@ export default function ServiceDetailPage() {
                   </span>
                 )}
                 {mode && (
-                  <span style={{ fontSize: '11px', fontWeight: 700, background: mode === 'online' ? 'rgba(56,189,248,0.08)' : 'rgba(52,211,153,0.08)', color: mode === 'online' ? 'var(--ft-accent)' : '#34d399', padding: '3px 10px', borderRadius: '20px' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 700, background: mode === 'online' ? 'rgba(56,189,248,0.08)' : 'rgba(52,211,153,0.08)', color: mode === 'online' ? 'var(--ft-accent)' : 'var(--ft-success-text)', padding: '3px 10px', borderRadius: '20px' }}>
                     {mode === 'online' ? '💻 Online' : mode === 'offline' ? '📍 Local' : '🌐 Online & Local'}
                   </span>
                 )}
@@ -533,7 +539,7 @@ export default function ServiceDetailPage() {
                   {rating != null ? (
                     <>
                       <Stars rating={rating} />
-                      <strong style={{ color: '#fbbf24' }}>{rating.toFixed(1)}</strong>
+                      <strong style={{ color: 'var(--ft-warning-text)' }}>{rating.toFixed(1)}</strong>
                       <span>({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</span>
                     </>
                   ) : (

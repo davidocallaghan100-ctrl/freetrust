@@ -516,14 +516,14 @@ function ProfileVideoThumbnail({ src, alt }: { src: string; alt: string }) {
           const video = videoRef.current
           if (video && !posterCapturedRef.current && !previewReady && video.paused) video.play().catch(() => {})
         }}
-        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', background: '#020617' }}
+        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', background: 'var(--ft-bg)' }}
       />
       {posterUrl && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={posterUrl} alt="" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
       )}
       {previewUnavailable && !posterUrl && (
-        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, background: 'radial-gradient(circle at 50% 38%, rgba(14,116,144,0.34), transparent 55%), linear-gradient(145deg, #0f172a, #020617)', color: '#cbd5e1', fontSize: 11, fontWeight: 750, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, background: 'radial-gradient(circle at 50% 38%, var(--ft-accent-soft), transparent 55%), linear-gradient(145deg, var(--ft-bg), var(--ft-surface))', color: 'var(--ft-text-secondary)', fontSize: 11, fontWeight: 750, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
           <span style={{ fontSize: 24, lineHeight: 1 }}>▶</span>
           Preview unavailable
         </div>
@@ -1714,17 +1714,45 @@ export default function ProfilePage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui' }}>
+    <div className="profile-theme-root" style={{ minHeight: '100vh', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui' }}>
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
+        .profile-theme-root {
+          --profile-photo-placeholder-bg: #020617;
+          --profile-photo-loading-gradient: linear-gradient(135deg,rgba(30,41,59,0.9),rgba(15,23,42,0.92));
+          --profile-photo-grid-add-bg: rgba(248,250,252,0.10);
+          --profile-photo-grid-add-border: rgba(248,250,252,0.18);
+          --profile-photo-grid-add-color: #f8fafc;
+          --profile-photo-grid-add-shadow: 0 8px 22px rgba(2,6,23,0.28);
+          --profile-input-bg: rgba(15,23,42,0.7);
+          --profile-input-border: rgba(148,163,184,0.18);
+          --profile-item-card-bg: rgba(15,23,42,0.5);
+          --profile-item-card-border: rgba(148,163,184,0.1);
+          --profile-connection-card-bg: rgba(15,23,42,0.6);
+          --profile-connection-card-border: var(--ft-surface);
+        }
+        [data-theme="light"] .profile-theme-root {
+          --profile-photo-placeholder-bg: #f1f5f9;
+          --profile-photo-loading-gradient: linear-gradient(135deg,#eff6ff,#dbeafe);
+          --profile-photo-grid-add-bg: #0369a1;
+          --profile-photo-grid-add-border: #0369a1;
+          --profile-photo-grid-add-color: #ffffff;
+          --profile-photo-grid-add-shadow: 0 8px 22px rgba(15,23,42,0.16);
+          --profile-input-bg: #ffffff;
+          --profile-input-border: #cbd5e1;
+          --profile-item-card-bg: #ffffff;
+          --profile-item-card-border: #e2e8f0;
+          --profile-connection-card-bg: #ffffff;
+          --profile-connection-card-border: #e2e8f0;
+        }
         .profile-card { background: var(--ft-bg); border: 1px solid var(--ft-surface); border-radius: 16px; padding: 1rem; margin-bottom: 0.875rem; }
         .profile-photo-grid-card { padding: 0; overflow: hidden; }
         .profile-photo-grid-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 0 0.5rem; }
-        .profile-photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; background: #020617; }
-        .profile-photo-tile { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; background: #020617; }
+        .profile-photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; background: var(--profile-photo-placeholder-bg); }
+        .profile-photo-tile { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--profile-photo-placeholder-bg); }
         .profile-photo-grid-view { font-size: 12px; font-weight: 800; color: var(--ft-text-secondary); text-decoration: none; line-height: 1; }
-        .profile-photo-grid-add { width: 30px; height: 30px; min-width: 30px; min-height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid rgba(248,250,252,0.18); background: rgba(248,250,252,0.10); color: #f8fafc; font-size: 18px; font-weight: 850; line-height: 1; text-decoration: none; box-shadow: 0 8px 22px rgba(2,6,23,0.28); }
-        .profile-input { width: 100%; background: rgba(15,23,42,0.7); border: 1px solid rgba(148,163,184,0.18); border-radius: 8px; padding: 10px 12px; font-size: 16px; color: var(--ft-text); outline: none; font-family: inherit; box-sizing: border-box; }
+        .profile-photo-grid-add { width: 30px; height: 30px; min-width: 30px; min-height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid var(--profile-photo-grid-add-border); background: var(--profile-photo-grid-add-bg); color: var(--profile-photo-grid-add-color); font-size: 18px; font-weight: 850; line-height: 1; text-decoration: none; box-shadow: var(--profile-photo-grid-add-shadow); }
+        .profile-input { width: 100%; background: var(--profile-input-bg); border: 1px solid var(--profile-input-border); border-radius: 8px; padding: 10px 12px; font-size: 16px; color: var(--ft-text); outline: none; font-family: inherit; box-sizing: border-box; }
         .profile-input:focus { border-color: rgba(56,189,248,0.4); }
         .profile-label { font-size: 12px; font-weight: 600; color: var(--ft-text-tertiary); display: block; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
         .cover-overlay { opacity: 0; transition: opacity 0.2s; }
@@ -1751,6 +1779,7 @@ export default function ProfilePage() {
           .profile-photo-grid-view { font-size: 12px; color: #e2e8f0; }
           .profile-photo-grid-add { width: 28px; height: 28px; min-width: 28px; min-height: 28px; font-size: 17px; }
         }
+        [data-theme="light"] .profile-theme-root .profile-photo-grid-view { color: #334155; }
       `}</style>
 
       {/* Toast */}
@@ -1919,7 +1948,7 @@ export default function ProfilePage() {
                     onClick={isFollowing ? handleUnfollow : handleFollow}
                     disabled={followLoading}
                     style={{
-                      background: isFollowing ? 'transparent' : 'linear-gradient(135deg,var(--ft-accent),#818cf8)',
+                      background: isFollowing ? 'transparent' : 'var(--ft-action-gradient)',
                       border: isFollowing ? '1px solid rgba(148,163,184,0.3)' : 'none',
                       borderRadius: 8,
                       padding: '0.45rem 1.1rem',
@@ -1937,7 +1966,7 @@ export default function ProfilePage() {
                   <button
                     onClick={() => router.push(`/login?redirect=${encodeURIComponent(`/profile?id=${viewingId}`)}`)}
                     style={{
-                      background: 'linear-gradient(135deg,var(--ft-accent),#818cf8)',
+                      background: 'var(--ft-action-gradient)',
                       border: 'none',
                       borderRadius: 8,
                       padding: '0.45rem 1.1rem',
@@ -2089,7 +2118,7 @@ export default function ProfilePage() {
             {profilePhotoGridLoading && photoGridTiles.length === 0 ? (
               <div className="profile-photo-grid" style={{ padding: photoGridTiles.length > 0 ? 0 : '1rem 0 0' }}>
                 {Array.from({ length: 9 }).map((_, index) => (
-                  <div key={index} className="profile-photo-tile" style={{ background: 'linear-gradient(135deg,rgba(30,41,59,0.9),rgba(15,23,42,0.92))' }} />
+                  <div key={index} className="profile-photo-tile" style={{ background: 'var(--profile-photo-loading-gradient)' }} />
                 ))}
               </div>
             ) : photoGridTiles.length > 0 ? (
@@ -2261,7 +2290,7 @@ export default function ProfilePage() {
                   </button>
                 </div>
 
-                <div style={{ position: 'relative', height: 138, borderRadius: 12, overflow: 'hidden', border: '1px solid rgba(148,163,184,0.18)', background: '#020617', marginBottom: '0.85rem' }}>
+                <div style={{ position: 'relative', height: 138, borderRadius: 12, overflow: 'hidden', border: '1px solid rgba(148,163,184,0.18)', background: 'var(--ft-bg)', marginBottom: '0.85rem' }}>
                   {profile?.cover_url ? (
                     <img src={profile.cover_url} alt="Cover preview" style={getCoverImageStyle(coverSettings)} />
                   ) : (
@@ -2358,7 +2387,7 @@ export default function ProfilePage() {
                     type="button"
                     onClick={handleCoverSettingsSave}
                     disabled={coverSettingsSaving || !profile?.cover_url}
-                    style={{ minHeight: 44, background: 'linear-gradient(135deg,var(--ft-accent),#818cf8)', border: 'none', borderRadius: 10, padding: '0.65rem', fontSize: '0.86rem', fontWeight: 800, color: 'var(--ft-bg)', cursor: coverSettingsSaving || !profile?.cover_url ? 'default' : 'pointer', opacity: coverSettingsSaving || !profile?.cover_url ? 0.6 : 1, fontFamily: 'inherit' }}
+                    style={{ minHeight: 44, background: 'var(--ft-action-gradient)', border: 'none', borderRadius: 10, padding: '0.65rem', fontSize: '0.86rem', fontWeight: 800, color: 'var(--ft-bg)', cursor: coverSettingsSaving || !profile?.cover_url ? 'default' : 'pointer', opacity: coverSettingsSaving || !profile?.cover_url ? 0.6 : 1, fontFamily: 'inherit' }}
                   >
                     {coverSettingsSaving ? 'Saving cover fit…' : 'Save cover fit'}
                   </button>
@@ -2551,7 +2580,7 @@ export default function ProfilePage() {
                   <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--ft-accent)' }}>{completeness}%</span>
                 </div>
                 <div style={{ height: 6, background: 'rgba(56,189,248,0.1)', borderRadius: 3, marginBottom: '0.75rem', overflow: 'hidden' }}>
-                  <div style={{ width: `${completeness}%`, height: '100%', background: 'linear-gradient(90deg, var(--ft-accent), #818cf8)', borderRadius: 3, transition: 'width 0.5s ease' }} />
+                  <div style={{ width: `${completeness}%`, height: '100%', background: 'var(--ft-action-gradient)', borderRadius: 3, transition: 'width 0.5s ease' }} />
                 </div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--ft-text-tertiary)' }}>
                   Complete your profile to earn <strong style={{ color: 'var(--ft-accent)' }}>₮50 bonus</strong>. Missing:&nbsp;
@@ -2628,7 +2657,7 @@ export default function ProfilePage() {
                   <Link
                     key={svc.id}
                     href={`/services/${svc.id}`}
-                    style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', textDecoration: 'none', background: 'rgba(15,23,42,0.5)', border: '1px solid rgba(148,163,184,0.1)', borderRadius: 10, padding: '0.85rem 1rem', transition: 'border-color 0.15s' }}
+                    style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', textDecoration: 'none', background: 'var(--profile-item-card-bg)', border: '1px solid var(--profile-item-card-border)', borderRadius: 10, padding: '0.85rem 1rem', transition: 'border-color 0.15s' }}
                   >
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ color: 'var(--ft-text)', fontWeight: 600, fontSize: '0.88rem', lineHeight: 1.4, marginBottom: '0.3rem' }}>
@@ -2708,7 +2737,7 @@ export default function ProfilePage() {
                     <Link
                       key={product.id}
                       href={`/products/${product.id}`}
-                      style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', textDecoration: 'none', background: 'rgba(15,23,42,0.5)', border: '1px solid rgba(148,163,184,0.1)', borderRadius: 10, padding: '0.85rem 1rem', transition: 'border-color 0.15s' }}
+                      style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', textDecoration: 'none', background: 'var(--profile-item-card-bg)', border: '1px solid var(--profile-item-card-border)', borderRadius: 10, padding: '0.85rem 1rem', transition: 'border-color 0.15s' }}
                     >
                       {cover ? (
                         <img src={cover} alt={product.title} style={{ width: 54, height: 54, borderRadius: 12, objectFit: 'cover', flexShrink: 0, background: 'var(--ft-surface)' }} />
@@ -2806,14 +2835,14 @@ export default function ProfilePage() {
                       alignItems: 'flex-start',
                       gap: '0.75rem',
                       textDecoration: 'none',
-                      background: 'rgba(15,23,42,0.5)',
-                      border: '1px solid rgba(148,163,184,0.1)',
+                      background: 'var(--profile-item-card-bg)',
+                      border: '1px solid var(--profile-item-card-border)',
                       borderRadius: 10,
                       padding: '0.85rem 1rem',
                       transition: 'border-color 0.15s',
                     }}
                     onMouseEnter={e => (e.currentTarget.style.borderColor = GRASSROOTS_GREEN.borderSoft)}
-                    onMouseLeave={e => (e.currentTarget.style.borderColor = 'rgba(148,163,184,0.1)')}
+                    onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--profile-item-card-border)')}
                   >
                     {/* Thumbnail */}
                     {cover ? (
@@ -3189,7 +3218,7 @@ export default function ProfilePage() {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {(activeTab === 'followers' ? followers : following).map(person => (
-                  <Link key={person.id} href={`/profile?id=${person.id}`} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderRadius: 16, background: 'rgba(15,23,42,0.6)', border: '1px solid var(--ft-surface)', textDecoration: 'none' }}>
+                  <Link key={person.id} href={`/profile?id=${person.id}`} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderRadius: 16, background: 'var(--profile-connection-card-bg)', border: '1px solid var(--profile-connection-card-border)', textDecoration: 'none' }}>
                     <div style={{ width: 44, height: 44, borderRadius: '50%', overflow: 'hidden', background: 'var(--ft-surface)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       {person.avatar_url
                         ? <img src={person.avatar_url} alt={person.full_name ?? 'Member'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />

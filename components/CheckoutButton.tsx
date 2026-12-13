@@ -26,8 +26,8 @@ export default function CheckoutButton({ label = "Buy Now", className = "" }: Ch
       className={className}
       style={{
         padding: "0.75rem 1.5rem",
-        background: "var(--color-primary, var(--ft-accent))",
-        color: "#fff",
+        background: "var(--ft-accent)",
+        color: "var(--ft-bg)",
         border: "none",
         borderRadius: 8,
         fontWeight: 600,

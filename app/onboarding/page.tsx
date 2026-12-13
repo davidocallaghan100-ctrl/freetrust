@@ -332,7 +332,7 @@ export default function OnboardingPage() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--ft-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 1rem', fontFamily: 'system-ui' }}>
       <style>{`
-        .ob-card { background: var(--ft-surface); border: 1px solid rgba(56,189,248,0.12); border-radius: 20px; padding: 2.5rem; width: 100%; max-width: 540px; }
+        .ob-card { background: var(--ft-surface); border: 1px solid rgba(56,189,248,0.12); border-radius: 20px; padding: 2.5rem; width: 100%; max-width: 540px; color: var(--ft-text); }
         .ob-type-btn { flex: 1; padding: 1.25rem; border-radius: 14px; border: 2px solid rgba(148,163,184,0.15); background: transparent; cursor: pointer; text-align: center; transition: all 0.15s; color: var(--ft-text); }
         .ob-type-btn.active { border-color: var(--ft-accent); background: rgba(56,189,248,0.08); }
         .ob-type-btn:hover { border-color: rgba(56,189,248,0.4); }
@@ -414,11 +414,11 @@ export default function OnboardingPage() {
                 >
                   {photoUploading ? 'Uploading…' : avatarUrl ? '✓ Change photo' : 'Upload photo'}
                 </button>
-                <div style={{ fontSize: '0.72rem', color: avatarUrl ? '#34d399' : 'var(--ft-danger)', fontWeight: 600 }}>
+                  <div style={{ fontSize: '0.72rem', color: avatarUrl ? 'var(--ft-success-text)' : 'var(--ft-danger)', fontWeight: 600 }}>
                   {avatarUrl ? '✓ Photo added' : 'Required to continue'}
                 </div>
                 {photoError && (
-                  <div style={{ fontSize: '0.72rem', color: '#fca5a5', marginTop: '0.35rem' }}>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--ft-danger-text)', marginTop: '0.35rem' }}>
                     {photoError}
                   </div>
                 )}
@@ -469,7 +469,7 @@ export default function OnboardingPage() {
                       justifyContent: 'flex-end',
                       padding: '0.5rem 0.75rem',
                     }}>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--ft-text)' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#ffffff' }}>
                         ✓ Change cover
                       </span>
                     </div>
@@ -489,7 +489,7 @@ export default function OnboardingPage() {
                 )}
               </div>
               {coverError && (
-                <div style={{ fontSize: '0.72rem', color: '#fca5a5', marginTop: '0.35rem' }}>
+                <div style={{ fontSize: '0.72rem', color: 'var(--ft-danger-text)', marginTop: '0.35rem' }}>
                   ⚠️ {coverError}
                 </div>
               )}
@@ -534,7 +534,7 @@ export default function OnboardingPage() {
                 </div>
               </div>
               {profileError && (
-                <div style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)', borderRadius: 10, padding: '0.55rem 0.8rem', fontSize: '0.78rem', color: '#fca5a5' }}>
+                <div style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)', borderRadius: 10, padding: '0.55rem 0.8rem', fontSize: '0.78rem', color: 'var(--ft-danger-text)' }}>
                   {profileError}
                 </div>
               )}
@@ -727,7 +727,7 @@ export default function OnboardingPage() {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginBottom: '1.75rem' }}>
               {saveError && (
-                <div style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.22)', borderRadius: 10, padding: '0.7rem 0.85rem', color: '#fca5a5', fontSize: '0.82rem', lineHeight: 1.45 }}>
+                <div style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.22)', borderRadius: 10, padding: '0.7rem 0.85rem', color: 'var(--ft-danger-text)', fontSize: '0.82rem', lineHeight: 1.45 }}>
                   ⚠️ {saveError}
                 </div>
               )}

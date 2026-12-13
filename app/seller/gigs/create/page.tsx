@@ -520,7 +520,7 @@ function CreateGigPageContent() {
         </div>
 
         {managedOrgs.length > 0 && (
-          <div style={{ marginBottom: '1rem', background: 'rgba(15,23,42,0.78)', border: '1px solid rgba(56,189,248,0.18)', borderRadius: 14, padding: '0.9rem 1rem' }}>
+          <div style={{ marginBottom: '1rem', background: 'var(--ft-surface)', border: '1px solid var(--ft-border-strong)', borderRadius: 14, padding: '0.9rem 1rem' }}>
             <label htmlFor="gig-org" style={{ display: 'block', fontSize: '0.76rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--ft-accent)', textTransform: 'uppercase', marginBottom: 6 }}>
               Offer this service as
             </label>
@@ -528,7 +528,7 @@ function CreateGigPageContent() {
               id="gig-org"
               value={selectedOrgId}
               onChange={e => setSelectedOrgId(e.target.value)}
-              style={{ width: '100%', background: '#020617', border: '1px solid var(--ft-border-strong)', borderRadius: 10, padding: '0.7rem 0.8rem', color: '#f8fafc', fontSize: '0.92rem', fontFamily: 'inherit', outline: 'none' }}
+              style={{ width: '100%', background: 'var(--ft-bg)', border: '1px solid var(--ft-border-strong)', borderRadius: 10, padding: '0.7rem 0.8rem', color: 'var(--ft-text)', fontSize: '0.92rem', fontFamily: 'inherit', outline: 'none' }}
             >
               <option value="">My personal profile</option>
               {managedOrgs.map(org => (

@@ -702,7 +702,7 @@ export default function GrassrootsBrowsePage() {
               style={{
                 padding: '9px 16px', borderRadius: 999, whiteSpace: 'nowrap', flexShrink: 0,
                 border: activeCategory === null ? `2px solid ${GRASSROOTS_GREEN.primary}` : '2px solid var(--ft-border-strong)',
-                background: activeCategory === null ? GRASSROOTS_GREEN.tint : '#111827',
+                background: activeCategory === null ? GRASSROOTS_GREEN.tint : 'var(--ft-surface)',
                 color: activeCategory === null ? GRASSROOTS_GREEN.primary : 'var(--ft-text-secondary)',
                 cursor: 'pointer', fontWeight: 800, fontSize: 13, fontFamily: 'inherit', minHeight: 44,
               }}
@@ -719,7 +719,7 @@ export default function GrassrootsBrowsePage() {
                   style={{
                     padding: '9px 16px', borderRadius: 999, whiteSpace: 'nowrap', flexShrink: 0,
                     border: active ? `2px solid ${GRASSROOTS_GREEN.primary}` : '2px solid var(--ft-border-strong)',
-                    background: active ? GRASSROOTS_GREEN.tint : '#111827',
+                    background: active ? GRASSROOTS_GREEN.tint : 'var(--ft-surface)',
                     color: active ? GRASSROOTS_GREEN.primary : 'var(--ft-text-secondary)',
                     cursor: 'pointer', fontWeight: active ? 800 : 700, fontSize: 13, fontFamily: 'inherit', minHeight: 44,
                     display: 'inline-flex', alignItems: 'center', gap: 7,

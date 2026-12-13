@@ -14,7 +14,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: var(--color-skeleton, #e5e7eb);
+  background: var(--ft-surface, #e5e7eb);
   flex-shrink: 0;
   animation: pulse 1.5s ease-in-out infinite;
 }
@@ -30,7 +30,7 @@
   height: 14px;
   width: 40%;
   border-radius: 4px;
-  background: var(--color-skeleton, #e5e7eb);
+  background: var(--ft-surface, #e5e7eb);
   animation: pulse 1.5s ease-in-out infinite;
 }
 
@@ -38,7 +38,7 @@
   height: 12px;
   width: 70%;
   border-radius: 4px;
-  background: var(--color-skeleton, #e5e7eb);
+  background: var(--ft-surface, #e5e7eb);
   animation: pulse 1.5s ease-in-out infinite;
 }
 
@@ -49,7 +49,7 @@
 
 .error {
   padding: 16px;
-  color: var(--color-error, #ef4444);
+  color: var(--ft-danger, #ef4444);
   font-size: 14px;
   text-align: center;
 }
@@ -71,13 +71,13 @@
 .emptyTitle {
   font-size: 16px;
   font-weight: 600;
-  color: var(--color-text-primary, #111827);
+  color: var(--ft-text, #111827);
   margin: 0 0 6px;
 }
 
 .emptySubtitle {
   font-size: 13px;
-  color: var(--color-text-muted, #6b7280);
+  color: var(--ft-text-secondary, #6b7280);
   margin: 0;
   max-width: 220px;
   line-height: 1.5;
@@ -90,7 +90,7 @@
 }
 
 .listItem {
-  border-bottom: 1px solid var(--color-border, #f3f4f6);
+  border-bottom: 1px solid var(--ft-border, #f3f4f6);
 }
 
 .listItem:last-child {
@@ -111,11 +111,11 @@
 }
 
 .conversationButton:hover {
-  background: var(--color-bg-hover, #f9fafb);
+  background: var(--ft-surface, #f9fafb);
 }
 
 .conversationButton.active {
-  background: var(--color-primary-light, #eff6ff);
+  background: var(--ft-accent-soft, #eff6ff);
 }
 
 .avatarWrapper {
@@ -134,7 +134,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: var(--color-primary, #3b82f6);
+  background: var(--ft-accent, #3b82f6);
   color: white;
   display: flex;
   align-items: center;
@@ -151,7 +151,7 @@
   height: 10px;
   border-radius: 50%;
   background: var(--color-primary, #3b82f6);
-  border: 2px solid white;
+  border: 2px solid var(--ft-bg, white);
 }
 
 .conversationInfo {
@@ -169,7 +169,7 @@
 .participantName {
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-text-primary, #111827);
+  color: var(--ft-text, #111827);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -177,7 +177,7 @@
 
 .timestamp {
   font-size: 11px;
-  color: var(--color-text-muted, #9ca3af);
+  color: var(--ft-text-tertiary, #9ca3af);
   white-space: nowrap;
   margin-left: 8px;
   flex-shrink: 0;
@@ -191,7 +191,7 @@
 
 .lastMessageText {
   font-size: 13px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--ft-text-secondary, #6b7280);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -199,13 +199,13 @@
 }
 
 .unreadText {
-  color: var(--color-text-primary, #111827);
+  color: var(--ft-text, #111827);
   font-weight: 500;
 }
 
 .noMessages {
   font-size: 13px;
-  color: var(--color-text-muted, #9ca3af);
+  color: var(--ft-text-tertiary, #9ca3af);
   font-style: italic;
 }
 
@@ -217,11 +217,10 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: var(--color-primary, #3b82f6);
-  color: white;
+  background: var(--ft-accent, #3b82f6);
+  color: var(--ft-bg, white);
   font-size: 11px;
   font-weight: 700;
   flex-shrink: 0;
   margin-left: 8px;
 }
-

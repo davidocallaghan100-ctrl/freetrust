@@ -153,7 +153,7 @@ function EventCard({ ev, onAttend }: { ev: EventItem; onAttend: (ev: EventItem) 
         />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(15,23,42,0.03), rgba(15,23,42,0.56))', pointerEvents: 'none' }} />
         {/* Date stamp */}
-        <div style={{ position: 'absolute', top: 12, left: 12, background: 'rgba(15,23,42,0.85)', backdropFilter: 'blur(8px)', borderRadius: 10, padding: '6px 10px', textAlign: 'center', minWidth: 48 }}>
+        <div style={{ position: 'absolute', top: 12, left: 12, background: 'var(--ft-image-control-bg)', border: '1px solid var(--ft-image-date-border)', backdropFilter: 'blur(8px)', borderRadius: 10, padding: '6px 10px', textAlign: 'center', minWidth: 48 }}>
           <div style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--ft-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{day}</div>
           <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--ft-text)', lineHeight: 1 }}>{num}</div>
           <div style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--ft-text-secondary)' }}>{month} {year}</div>
@@ -162,13 +162,13 @@ function EventCard({ ev, onAttend }: { ev: EventItem; onAttend: (ev: EventItem) 
         {/* Badges top right */}
         <div style={{ position: 'absolute', top: 12, right: 12, display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-end' }}>
           {ev.mode === 'online'
-            ? <span style={{ background: 'rgba(56,189,248,0.9)', color: 'var(--ft-bg)', fontSize: '0.65rem', fontWeight: 800, padding: '2px 8px', borderRadius: 999 }}>ONLINE</span>
-            : <span style={{ background: 'rgba(148,163,184,0.9)', color: 'var(--ft-bg)', fontSize: '0.65rem', fontWeight: 800, padding: '2px 8px', borderRadius: 999 }}>IN-PERSON</span>
+            ? <span style={{ background: 'rgba(56,189,248,0.9)', color: '#0f172a', fontSize: '0.65rem', fontWeight: 800, padding: '2px 8px', borderRadius: 999 }}>ONLINE</span>
+            : <span style={{ background: 'rgba(148,163,184,0.9)', color: '#0f172a', fontSize: '0.65rem', fontWeight: 800, padding: '2px 8px', borderRadius: 999 }}>IN-PERSON</span>
           }
           {ev.price === null || ev.price === 0
-            ? <span style={{ background: 'rgba(52,211,153,0.9)', color: 'var(--ft-bg)', fontSize: '0.65rem', fontWeight: 800, padding: '2px 8px', borderRadius: 999 }}>FREE</span>
+            ? <span style={{ background: 'rgba(52,211,153,0.9)', color: '#0f172a', fontSize: '0.65rem', fontWeight: 800, padding: '2px 8px', borderRadius: 999 }}>FREE</span>
             : (
-              <span style={{ background: 'rgba(245,158,11,0.92)', color: 'var(--ft-bg)', fontSize: '0.65rem', fontWeight: 800, padding: '2px 8px', borderRadius: 999 }}>
+              <span style={{ background: 'rgba(245,158,11,0.92)', color: '#0f172a', fontSize: '0.65rem', fontWeight: 800, padding: '2px 8px', borderRadius: 999 }}>
                 {currencyFormat(ev.price_eur ?? ev.price, (ev.currency_code ?? 'EUR') as CurrencyCode)}
               </span>
             )
@@ -595,7 +595,7 @@ export default function EventsPage() {
               borderRadius: 12,
               padding: '0.85rem 1rem',
               marginBottom: '1rem',
-              color: '#fca5a5',
+              color: 'var(--ft-danger-text)',
               fontSize: '0.85rem',
               lineHeight: 1.5,
               display: 'flex',

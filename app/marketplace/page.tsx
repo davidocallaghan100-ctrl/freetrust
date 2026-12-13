@@ -38,10 +38,14 @@ export default function MarketplacePage() {
   }
 
   return (
-    <main id="main-content" style={{ minHeight: '100vh', padding: '96px 20px 48px', background: 'var(--ft-bg)', color: '#f8fafc' }}>
+    <main id="main-content" className="ft-marketplace-directory-page" style={{ minHeight: '100vh', padding: '96px 20px 48px', background: 'var(--ft-bg)', color: 'var(--ft-marketplace-directory-text)' }}>
+      <style>{`
+        .ft-marketplace-directory-page { --ft-marketplace-directory-text: #f8fafc; --ft-marketplace-eyebrow-color: #34d399; }
+        [data-theme="light"] .ft-marketplace-directory-page { --ft-marketplace-directory-text: var(--ft-text); --ft-marketplace-eyebrow-color: var(--ft-market-accent); }
+      `}</style>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionLd) }} />
       <section style={{ maxWidth: 980, margin: '0 auto' }}>
-        <p style={{ color: '#34d399', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', fontSize: 12 }}>FreeTrust Marketplace</p>
+        <p style={{ color: 'var(--ft-marketplace-eyebrow-color)', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', fontSize: 12 }}>FreeTrust Marketplace</p>
         <h1 style={{ fontSize: 'clamp(2.1rem, 7vw, 4.6rem)', lineHeight: 0.98, letterSpacing: '-0.055em', margin: '12px 0 18px' }}>
           Services, products, jobs, events and communities in one trust-based marketplace.
         </h1>
@@ -50,8 +54,8 @@ export default function MarketplacePage() {
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 14, marginTop: 34 }}>
           {links.map(link => (
-            <Link key={link.href} href={link.href} style={{ display: 'block', background: 'rgba(15,23,42,0.72)', border: '1px solid rgba(148,163,184,0.18)', borderRadius: 18, padding: 20, textDecoration: 'none' }}>
-              <h2 style={{ color: '#f8fafc', margin: '0 0 8px', fontSize: '1.1rem' }}>{link.title}</h2>
+            <Link key={link.href} href={link.href} style={{ display: 'block', background: 'var(--ft-card-bg)', border: '1px solid var(--ft-card-border)', borderRadius: 18, padding: 20, textDecoration: 'none' }}>
+              <h2 style={{ margin: '0 0 8px', fontSize: '1.1rem' }}>{link.title}</h2>
               <p style={{ color: 'var(--ft-text-secondary)', margin: 0, lineHeight: 1.6, fontSize: '0.94rem' }}>{link.desc}</p>
             </Link>
           ))}

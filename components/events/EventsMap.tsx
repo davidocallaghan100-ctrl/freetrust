@@ -130,7 +130,7 @@ export default function EventsMap({ events, height = 420, center }: EventsMapPro
       const city = e.location_label ?? e.city ?? ''
       marker.bindPopup(
         `<div style="font-family:system-ui;min-width:180px">
-          <div style="font-weight:700;color:var(--ft-bg);font-size:13px;margin-bottom:4px">${escapeHtml(e.title)}</div>
+          <div style="font-weight:700;color:var(--ft-text);font-size:13px;margin-bottom:4px">${escapeHtml(e.title)}</div>
           ${dateStr ? `<div style="font-size:11px;color:var(--ft-text-faint);margin-bottom:2px">🗓 ${escapeHtml(dateStr)}</div>` : ''}
           ${city ? `<div style="font-size:11px;color:var(--ft-text-faint);margin-bottom:6px">📍 ${escapeHtml(city)}</div>` : ''}
           <a href="/events/${encodeURIComponent(e.id)}" style="color:#0284c7;font-size:12px;font-weight:600;text-decoration:none">View event →</a>
@@ -160,7 +160,7 @@ export default function EventsMap({ events, height = 420, center }: EventsMapPro
           height,
           borderRadius: 12,
           overflow: 'hidden',
-          background: '#0b1120',
+          background: 'var(--ft-bg)',
           border: '1px solid rgba(56,189,248,0.15)',
         }}
       />

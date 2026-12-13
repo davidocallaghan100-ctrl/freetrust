@@ -293,14 +293,14 @@ export default function EventDetailPage() {
 
         {/* Top-right badges */}
         <div style={{ position: 'absolute', top: 16, right: 16, display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>
-          <span style={{ background: event.is_online ? 'rgba(56,189,248,0.92)' : 'rgba(148,163,184,0.92)', color: 'var(--ft-bg)', fontSize: '0.65rem', fontWeight: 800, padding: '3px 10px', borderRadius: 999 }}>
+          <span style={{ background: event.is_online ? 'rgba(56,189,248,0.92)' : 'rgba(148,163,184,0.92)', color: '#0f172a', fontSize: '0.65rem', fontWeight: 800, padding: '3px 10px', borderRadius: 999 }}>
             {event.is_online ? '💻 ONLINE' : '📍 IN-PERSON'}
           </span>
           {event.is_paid && event.ticket_price && event.ticket_price > 0
-            ? <span style={{ background: 'rgba(245,158,11,0.92)', color: 'var(--ft-bg)', fontSize: '0.65rem', fontWeight: 800, padding: '3px 10px', borderRadius: 999 }}>PAID</span>
-            : <span style={{ background: 'rgba(52,211,153,0.92)', color: 'var(--ft-bg)', fontSize: '0.65rem', fontWeight: 800, padding: '3px 10px', borderRadius: 999 }}>FREE</span>
+            ? <span style={{ background: 'rgba(245,158,11,0.92)', color: '#0f172a', fontSize: '0.65rem', fontWeight: 800, padding: '3px 10px', borderRadius: 999 }}>PAID</span>
+            : <span style={{ background: 'rgba(52,211,153,0.92)', color: '#0f172a', fontSize: '0.65rem', fontWeight: 800, padding: '3px 10px', borderRadius: 999 }}>FREE</span>
           }
-          {isToday && <span style={{ background: 'rgba(251,191,36,0.92)', color: 'var(--ft-bg)', fontSize: '0.65rem', fontWeight: 800, padding: '3px 10px', borderRadius: 999 }}>TODAY</span>}
+          {isToday && <span style={{ background: 'rgba(251,191,36,0.92)', color: '#0f172a', fontSize: '0.65rem', fontWeight: 800, padding: '3px 10px', borderRadius: 999 }}>TODAY</span>}
           {isPast && <span style={{ background: 'rgba(100,116,139,0.85)', color: '#fff', fontSize: '0.65rem', fontWeight: 800, padding: '3px 10px', borderRadius: 999 }}>PAST</span>}
         </div>
 
@@ -359,12 +359,12 @@ export default function EventDetailPage() {
 
             {/* Organiser bio / Curated badge */}
             {event.is_platform_curated ? (
-              <div style={{ background: 'rgba(167,139,250,0.07)', border: '1px solid rgba(167,139,250,0.2)', borderRadius: 16, padding: '1.25rem', display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div style={{ background: 'var(--ft-accent-soft)', border: '1px solid var(--ft-panel-border)', borderRadius: 16, padding: '1.25rem', display: 'flex', alignItems: 'center', gap: 14 }}>
                 <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'linear-gradient(135deg,#a78bfa,#7c3aed)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>
                   📌
                 </div>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 800, color: '#a78bfa', marginBottom: 2 }}>Curated by FreeTrust</div>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--ft-accent)', marginBottom: 2 }}>Curated by FreeTrust</div>
                   <div style={{ fontSize: 13, color: 'var(--ft-text-secondary)', lineHeight: 1.5 }}>This event was verified and added by the FreeTrust platform team. All details are sourced from official event websites.</div>
                 </div>
               </div>
@@ -427,7 +427,7 @@ export default function EventDetailPage() {
                 {event.is_platform_curated ? (
                   /* Curated events — no ticket price shown, link to official site */
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: '#a78bfa', marginBottom: 6 }}>📌 Curated by FreeTrust</div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ft-accent)', marginBottom: 6 }}>📌 Curated by FreeTrust</div>
                     {event.external_url && (
                       <button
                         type="button"
@@ -450,7 +450,7 @@ export default function EventDetailPage() {
                     />
                   </>
                 ) : (
-                  <div style={{ fontSize: 22, fontWeight: 900, color: '#34d399' }}>Free Entry</div>
+                  <div style={{ fontSize: 22, fontWeight: 900, color: 'var(--ft-success-text)' }}>Free Entry</div>
                 )}
               </div>
 
@@ -498,7 +498,7 @@ export default function EventDetailPage() {
                         transition: 'width 0.5s ease',
                       }} />
                     </div>
-                    <div style={{ fontSize: 11, color: attendeePct > 85 ? '#f59e0b' : 'var(--ft-text-tertiary)', marginTop: 4, fontWeight: 600 }}>
+                    <div style={{ fontSize: 11, color: attendeePct > 85 ? 'var(--ft-warning-text)' : 'var(--ft-text-tertiary)', marginTop: 4, fontWeight: 600 }}>
                       {attendeePct > 85 ? `🔥 ${attendeePct}% full — filling up!` : `${attendeePct}% capacity`}
                     </div>
                   </>
@@ -544,7 +544,7 @@ export default function EventDetailPage() {
                       <button
                         onClick={handleRsvp}
                         disabled={rsvpBusy}
-                        style={{ background: rsvped ? 'rgba(52,211,153,0.15)' : 'rgba(167,139,250,0.1)', border: `1px solid ${rsvped ? '#34d399' : 'rgba(167,139,250,0.3)'}`, borderRadius: 12, padding: '0.75rem', fontSize: 14, fontWeight: 700, color: rsvped ? '#34d399' : '#a78bfa', cursor: 'pointer', transition: 'all 0.2s', letterSpacing: '0.01em' }}
+                        style={{ background: rsvped ? 'rgba(52,211,153,0.15)' : 'var(--ft-accent-soft)', border: `1px solid ${rsvped ? 'var(--ft-success-text)' : 'var(--ft-panel-border)'}`, borderRadius: 12, padding: '0.75rem', fontSize: 14, fontWeight: 700, color: rsvped ? 'var(--ft-success-text)' : 'var(--ft-accent)', cursor: 'pointer', transition: 'all 0.2s', letterSpacing: '0.01em' }}
                       >
                         {rsvpBusy ? 'Saving…' : rsvped ? "✓ Saved to my events!" : "🔖 I'm interested"}
                       </button>
@@ -561,7 +561,7 @@ export default function EventDetailPage() {
                     <button
                       onClick={handleRsvp}
                       disabled={rsvpBusy}
-                      style={{ background: rsvped ? '#34d399' : 'linear-gradient(135deg,var(--ft-accent),#0284c7)', border: 'none', borderRadius: 12, padding: '0.875rem', fontSize: 15, fontWeight: 800, color: rsvped ? 'var(--ft-bg)' : '#fff', cursor: rsvpBusy ? 'wait' : 'pointer', transition: 'all 0.2s', letterSpacing: '0.01em' }}
+                       style={{ background: rsvped ? 'var(--ft-success-text)' : 'linear-gradient(135deg,var(--ft-accent),#0284c7)', border: 'none', borderRadius: 12, padding: '0.875rem', fontSize: 15, fontWeight: 800, color: rsvped ? 'var(--ft-market-on-accent)' : '#fff', cursor: rsvpBusy ? 'wait' : 'pointer', transition: 'all 0.2s', letterSpacing: '0.01em' }}
                     >
                       {rsvpBusy ? 'Saving…' : rsvped ? "✓ You're going!" : event.is_paid ? '🎟 Buy Ticket' : '✅ RSVP Free'}
                     </button>
@@ -573,7 +573,7 @@ export default function EventDetailPage() {
 
                   <button
                     onClick={copyLink}
-                    style={{ background: 'rgba(56,189,248,0.07)', border: '1px solid rgba(56,189,248,0.2)', borderRadius: 12, padding: '0.65rem', fontSize: 13, fontWeight: 600, color: copied ? '#34d399' : 'var(--ft-accent)', cursor: 'pointer', transition: 'all 0.2s' }}
+                    style={{ background: 'rgba(56,189,248,0.07)', border: '1px solid rgba(56,189,248,0.2)', borderRadius: 12, padding: '0.65rem', fontSize: 13, fontWeight: 600, color: copied ? 'var(--ft-success-text)' : 'var(--ft-accent)', cursor: 'pointer', transition: 'all 0.2s' }}
                   >
                     {copied ? '✓ Link copied!' : '↗ Share event'}
                   </button>
@@ -587,10 +587,10 @@ export default function EventDetailPage() {
               )}
 
               {/* Trust reward */}
-              <div style={{ background: 'rgba(167,139,250,0.07)', border: '1px solid rgba(167,139,250,0.2)', borderRadius: 12, padding: '0.875rem 1rem', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={{ background: 'var(--ft-accent-soft)', border: '1px solid var(--ft-panel-border)', borderRadius: 12, padding: '0.875rem 1rem', display: 'flex', alignItems: 'center', gap: 10 }}>
                 <span style={{ fontSize: '1.25rem', flexShrink: 0 }}>🛡</span>
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: '#a78bfa' }}>Earn ₮15 Trust tokens</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ft-accent)' }}>Earn ₮15 Trust tokens</div>
                   <div style={{ fontSize: 11, color: 'var(--ft-text-tertiary)', marginTop: 2 }}>Awarded when you attend this event.</div>
                 </div>
               </div>

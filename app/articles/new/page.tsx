@@ -332,11 +332,12 @@ function NewArticleInner() {
   const readTime = estimateReadTime(wordCount)
 
   return (
-    <div style={{ minHeight: 'calc(100vh - 58px)', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui' }}>
+    <div className="new-article-page" style={{ minHeight: 'calc(100vh - 58px)', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui' }}>
       <style>{`
         .editor-toolbar button { background: transparent; border: 1px solid rgba(148,163,184,0.15); border-radius: 5px; color: var(--ft-text-secondary); padding: 0.3rem 0.55rem; font-size: 0.8rem; cursor: pointer; transition: all 0.15s; font-family: inherit; }
         .editor-toolbar button:hover { background: rgba(56,189,248,0.1); color: var(--ft-accent); border-color: rgba(56,189,248,0.3); }
         .editor-area { outline: none; min-height: 320px; font-size: 1rem; line-height: 1.8; color: #e2e8f0; }
+        [data-theme="light"] .new-article-page .editor-area { color: var(--ft-text); }
         .editor-area h2 { font-size: 1.5rem; font-weight: 700; margin: 1.25rem 0 0.5rem; color: var(--ft-text); }
         .editor-area h3 { font-size: 1.2rem; font-weight: 600; margin: 1rem 0 0.4rem; color: var(--ft-text); }
         .editor-area blockquote { border-left: 3px solid var(--ft-accent); padding-left: 1rem; margin: 1rem 0; color: var(--ft-text-secondary); font-style: italic; }
@@ -352,6 +353,24 @@ function NewArticleInner() {
         .new-art-input:focus { outline: none; border-color: rgba(56,189,248,0.4); }
         .new-art-select { background: var(--ft-surface); border: 1px solid rgba(56,189,248,0.15); border-radius: 8px; color: var(--ft-text); font-family: inherit; padding: 0.55rem 0.85rem; font-size: 0.9rem; cursor: pointer; }
         .new-art-select:focus { outline: none; border-color: rgba(56,189,248,0.4); }
+        .new-art-tags, .new-art-editor-shell { border: 1px solid rgba(56,189,248,0.15); }
+        .editor-toolbar { border-bottom: 1px solid rgba(56,189,248,0.1); background: rgba(15,23,42,0.5); }
+        [data-theme="light"] .new-article-page .new-art-input,
+        [data-theme="light"] .new-article-page .new-art-select,
+        [data-theme="light"] .new-article-page .new-art-tags,
+        [data-theme="light"] .new-article-page .new-art-editor-shell { border-color: var(--ft-control-border); }
+        [data-theme="light"] .new-article-page .editor-toolbar { border-bottom-color: var(--ft-toolbar-border); background: var(--ft-toolbar-bg); }
+        .new-art-toast { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 9999; border-radius: 10px; padding: 0.75rem 1.5rem; font-weight: 600; font-size: 0.9rem; animation: slideIn 0.2s ease; white-space: nowrap; }
+        .new-art-toast[data-kind="success"] { background: #0f2a1a; border: 1px solid rgba(52,211,153,0.4); color: #34d399; }
+        .new-art-toast[data-kind="error"] { background: #2a0f0f; border: 1px solid rgba(239,68,68,0.4); color: var(--ft-danger); }
+        [data-theme="light"] .new-article-page .new-art-toast[data-kind="success"] { background: #f0fdf4; border-color: #86efac; color: #166534; box-shadow: 0 8px 24px rgba(15,23,42,0.1); }
+        [data-theme="light"] .new-article-page .new-art-toast[data-kind="error"] { background: #fff1f2; border-color: #fecdd3; color: #b91c1c; box-shadow: 0 8px 24px rgba(15,23,42,0.1); }
+        .new-art-hint { background: rgba(15,23,42,0.92); border: 1px solid rgba(56,189,248,0.3); color: var(--ft-text-secondary); }
+        [data-theme="light"] .new-article-page .new-art-hint { background: rgba(255,255,255,0.96); border-color: #bfdbfe; box-shadow: 0 8px 24px rgba(15,23,42,0.1); }
+        .new-art-image-control--replace { background: rgba(15,23,42,0.85); border: 1px solid rgba(148,163,184,0.3); color: var(--ft-text); }
+        [data-theme="light"] .new-article-page .new-art-image-control--replace { background: #ffffff; border-color: var(--ft-border-strong); color: var(--ft-text); }
+        .new-art-image-control--remove { background: rgba(42,15,15,0.85); border: 1px solid rgba(239,68,68,0.35); color: #f87171; }
+        [data-theme="light"] .new-article-page .new-art-image-control--remove { background: #fff1f2; border-color: #fecdd3; color: #b91c1c; }
         .pub-btn { background: var(--ft-accent); border: none; border-radius: 8px; padding: 0.65rem 1.5rem; font-size: 0.9rem; font-weight: 700; color: var(--ft-bg); cursor: pointer; transition: opacity 0.15s; }
         .pub-btn:hover { opacity: 0.88; }
         .pub-btn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -363,14 +382,14 @@ function NewArticleInner() {
 
       {/* Toast */}
       {toast && (
-        <div style={{ position: 'fixed', top: 76, left: '50%', transform: 'translateX(-50%)', zIndex: 9999, background: toast.type === 'success' ? '#0f2a1a' : '#2a0f0f', border: `1px solid ${toast.type === 'success' ? 'rgba(52,211,153,0.4)' : 'rgba(239,68,68,0.4)'}`, borderRadius: 10, padding: '0.75rem 1.5rem', color: toast.type === 'success' ? '#34d399' : 'var(--ft-danger)', fontWeight: 600, fontSize: '0.9rem', animation: 'slideIn 0.2s ease', whiteSpace: 'nowrap' }}>
+        <div className="new-art-toast" data-kind={toast.type}>
           {toast.msg}
         </div>
       )}
 
       {/* Slow-network elapsed hint — only shows if publish/save is taking longer than expected */}
       {elapsedHint && (saving || publishing) && (
-        <div style={{ position: 'fixed', top: toast ? 130 : 76, left: '50%', transform: 'translateX(-50%)', zIndex: 9998, background: 'rgba(15,23,42,0.92)', border: '1px solid rgba(56,189,248,0.3)', borderRadius: 10, padding: '0.6rem 1.25rem', color: 'var(--ft-text-secondary)', fontWeight: 500, fontSize: '0.82rem', animation: 'slideIn 0.2s ease', whiteSpace: 'nowrap' }}>
+        <div className="new-art-hint" style={{ position: 'fixed', top: toast ? 130 : 76, left: '50%', transform: 'translateX(-50%)', zIndex: 9998, borderRadius: 10, padding: '0.6rem 1.25rem', fontWeight: 500, fontSize: '0.82rem', animation: 'slideIn 0.2s ease', whiteSpace: 'nowrap' }}>
           {elapsedHint}
         </div>
       )}
@@ -430,7 +449,7 @@ function NewArticleInner() {
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--ft-text-secondary)', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Tags (max 10)</label>
-              <div style={{ background: 'var(--ft-surface)', border: '1px solid rgba(56,189,248,0.15)', borderRadius: 8, padding: '0.45rem 0.7rem', display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center', minHeight: 42 }}>
+              <div className="new-art-tags" style={{ background: 'var(--ft-surface)', borderRadius: 8, padding: '0.45rem 0.7rem', display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center', minHeight: 42 }}>
                 {tags.map(t => (
                   <span key={t} className="tag-pill">
                     #{t}
@@ -470,14 +489,16 @@ function NewArticleInner() {
                   <button
                     type="button"
                     onClick={() => featuredImageInputRef.current?.click()}
-                    style={{ background: 'rgba(15,23,42,0.85)', border: '1px solid rgba(148,163,184,0.3)', borderRadius: 6, color: 'var(--ft-text)', fontSize: '0.75rem', fontWeight: 600, padding: '0.35rem 0.7rem', cursor: 'pointer' }}
+                    className="new-art-image-control--replace"
+                    style={{ borderRadius: 6, fontSize: '0.75rem', fontWeight: 600, padding: '0.35rem 0.7rem', cursor: 'pointer' }}
                   >
                     Replace
                   </button>
                   <button
                     type="button"
                     onClick={() => setFeaturedImage('')}
-                    style={{ background: 'rgba(42,15,15,0.85)', border: '1px solid rgba(239,68,68,0.35)', borderRadius: 6, color: '#f87171', fontSize: '0.75rem', fontWeight: 600, padding: '0.35rem 0.7rem', cursor: 'pointer' }}
+                    className="new-art-image-control--remove"
+                    style={{ borderRadius: 6, fontSize: '0.75rem', fontWeight: 600, padding: '0.35rem 0.7rem', cursor: 'pointer' }}
                   >
                     Remove
                   </button>
@@ -527,9 +548,9 @@ function NewArticleInner() {
           {/* Rich text editor */}
           <div>
             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--ft-text-secondary)', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Content *</label>
-            <div style={{ background: 'var(--ft-surface)', border: '1px solid rgba(56,189,248,0.15)', borderRadius: 10, overflow: 'hidden' }}>
+            <div className="new-art-editor-shell" style={{ background: 'var(--ft-surface)', borderRadius: 10, overflow: 'hidden' }}>
               {/* Toolbar */}
-              <div className="editor-toolbar" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', padding: '0.65rem 0.85rem', borderBottom: '1px solid rgba(56,189,248,0.1)', background: 'rgba(15,23,42,0.5)' }}>
+              <div className="editor-toolbar" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', padding: '0.65rem 0.85rem' }}>
                 <button onMouseDown={e => { e.preventDefault(); execCmd('bold') }} title="Bold"><b>B</b></button>
                 <button onMouseDown={e => { e.preventDefault(); execCmd('italic') }} title="Italic"><i>I</i></button>
                 <button onMouseDown={e => { e.preventDefault(); execCmd('formatBlock', 'h2') }} title="Heading 2">H2</button>

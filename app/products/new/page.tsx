@@ -672,16 +672,16 @@ function NewProductPageContent() {
 
           {/* Delivery Zone — physical products only */}
           {productType === 'physical' && (
-            <div style={{ background: '#111827', border: '1px solid #374151', borderRadius: 14, padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div style={{ background: 'var(--ft-surface)', border: '1px solid var(--ft-border-strong)', borderRadius: 14, padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--ft-text)' }}>🚚 Delivery Zone</span>
                 <span style={{ fontSize: '11px', color: '#ef4444', fontWeight: 600 }}>required</span>
               </div>
-              <p style={{ margin: 0, color: '#9ca3af', fontSize: '13px' }}>Showcase this product in the marketplace and choose where buyers can receive it.</p>
+              <p style={{ margin: 0, color: 'var(--ft-text-secondary)', fontSize: '13px' }}>Showcase this product in the marketplace and choose where buyers can receive it.</p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {(['local', 'national', 'international', 'worldwide'] as const).map((scope) => (
-                  <label key={scope} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer', color: '#e5e7eb' }}>
+                  <label key={scope} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer', color: 'var(--ft-text-secondary)' }}>
                     <input
                       type="radio"
                       name="deliveryScope"
@@ -723,14 +723,14 @@ function NewProductPageContent() {
                 <div>
                   <label style={{ ...labelStyle, marginBottom: 6 }}>Select countries</label>
                   {deliveryCountries.length > 0 && (
-                    <p style={{ color: '#9ca3af', fontSize: 12, marginBottom: 8, marginTop: 0 }}>
+                      <p style={{ color: 'var(--ft-text-tertiary)', fontSize: 12, marginBottom: 8, marginTop: 0 }}>
                       {deliveryCountries.length} countr{deliveryCountries.length === 1 ? 'y' : 'ies'} selected: {deliveryCountries.join(', ')}
                     </p>
                   )}
                   <div style={{
                     maxHeight: 220,
                     overflowY: 'auto',
-                    border: '1px solid #374151',
+                    border: '1px solid var(--ft-border-strong)',
                     borderRadius: 8,
                     background: 'var(--ft-bg)',
                   }}>
@@ -743,7 +743,7 @@ function NewProductPageContent() {
                           gap: 10,
                           padding: '10px 14px',
                           cursor: 'pointer',
-                          borderBottom: '1px solid #1f2937',
+                          borderBottom: '1px solid var(--ft-border)',
                           background: checked ? 'rgba(56,189,248,0.08)' : 'transparent',
                         }}>
                           <input
@@ -756,7 +756,7 @@ function NewProductPageContent() {
                             }
                             style={{ accentColor: 'var(--ft-accent)', width: 18, height: 18, flexShrink: 0 }}
                           />
-                          <span style={{ fontSize: 14, color: '#e5e7eb' }}>{c.name}</span>
+                          <span style={{ fontSize: 14, color: 'var(--ft-text-secondary)' }}>{c.name}</span>
                         </label>
                       )
                     })}

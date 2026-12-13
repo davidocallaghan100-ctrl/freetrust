@@ -122,6 +122,126 @@ export default function ContentRemovalClient() {
         @media(max-width:760px){.ft-content-shell{grid-template-columns:1fr}.ft-content-sidebar{padding:.6rem .8rem;border-right:0;border-bottom:1px solid rgba(148,163,184,.13)}.ft-content-brand{padding:.35rem .4rem .6rem;margin-bottom:.35rem;border-bottom:0}.ft-content-nav{display:flex;overflow:auto}.ft-content-nav a{white-space:nowrap}.ft-content-main{padding:1.05rem .8rem 2.5rem}.ft-content-heading{gap:.5rem}.ft-content-lock{font-size:.7rem;padding:.45rem .6rem}.ft-content-row{grid-template-columns:minmax(0,1fr) auto;gap:.55rem .75rem;padding:.85rem}.ft-content-summary{grid-column:1/-1;grid-row:2;border-left:0;border-top:1px solid rgba(148,163,184,.13);padding:.65rem 0 0}.ft-content-remove{padding:.5rem .65rem;font-size:.76rem}.ft-content-toolbar{padding:.8rem .75rem .7rem}.ft-content-banner{margin:.8rem .75rem 0}.ft-content-error{margin:.8rem .75rem}}
       `}</style>
 
+      <style jsx global>{`
+        [data-theme="light"] .ft-content-shell {
+          background: #f5f8fc;
+          color: #0f172a;
+        }
+        [data-theme="light"] .ft-content-sidebar {
+          background: #ffffff;
+          border-color: #e2e8f0;
+        }
+        [data-theme="light"] .ft-content-brand {
+          color: #102b47;
+          border-color: #e2e8f0;
+        }
+        [data-theme="light"] .ft-content-brand span,
+        [data-theme="light"] .ft-content-nav a:hover,
+        [data-theme="light"] .ft-content-nav a.active,
+        [data-theme="light"] .ft-content-tabs button.active {
+          color: #0369a1;
+        }
+        [data-theme="light"] .ft-content-nav a {
+          color: #475569;
+        }
+        [data-theme="light"] .ft-content-nav a:hover,
+        [data-theme="light"] .ft-content-nav a.active {
+          background: #eaf4fd;
+        }
+        [data-theme="light"] .ft-content-heading h1 {
+          color: #102b47;
+        }
+        [data-theme="light"] .ft-content-heading p {
+          color: #52687e;
+        }
+        [data-theme="light"] .ft-content-lock {
+          color: #166534;
+          background: #f0fdf4;
+          border-color: #bbf7d0;
+        }
+        [data-theme="light"] .ft-content-panel {
+          background: #ffffff;
+          border-color: #dbe4ee;
+          box-shadow: 0 16px 40px rgba(15,23,42,0.07);
+        }
+        [data-theme="light"] .ft-content-toolbar,
+        [data-theme="light"] .ft-content-tabs,
+        [data-theme="light"] .ft-content-row {
+          border-color: #e2e8f0;
+        }
+        [data-theme="light"] .ft-content-tabs button {
+          color: #475569;
+        }
+        [data-theme="light"] .ft-content-tabs button.active {
+          border-bottom-color: #0284c7;
+        }
+        [data-theme="light"] .ft-content-search {
+          background: #f8fafc;
+          border-color: #cbd5e1;
+          color: #0f172a;
+        }
+        [data-theme="light"] .ft-content-search::placeholder {
+          color: #64748b;
+        }
+        [data-theme="light"] .ft-content-owner strong,
+        [data-theme="light"] .ft-content-summary strong {
+          color: #172b43;
+        }
+        [data-theme="light"] .ft-content-owner span,
+        [data-theme="light"] .ft-content-summary span,
+        [data-theme="light"] .ft-content-empty {
+          color: #64748b;
+        }
+        [data-theme="light"] .ft-content-summary {
+          border-color: #e2e8f0;
+        }
+        [data-theme="light"] .ft-content-remove {
+          color: #b91c1c;
+          background: #fff7f7;
+          border-color: #fecaca;
+        }
+        [data-theme="light"] .ft-content-remove:hover {
+          background: #fee2e2;
+        }
+        [data-theme="light"] .ft-content-banner.success {
+          color: #166534;
+          background: #f0fdf4;
+          border-color: #bbf7d0;
+        }
+        [data-theme="light"] .ft-content-banner.warning,
+        [data-theme="light"] .ft-content-error {
+          color: #991b1b;
+          background: #fff7f7;
+          border-color: #fecaca;
+        }
+        [data-theme="light"] .ft-content-banner a {
+          color: #0369a1;
+        }
+        [data-theme="light"] .ft-content-backdrop {
+          background: rgba(15,23,42,0.48);
+        }
+        [data-theme="light"] .ft-content-dialog {
+          background: #ffffff;
+          border-color: #fecaca;
+          box-shadow: 0 24px 70px rgba(15,23,42,0.2);
+        }
+        [data-theme="light"] .ft-content-dialog h2 {
+          color: #172b43;
+        }
+        [data-theme="light"] .ft-content-dialog p {
+          color: #475569;
+        }
+        [data-theme="light"] .ft-content-dialog-item {
+          color: #1e293b;
+          background: #f8fafc;
+          border-color: #e2e8f0;
+        }
+        [data-theme="light"] .ft-content-cancel {
+          color: #334155;
+          border-color: #cbd5e1;
+        }
+      `}</style>
+
       <aside className="ft-content-sidebar" aria-label="Admin navigation">
         <div className="ft-content-brand">Free<span>Trust</span></div>
         <nav className="ft-content-nav">
@@ -213,7 +333,7 @@ export default function ContentRemovalClient() {
         <div className="ft-content-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !removingId) setPending(null) }}>
           <section className="ft-content-dialog" role="dialog" aria-modal="true" aria-labelledby="content-remove-title">
             <h2 id="content-remove-title">Permanently remove this {contentLabel(pending.kind).toLowerCase()}?</h2>
-            <div className="ft-content-dialog-item">{pending.title}<br /><span style={{ color: '#98a7bb', fontSize: '.78rem', fontWeight: 500 }}>By {pending.ownerName}</span></div>
+            <div className="ft-content-dialog-item">{pending.title}<br /><span style={{ color: 'var(--ft-text-secondary)', fontSize: '.78rem', fontWeight: 500 }}>By {pending.ownerName}</span></div>
             <p>This cannot be undone. The member will be emailed that the content did not meet FreeTrust quality standards. Feed comments and reactions attached to a post will also be removed. Listing review and conversation history is preserved.</p>
             <div className="ft-content-dialog-actions">
               <button type="button" className="ft-content-cancel" onClick={() => setPending(null)} disabled={!!removingId}>Cancel</button>

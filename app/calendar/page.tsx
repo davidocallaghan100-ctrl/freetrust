@@ -177,11 +177,19 @@ function EventDrawer({ event, onClose, onSave, onDelete, creating, newStart }: D
           from { transform: translateX(100%); opacity: 0.6; }
           to   { transform: translateX(0);    opacity: 1; }
         }
+        [data-theme="light"] .cal-drawer-panel {
+          --ft-calendar-drawer-bg: #ffffff;
+          --ft-calendar-drawer-border: #e2e8f0;
+          --ft-calendar-drawer-row-bg: #f8fafc;
+          --ft-calendar-drawer-row-border: #e2e8f0;
+          --ft-calendar-drawer-close-bg: #f1f5f9;
+          --ft-calendar-drawer-close-border: #dbe3ec;
+        }
         @media (max-width: 600px) {
           .cal-drawer-panel {
             border-radius: 20px 20px 0 0 !important;
             border-left: none !important;
-            border-top: 1px solid rgba(255,255,255,0.08) !important;
+            border-top: 1px solid var(--ft-calendar-drawer-border, rgba(255,255,255,0.08)) !important;
             animation: drawerSlideUp 0.28s cubic-bezier(0.34,1.26,0.64,1) !important;
             max-height: 92vh !important;
             height: auto !important;
@@ -222,8 +230,8 @@ function EventDrawer({ event, onClose, onSave, onDelete, creating, newStart }: D
             zIndex:        1,
             width:         'min(440px, 100vw)',
             height:        '100vh',
-            background:    'rgba(15,23,42,0.97)',
-            borderLeft:    '1px solid rgba(255,255,255,0.08)',
+            background:    'var(--ft-calendar-drawer-bg, rgba(15,23,42,0.97))',
+            borderLeft:    '1px solid var(--ft-calendar-drawer-border, rgba(255,255,255,0.08))',
             display:       'flex',
             flexDirection: 'column',
             overflowY:     'auto',
@@ -293,8 +301,8 @@ function EventDrawer({ event, onClose, onSave, onDelete, creating, newStart }: D
                 width:          34,
                 height:         34,
                 borderRadius:   '50%',
-                background:     'rgba(255,255,255,0.07)',
-                border:         '1px solid rgba(255,255,255,0.1)',
+                background:     'var(--ft-calendar-drawer-close-bg, rgba(255,255,255,0.07))',
+                border:         '1px solid var(--ft-calendar-drawer-close-border, rgba(255,255,255,0.1))',
                 color:          'var(--ft-text-secondary)',
                 display:        'flex',
                 alignItems:     'center',
@@ -390,9 +398,9 @@ function EventDrawer({ event, onClose, onSave, onDelete, creating, newStart }: D
                     alignItems: 'center',
                     gap:        '0.6rem',
                     padding:    '0.7rem 0.9rem',
-                    background: 'rgba(255,255,255,0.04)',
+                    background: 'var(--ft-calendar-drawer-row-bg, rgba(255,255,255,0.04))',
                     borderRadius: 12,
-                    border:     '1px solid rgba(255,255,255,0.07)',
+                    border:     '1px solid var(--ft-calendar-drawer-row-border, rgba(255,255,255,0.07))',
                   }}>
                     {/* Calendar icon */}
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={sourceColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
@@ -427,9 +435,9 @@ function EventDrawer({ event, onClose, onSave, onDelete, creating, newStart }: D
                     alignItems: 'flex-start',
                     gap:        '0.6rem',
                     padding:    '0.7rem 0.9rem',
-                    background: 'rgba(255,255,255,0.04)',
+                    background: 'var(--ft-calendar-drawer-row-bg, rgba(255,255,255,0.04))',
                     borderRadius: 12,
-                    border:     '1px solid rgba(255,255,255,0.07)',
+                    border:     '1px solid var(--ft-calendar-drawer-row-border, rgba(255,255,255,0.07))',
                   }}>
                     {/* Pin icon */}
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ft-text-secondary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 2 }}>
@@ -446,9 +454,9 @@ function EventDrawer({ event, onClose, onSave, onDelete, creating, newStart }: D
                 {descText && (
                   <div style={{
                     padding:      '0.8rem 0.9rem',
-                    background:   'rgba(255,255,255,0.04)',
+                    background:   'var(--ft-calendar-drawer-row-bg, rgba(255,255,255,0.04))',
                     borderRadius: 12,
-                    border:       '1px solid rgba(255,255,255,0.07)',
+                    border:       '1px solid var(--ft-calendar-drawer-row-border, rgba(255,255,255,0.07))',
                   }}>
                     <p style={{
                       color:      'var(--ft-text-secondary)',
@@ -489,7 +497,7 @@ function EventDrawer({ event, onClose, onSave, onDelete, creating, newStart }: D
           <div style={{
             padding:        '0.75rem 1.25rem',
             paddingBottom:  'max(0.75rem, env(safe-area-inset-bottom))',
-            borderTop:      '1px solid rgba(255,255,255,0.07)',
+            borderTop:      '1px solid var(--ft-calendar-drawer-row-border, rgba(255,255,255,0.07))',
             display:        'flex',
             flexDirection:  'column',
             gap:            '0.6rem',

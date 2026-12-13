@@ -77,29 +77,29 @@ interface Order {
 type Filter = 'all' | 'active' | 'completed' | 'attention'
 
 const STATUS: Record<string, { label: string; color: string; bg: string }> = {
-  pending: { label: 'Pending', color: '#f59e0b', bg: 'rgba(245,158,11,.12)' },
-  pending_escrow: { label: 'Payment pending', color: '#f59e0b', bg: 'rgba(245,158,11,.12)' },
-  awaiting_payment: { label: 'Awaiting payment', color: '#f59e0b', bg: 'rgba(245,158,11,.12)' },
+  pending: { label: 'Pending', color: 'var(--ft-order-warning)', bg: 'rgba(245,158,11,.12)' },
+  pending_escrow: { label: 'Payment pending', color: 'var(--ft-order-warning)', bg: 'rgba(245,158,11,.12)' },
+  awaiting_payment: { label: 'Awaiting payment', color: 'var(--ft-order-warning)', bg: 'rgba(245,158,11,.12)' },
   payment_failed: { label: 'Payment needs attention', color: '#f87171', bg: 'rgba(248,113,113,.12)' },
-  paid: { label: 'Paid', color: '#38bdf8', bg: 'rgba(56,189,248,.12)' },
-  paid_held: { label: 'Seller balance funded', color: '#38bdf8', bg: 'rgba(56,189,248,.12)' },
-  in_progress: { label: 'In progress', color: '#a78bfa', bg: 'rgba(167,139,250,.12)' },
-  delivered: { label: 'Delivered', color: '#818cf8', bg: 'rgba(129,140,248,.12)' },
-  release_pending: { label: 'Bank payout processing', color: '#a78bfa', bg: 'rgba(167,139,250,.12)' },
-  released: { label: 'Paid to seller', color: '#34d399', bg: 'rgba(52,211,153,.12)' },
-  refund_pending: { label: 'Refund processing', color: '#a78bfa', bg: 'rgba(167,139,250,.12)' },
+  paid: { label: 'Paid', color: 'var(--ft-accent)', bg: 'rgba(56,189,248,.12)' },
+  paid_held: { label: 'Seller balance funded', color: 'var(--ft-accent)', bg: 'rgba(56,189,248,.12)' },
+  in_progress: { label: 'In progress', color: 'var(--ft-order-purple)', bg: 'rgba(167,139,250,.12)' },
+  delivered: { label: 'Delivered', color: 'var(--ft-order-indigo)', bg: 'rgba(129,140,248,.12)' },
+  release_pending: { label: 'Bank payout processing', color: 'var(--ft-order-purple)', bg: 'rgba(167,139,250,.12)' },
+  released: { label: 'Paid to seller', color: 'var(--ft-order-success)', bg: 'rgba(52,211,153,.12)' },
+  refund_pending: { label: 'Refund processing', color: 'var(--ft-order-purple)', bg: 'rgba(167,139,250,.12)' },
   chargeback_open: { label: 'Payment dispute open', color: '#f87171', bg: 'rgba(248,113,113,.12)' },
   payout_failed: { label: 'Payout needs review', color: '#f87171', bg: 'rgba(248,113,113,.12)' },
-  completed: { label: 'Completed', color: '#34d399', bg: 'rgba(52,211,153,.12)' },
+  completed: { label: 'Completed', color: 'var(--ft-order-success)', bg: 'rgba(52,211,153,.12)' },
   disputed: { label: 'Disputed', color: '#f87171', bg: 'rgba(248,113,113,.12)' },
-  refunded: { label: 'Refunded', color: '#94a3b8', bg: 'rgba(148,163,184,.12)' },
-  cancelled: { label: 'Cancelled', color: '#94a3b8', bg: 'rgba(148,163,184,.1)' },
-  processing: { label: 'Processing', color: '#38bdf8', bg: 'rgba(56,189,248,.12)' },
-  shipped: { label: 'Shipped', color: '#818cf8', bg: 'rgba(129,140,248,.12)' },
+  refunded: { label: 'Refunded', color: 'var(--ft-text-secondary)', bg: 'rgba(148,163,184,.12)' },
+  cancelled: { label: 'Cancelled', color: 'var(--ft-text-secondary)', bg: 'rgba(148,163,184,.1)' },
+  processing: { label: 'Processing', color: 'var(--ft-accent)', bg: 'rgba(56,189,248,.12)' },
+  shipped: { label: 'Shipped', color: 'var(--ft-order-indigo)', bg: 'rgba(129,140,248,.12)' },
 }
 
 function statusFor(value: string | null | undefined) {
-  return STATUS[value ?? 'paid'] ?? { label: value ?? 'Awaiting fulfillment', color: '#94a3b8', bg: 'rgba(148,163,184,.12)' }
+  return STATUS[value ?? 'paid'] ?? { label: value ?? 'Awaiting fulfillment', color: 'var(--ft-text-secondary)', bg: 'rgba(148,163,184,.12)' }
 }
 
 function money(cents: number | null | undefined, currency = 'EUR') {
@@ -369,7 +369,7 @@ function BasketItemCard({ item, order, role, onError, onUpdated }: {
         </div>
       )}
       {isBuyer && completed && (
-        <div style={{ marginTop: 12, color: '#34d399', fontSize: 13, fontWeight: 700 }}>{heldFlow ? '✓ Receipt confirmed · seller bank payout is processing' : '✓ Receipt confirmed · seller payout was already sent'}</div>
+        <div style={{ marginTop: 12, color: 'var(--ft-order-success)', fontSize: 13, fontWeight: 700 }}>{heldFlow ? '✓ Receipt confirmed · seller bank payout is processing' : '✓ Receipt confirmed · seller payout was already sent'}</div>
       )}
       {reviewLink && <Link href={reviewLink} style={{ ...secondaryButton, display: 'inline-flex', marginTop: 11 }}>★ Review this product</Link>}
     </div>
@@ -494,7 +494,8 @@ export default function OrdersPage() {
   }
 
   return (
-    <main style={{ minHeight: '100vh', background: 'var(--ft-bg)', color: 'var(--ft-text)', padding: '72px 16px 100px', fontFamily: 'system-ui,-apple-system,sans-serif' }}>
+    <main className="orders-page" style={{ minHeight: '100vh', background: 'var(--ft-bg)', color: 'var(--ft-text)', padding: '72px 16px 100px', fontFamily: 'system-ui,-apple-system,sans-serif' }}>
+      <style>{`.orders-page{--ft-order-success:#34d399;--ft-order-warning:#f59e0b;--ft-order-purple:#a78bfa;--ft-order-indigo:#818cf8}[data-theme="light"] .orders-page{--ft-order-success:#15803d;--ft-order-warning:#a16207;--ft-order-purple:#6d28d9;--ft-order-indigo:#4338ca}`}</style>
       {toast && <div role="alert" style={{ position: 'sticky', top: 10, zIndex: 10, maxWidth: 700, margin: '0 auto 12px', padding: '11px 14px', borderRadius: 10, background: 'rgba(127,29,29,.94)', color: '#fee2e2', border: '1px solid rgba(248,113,113,.4)', fontSize: 13 }}>{toast}</div>}
       <div style={{ maxWidth: 760, margin: '0 auto' }}>
         <header style={{ marginBottom: 20 }}>
@@ -517,8 +518,8 @@ export default function OrdersPage() {
         {(orders.length + baskets.length > 0) && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8, marginBottom: 16 }}>
           {[
             { label: 'Active items', value: activeCount, accent: 'var(--ft-accent)' },
-            { label: 'Completed', value: completedCount, accent: '#34d399' },
-            { label: 'Payout in progress', value: orders.filter(order => ['delivered', 'release_pending', 'payout_failed'].includes(order.status)).length, accent: '#a78bfa' },
+            { label: 'Completed', value: completedCount, accent: 'var(--ft-order-success)' },
+            { label: 'Payout in progress', value: orders.filter(order => ['delivered', 'release_pending', 'payout_failed'].includes(order.status)).length, accent: 'var(--ft-order-purple)' },
           ].map(stat => <div key={stat.label} style={{ minWidth: 0, padding: '11px 6px', textAlign: 'center', borderRadius: 11, background: 'var(--ft-surface)', border: '1px solid var(--ft-border-strong)' }}>
             <div style={{ color: 'var(--ft-text-tertiary)', textTransform: 'uppercase', letterSpacing: '.07em', fontSize: 9, fontWeight: 800 }}>{stat.label}</div>
             <div style={{ color: stat.accent, marginTop: 4, fontSize: typeof stat.value === 'string' ? 13 : 20, fontWeight: 850, overflowWrap: 'anywhere' }}>{stat.value}</div>

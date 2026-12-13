@@ -203,7 +203,7 @@ type WalletTx = {
 const C = {
   bg: 'var(--ft-bg)',
   card: 'var(--ft-surface)',
-  border: 'rgba(56,189,248,0.1)',
+  border: 'var(--ft-border)',
   accent: 'var(--ft-accent)',
   text: 'var(--ft-text)',
   muted: 'var(--ft-text-tertiary)',
@@ -234,23 +234,23 @@ function timeAgo(iso: string) {
 
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { bg: string; color: string; label: string }> = {
-    active:    { bg: 'rgba(52,211,153,0.15)', color: '#34d399', label: 'Active' },
-    paused:    { bg: 'rgba(251,191,36,0.15)', color: '#fbbf24', label: 'Paused' },
+    active:    { bg: 'rgba(52,211,153,0.15)', color: 'var(--ft-success-text)', label: 'Active' },
+    paused:    { bg: 'rgba(251,191,36,0.15)', color: 'var(--ft-warning-text)', label: 'Paused' },
     draft:     { bg: 'rgba(148,163,184,0.12)', color: 'var(--ft-text-secondary)', label: 'Draft' },
-    pending:   { bg: 'rgba(251,191,36,0.15)', color: '#fbbf24', label: 'Pending' },
-    pending_escrow: { bg: 'rgba(251,191,36,0.15)', color: '#fbbf24', label: 'Payment pending' },
-    paid:      { bg: 'rgba(56,189,248,0.15)', color: '#38bdf8', label: 'Paid' },
-    in_progress: { bg: 'rgba(167,139,250,0.15)', color: '#a78bfa', label: 'In progress' },
-    processing: { bg: 'rgba(56,189,248,0.15)', color: '#38bdf8', label: 'Processing' },
-    shipped:   { bg: 'rgba(129,140,248,0.15)', color: '#818cf8', label: 'Shipped' },
-    delivered: { bg: 'rgba(129,140,248,0.15)', color: '#818cf8', label: 'Delivered' },
-    completed: { bg: 'rgba(52,211,153,0.15)', color: '#34d399', label: 'Completed' },
-    disputed:  { bg: 'rgba(239,68,68,0.15)', color: '#ef4444', label: 'Disputed' },
+    pending:   { bg: 'rgba(251,191,36,0.15)', color: 'var(--ft-warning-text)', label: 'Pending' },
+    pending_escrow: { bg: 'rgba(251,191,36,0.15)', color: 'var(--ft-warning-text)', label: 'Payment pending' },
+    paid:      { bg: 'rgba(56,189,248,0.15)', color: 'var(--ft-info-text)', label: 'Paid' },
+    in_progress: { bg: 'rgba(167,139,250,0.15)', color: 'var(--ft-accent)', label: 'In progress' },
+    processing: { bg: 'rgba(56,189,248,0.15)', color: 'var(--ft-info-text)', label: 'Processing' },
+    shipped:   { bg: 'rgba(129,140,248,0.15)', color: 'var(--ft-info-text)', label: 'Shipped' },
+    delivered: { bg: 'rgba(129,140,248,0.15)', color: 'var(--ft-info-text)', label: 'Delivered' },
+    completed: { bg: 'rgba(52,211,153,0.15)', color: 'var(--ft-success-text)', label: 'Completed' },
+    disputed:  { bg: 'rgba(239,68,68,0.15)', color: 'var(--ft-danger-text)', label: 'Disputed' },
     cancelled: { bg: 'rgba(148,163,184,0.12)', color: 'var(--ft-text-secondary)', label: 'Cancelled' },
-    open:      { bg: 'rgba(251,191,36,0.15)', color: '#fbbf24', label: 'Open' },
-    under_review: { bg: 'rgba(56,189,248,0.15)', color: '#38bdf8', label: 'Under review' },
-    resolved:  { bg: 'rgba(52,211,153,0.15)', color: '#34d399', label: 'Resolved' },
-    escalated: { bg: 'rgba(239,68,68,0.15)', color: '#ef4444', label: 'Escalated' },
+    open:      { bg: 'rgba(251,191,36,0.15)', color: 'var(--ft-warning-text)', label: 'Open' },
+    under_review: { bg: 'rgba(56,189,248,0.15)', color: 'var(--ft-info-text)', label: 'Under review' },
+    resolved:  { bg: 'rgba(52,211,153,0.15)', color: 'var(--ft-success-text)', label: 'Resolved' },
+    escalated: { bg: 'rgba(239,68,68,0.15)', color: 'var(--ft-danger-text)', label: 'Escalated' },
   }
   const s = map[status] ?? { bg: 'rgba(148,163,184,0.12)', color: 'var(--ft-text-secondary)', label: status }
   return (
@@ -261,7 +261,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 function Skeleton({ h = 16, w = '100%' }: { h?: number; w?: string | number }) {
-  return <div style={{ height: h, width: w, background: 'linear-gradient(90deg,var(--ft-surface) 25%,#273548 50%,var(--ft-surface) 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.4s infinite', borderRadius: 6 }} />
+  return <div style={{ height: h, width: w, background: 'linear-gradient(90deg,var(--ft-surface) 25%,color-mix(in srgb,var(--ft-surface) 84%,var(--ft-text) 16%) 50%,var(--ft-surface) 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.4s infinite', borderRadius: 6 }} />
 }
 
 function Avatar({ url, name, size = 32 }: { url: string | null | undefined; name: string; size?: number }) {
@@ -398,7 +398,7 @@ function AnalyticsTab({ userId }: { userId: string }) {
             {monthlyRevenue.map(m => (
               <div key={m.label} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                 <div style={{ fontSize: '0.6rem', color: C.muted }}>{m.value > 0 ? fmt(m.value) : ''}</div>
-                <div style={{ width: '100%', background: m.value > 0 ? `linear-gradient(to top,${C.accent},rgba(56,189,248,0.5))` : '#1e3a4a', borderRadius: '4px 4px 0 0', height: Math.max((m.value / maxRev) * 80, m.value > 0 ? 4 : 2) + 'px', transition: 'height 0.5s' }} />
+                <div style={{ width: '100%', background: m.value > 0 ? `linear-gradient(to top,${C.accent},rgba(56,189,248,0.5))` : 'var(--ft-border)', borderRadius: '4px 4px 0 0', height: Math.max((m.value / maxRev) * 80, m.value > 0 ? 4 : 2) + 'px', transition: 'height 0.5s' }} />
                 <div style={{ fontSize: '0.62rem', color: C.subtle, whiteSpace: 'nowrap' }}>{m.label}</div>
               </div>
             ))}
@@ -499,7 +499,7 @@ function ManagementTab({ userId }: { userId: string }) {
             <button
               onClick={() => toggleStatus(gig)}
               disabled={toggling === gig.id}
-              style={{ padding: '0.4rem 0.85rem', borderRadius: 8, border: `1px solid ${gig.status === 'active' ? 'rgba(251,191,36,0.3)' : 'rgba(52,211,153,0.3)'}`, fontSize: '0.75rem', color: gig.status === 'active' ? '#fbbf24' : '#34d399', background: 'transparent', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', opacity: toggling === gig.id ? 0.5 : 1 }}
+              style={{ padding: '0.4rem 0.85rem', borderRadius: 8, border: `1px solid ${gig.status === 'active' ? 'rgba(251,191,36,0.3)' : 'rgba(52,211,153,0.3)'}`, fontSize: '0.75rem', color: gig.status === 'active' ? 'var(--ft-warning-text)' : 'var(--ft-success-text)', background: 'transparent', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', opacity: toggling === gig.id ? 0.5 : 1 }}
             >
               {toggling === gig.id ? '...' : gig.status === 'active' ? 'Pause' : 'Activate'}
             </button>
@@ -591,14 +591,14 @@ function PerformanceTab() {
             <div style={{ fontSize: '0.75rem', color: C.muted, marginTop: 2 }}>
               {order.buyer?.full_name || 'Buyer'} · {timeAgo(order.created_at)}{order.isBasketItem ? ' · Product basket item (no escrow)' : ''}
             </div>
-            {order.isBasketItem && !order.payoutReady && <div role="status" style={{ fontSize: '0.7rem', color: '#fbbf24', marginTop: 4 }}>Payout reconciliation pending; fulfillment is paused.</div>}
+            {order.isBasketItem && !order.payoutReady && <div role="status" style={{ fontSize: '0.7rem', color: 'var(--ft-warning-text)', marginTop: 4 }}>Payout reconciliation pending; fulfillment is paused.</div>}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
             <StatusBadge status={order.status} />
             <span style={{ fontSize: '0.88rem', fontWeight: 900, color: C.text }}>{fmt(order.amount, order.currency)}</span>
             <span style={{ fontSize: '0.65rem', color: C.muted }}>{order.amountLabel}</span>
             {order.status === 'completed' && (
-              <span style={{ fontSize: '0.7rem', color: '#34d399', fontWeight: 700 }}>₮ Trust Earned</span>
+              <span style={{ fontSize: '0.7rem', color: 'var(--ft-success-text)', fontWeight: 700 }}>₮ Trust Earned</span>
             )}
           </div>
         </div>
@@ -661,7 +661,7 @@ function DisputesTab({ userId }: { userId: string }) {
                 {dispute.status === 'open' && (
                   <a
                     href={`mailto:support@freetrust.co?subject=${encodeURIComponent(`Request for help with order ${dispute.order_id}`)}&body=${encodeURIComponent(`Please review dispute ${dispute.id} for order ${dispute.order_id}${dispute.order?.title ? ` (${dispute.order.title})` : ''}.\n\nReason: ${dispute.reason}${dispute.details ? `\n\nDetails: ${dispute.details}` : ''}\n\nAdditional information:\n`)}`}
-                    style={{ display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0.35rem 0.75rem', borderRadius: 8, border: '1px solid rgba(239,68,68,0.3)', fontSize: '0.72rem', color: '#ef4444', background: 'rgba(239,68,68,0.08)', textDecoration: 'none', fontWeight: 700 }}
+                    style={{ display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0.35rem 0.75rem', borderRadius: 8, border: '1px solid var(--ft-danger-border)', fontSize: '0.72rem', color: 'var(--ft-danger-text)', background: 'rgba(239,68,68,0.08)', textDecoration: 'none', fontWeight: 700 }}
                   >
                     Email support
                   </a>
@@ -819,11 +819,11 @@ type RentBookingRow = {
 }
 
 const BOOKING_STATUS_COLOR: Record<string, { bg: string; color: string; label: string }> = {
-  pending:   { bg: 'rgba(245,158,11,0.15)', color: '#fbbf24', label: 'Pending' },
-  approved:  { bg: 'rgba(16,185,129,0.15)', color: '#34d399', label: 'Approved' },
-  declined:  { bg: 'rgba(239,68,68,0.15)',  color: 'var(--ft-danger)', label: 'Declined' },
+  pending:   { bg: 'rgba(245,158,11,0.15)', color: 'var(--ft-warning-text)', label: 'Pending' },
+  approved:  { bg: 'rgba(16,185,129,0.15)', color: 'var(--ft-success-text)', label: 'Approved' },
+  declined:  { bg: 'rgba(239,68,68,0.15)',  color: 'var(--ft-danger-text)', label: 'Declined' },
   cancelled: { bg: 'rgba(100,116,139,0.15)', color: 'var(--ft-text-tertiary)', label: 'Cancelled' },
-  completed: { bg: 'rgba(56,189,248,0.15)', color: 'var(--ft-accent)', label: 'Checked-in · Completed' },
+  completed: { bg: 'rgba(56,189,248,0.15)', color: 'var(--ft-info-text)', label: 'Checked-in · Completed' },
 }
 
 function listingOf(row: RentBookingRow) {
@@ -933,24 +933,24 @@ function BookingsTab({ userId }: { userId: string }) {
             <button
               onClick={() => respond(b.id, 'approve')}
               disabled={actingOn === b.id}
-              style={{ flex: 1, background: 'linear-gradient(135deg,#2dd4bf,#0891b2)', border: 'none', borderRadius: 8, padding: '0.55rem 0', color: 'var(--ft-bg)', fontWeight: 700, fontSize: '0.8rem', cursor: actingOn === b.id ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}
+              style={{ flex: 1, background: 'var(--ft-action-gradient)', border: 'none', borderRadius: 8, padding: '0.55rem 0', color: 'var(--ft-market-on-accent)', fontWeight: 700, fontSize: '0.8rem', cursor: actingOn === b.id ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}
             >
               {actingOn === b.id ? '…' : '✅ Approve'}
             </button>
             <button
               onClick={() => respond(b.id, 'decline')}
               disabled={actingOn === b.id}
-              style={{ flex: 1, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 8, padding: '0.55rem 0', color: '#ef4444', fontWeight: 700, fontSize: '0.8rem', cursor: actingOn === b.id ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}
+              style={{ flex: 1, background: 'rgba(239,68,68,0.1)', border: '1px solid var(--ft-danger-border)', borderRadius: 8, padding: '0.55rem 0', color: 'var(--ft-danger-text)', fontWeight: 700, fontSize: '0.8rem', cursor: actingOn === b.id ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}
             >
               ❌ Decline
             </button>
           </div>
         )}
         {b.status === 'approved' && (
-          <div style={{ fontSize: '0.75rem', color: '#fbbf24' }}>⏳ Payout status: {payoutStatus} — releases automatically when the guest confirms check-in.</div>
+          <div style={{ fontSize: '0.75rem', color: 'var(--ft-warning-text)' }}>⏳ Payout status: {payoutStatus} — releases automatically when the guest confirms check-in.</div>
         )}
         {b.status === 'completed' && b.checked_in_at && (
-          <div style={{ fontSize: '0.75rem', color: '#34d399' }}>💰 Payout status: {payoutStatus} on check-in ({new Date(b.checked_in_at).toLocaleDateString('en-IE')})</div>
+          <div style={{ fontSize: '0.75rem', color: 'var(--ft-success-text)' }}>💰 Payout status: {payoutStatus} on check-in ({new Date(b.checked_in_at).toLocaleDateString('en-IE')})</div>
         )}
         {actionError[b.id] && (
           <div style={{ fontSize: '0.75rem', color: 'var(--ft-danger)' }}>{actionError[b.id]}</div>
@@ -1118,7 +1118,7 @@ function GigEconomyPageInner() {
       <style>{`
         @keyframes shimmer { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }
         @keyframes spin { to { transform: rotate(360deg) } }
-        .ge-tab-btn:hover { color: #e2e8f0 !important; }
+        .ge-tab-btn:hover { color: var(--ft-text) !important; }
       `}</style>
 
       {/* Header */}

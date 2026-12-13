@@ -58,7 +58,7 @@ export default function MessagesBell() {
             alignItems: 'center',
             justifyContent: 'center',
             padding: '0 3px',
-            border: '2px solid rgba(15,23,42,0.97)',
+            border: '2px solid var(--ft-bg)',
             lineHeight: 1,
           }}
         >

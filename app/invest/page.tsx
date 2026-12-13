@@ -17,18 +17,18 @@ import {
 const COLORS = {
   bgBase: 'var(--ft-bg)',
   card: 'var(--ft-surface)',
-  cardSoft: 'rgba(30,41,59,0.6)',
+  cardSoft: 'var(--ft-card-bg-soft)',
   border: 'rgba(56,189,248,0.12)',
   borderStrong: 'rgba(56,189,248,0.4)',
-  borderMuted: 'rgba(148,163,184,0.15)',
+  borderMuted: 'var(--ft-control-border)',
   sky: 'var(--ft-accent)',
   skyHover: 'var(--ft-accent)',
   text: 'var(--ft-text)',
   textMuted: 'var(--ft-text-secondary)',
   textFaint: 'var(--ft-text-tertiary)',
-  success: '#34d399',
+  success: 'var(--ft-success-text)',
   danger: 'var(--ft-danger)',
-  gold: '#fbbf24',
+  gold: 'var(--ft-warning-text)',
   radius: 14,
 };
 
@@ -111,7 +111,7 @@ export default function FounderPage() {
         .tier-pill { display: inline-flex; align-items: center; gap: 10px; padding: 10px 20px; background: rgba(56,189,248,0.1); border: 1px solid ${COLORS.borderStrong}; border-radius: 999px; font-size: 16px; font-weight: 500; }
         .tier-pill-icon { font-size: 22px; line-height: 1; }
         .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 24px; }
-        .stat { background: rgba(15,23,42,0.6); border: 1px solid ${COLORS.borderMuted}; border-radius: 10px; padding: 14px 10px; text-align: center; }
+        .stat { background: var(--ft-control-bg); border: 1px solid ${COLORS.borderMuted}; border-radius: 10px; padding: 14px 10px; text-align: center; }
         .stat-accent { background: rgba(56,189,248,0.08); border-color: rgba(56,189,248,0.25); }
         .stat-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: ${COLORS.textMuted}; margin-bottom: 6px; }
         .stat-value { font-size: 18px; font-weight: 600; color: ${COLORS.text}; }
@@ -138,10 +138,10 @@ export default function FounderPage() {
         .calc-card { background: ${COLORS.card}; border: 1px solid ${COLORS.border}; border-radius: ${COLORS.radius}px; padding: 28px; max-width: 620px; margin: 0 auto; }
         .calc-input-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
         .calc-euro { font-size: 22px; color: ${COLORS.textMuted}; }
-        .calc-input { flex: 1; background: rgba(15,23,42,0.6); border: 1px solid ${COLORS.borderMuted}; border-radius: 10px; padding: 12px 14px; color: ${COLORS.text}; font-size: 20px; font-weight: 600; outline: none; }
+        .calc-input { flex: 1; background: var(--ft-control-bg); border: 1px solid ${COLORS.borderMuted}; border-radius: 10px; padding: 12px 14px; color: ${COLORS.text}; font-size: 20px; font-weight: 600; outline: none; }
         .calc-input:focus { border-color: ${COLORS.sky}; }
         .calc-presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
-        .calc-preset { background: rgba(15,23,42,0.6); border: 1px solid ${COLORS.borderMuted}; color: ${COLORS.textMuted}; border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+        .calc-preset { background: var(--ft-control-bg); border: 1px solid ${COLORS.borderMuted}; color: ${COLORS.textMuted}; border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; transition: all 0.15s; }
         .calc-preset:hover { border-color: ${COLORS.borderStrong}; color: ${COLORS.text}; }
         .calc-preset-active { background: rgba(56,189,248,0.1); border-color: ${COLORS.sky}; color: ${COLORS.sky}; }
         .calc-results { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }

@@ -99,12 +99,12 @@ interface SupabaseJob {
 }
 
 const TYPE_LABELS: Record<string, string> = { full_time: 'Full Time', part_time: 'Part Time', contract: 'Contract', freelance: 'Freelance' }
-const TYPE_COLORS: Record<string, string> = { full_time: 'var(--ft-accent)', part_time: '#a78bfa', contract: '#fbbf24', freelance: '#34d399' }
+const TYPE_COLORS: Record<string, string> = { full_time: 'var(--ft-accent)', part_time: 'var(--ft-jobs-purple)', contract: 'var(--ft-jobs-warning)', freelance: 'var(--ft-jobs-success)' }
 
 const LOC_BADGE: Record<string, { emoji: string; label: string; color: string; bg: string; border: string }> = {
-  remote:  { emoji: '🌍', label: 'Remote',  color: '#34d399', bg: 'rgba(52,211,153,0.1)',  border: 'rgba(52,211,153,0.25)' },
-  hybrid:  { emoji: '🔀', label: 'Hybrid',  color: '#a78bfa', bg: 'rgba(167,139,250,0.1)', border: 'rgba(167,139,250,0.25)' },
-  on_site: { emoji: '🏢', label: 'On-site', color: '#fb923c', bg: 'rgba(251,146,60,0.1)',  border: 'rgba(251,146,60,0.25)' },
+  remote:  { emoji: '🌍', label: 'Remote',  color: 'var(--ft-jobs-success)', bg: 'rgba(52,211,153,0.1)',  border: 'rgba(52,211,153,0.25)' },
+  hybrid:  { emoji: '🔀', label: 'Hybrid',  color: 'var(--ft-jobs-purple)', bg: 'rgba(167,139,250,0.1)', border: 'rgba(167,139,250,0.25)' },
+  on_site: { emoji: '🏢', label: 'On-site', color: 'var(--ft-jobs-orange)', bg: 'rgba(251,146,60,0.1)',  border: 'rgba(251,146,60,0.25)' },
 }
 
 const LOC_FILTER_LABELS: Record<LocationType, string> = { all: 'All', remote: 'Remote', on_site: 'On-site', hybrid: 'Hybrid' }
@@ -233,7 +233,7 @@ function ApplyModal({ job, onClose }: { job: RemoteJob; onClose: () => void }) {
           .ft-job-desc p { margin: 0 0 0.6em; }
           .ft-job-desc strong, .ft-job-desc b { color: var(--ft-text-secondary); }
           .ft-job-desc a { color: var(--ft-accent); }
-          .ft-job-desc h1, .ft-job-desc h2, .ft-job-desc h3 { color: #e2e8f0; margin: 0.75em 0 0.4em; font-size: 0.95em; }
+          .ft-job-desc h1, .ft-job-desc h2, .ft-job-desc h3 { color: var(--ft-text); margin: 0.75em 0 0.4em; font-size: 0.95em; }
         `}</style>
         {/* Handle bar */}
         <div style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 4px' }}>
@@ -253,7 +253,7 @@ function ApplyModal({ job, onClose }: { job: RemoteJob; onClose: () => void }) {
 
           {/* Badges */}
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
-            <span style={{ background: `${typeColor}18`, color: typeColor, border: `1px solid ${typeColor}30`, borderRadius: 999, padding: '2px 8px', fontSize: 11, fontWeight: 600 }}>{typeLabel}</span>
+            <span style={{ background: `color-mix(in srgb, ${typeColor} 10%, transparent)`, color: typeColor, border: `1px solid color-mix(in srgb, ${typeColor} 28%, transparent)`, borderRadius: 999, padding: '2px 8px', fontSize: 11, fontWeight: 600 }}>{typeLabel}</span>
             {locBadge && (
               <span style={{ background: locBadge.bg, color: locBadge.color, border: `1px solid ${locBadge.border}`, borderRadius: 999, padding: '2px 8px', fontSize: 11, fontWeight: 600 }}>
                 {locBadge.emoji} {locBadge.label}
@@ -332,7 +332,7 @@ function ApplyModal({ job, onClose }: { job: RemoteJob; onClose: () => void }) {
                 style={{ width: '100%', boxSizing: 'border-box', background: 'var(--ft-surface)', border: '1px solid var(--ft-border-strong)', borderRadius: 10, padding: '10px 14px', fontSize: 16, color: 'var(--ft-text)', outline: 'none' }} />
             </div>
             <div style={{ marginBottom: 20 }}>
-              <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--ft-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: 6 }}>Cover Note <span style={{ color: 'var(--ft-border-strong)', fontWeight: 400, textTransform: 'none' }}>(optional)</span></label>
+              <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--ft-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: 6 }}>Cover Note <span style={{ color: 'var(--ft-text-faint)', fontWeight: 400, textTransform: 'none' }}>(optional)</span></label>
               <textarea value={coverNote} onChange={e => setCoverNote(e.target.value)}
                 placeholder={`Briefly introduce yourself and why you're a great fit for ${job.company_name}…`}
                 rows={4} style={{ width: '100%', boxSizing: 'border-box', background: 'var(--ft-surface)', border: '1px solid var(--ft-border-strong)', borderRadius: 10, padding: '10px 14px', fontSize: 16, color: 'var(--ft-text)', resize: 'none', outline: 'none' }} />
@@ -341,7 +341,7 @@ function ApplyModal({ job, onClose }: { job: RemoteJob; onClose: () => void }) {
               style={{ width: '100%', background: !name.trim() || !email.trim() ? 'var(--ft-surface)' : 'linear-gradient(135deg,var(--ft-accent),#0284c7)', border: 'none', borderRadius: 12, padding: '13px 0', fontSize: 15, fontWeight: 700, color: !name.trim() || !email.trim() ? 'var(--ft-text-faint)' : 'var(--ft-bg)', cursor: !name.trim() || !email.trim() ? 'not-allowed' : 'pointer', marginBottom: 10 }}>
               {submitting ? 'Sending…' : `Apply to ${job.company_name}`}
             </button>
-            <p style={{ fontSize: 11, color: 'var(--ft-border-strong)', textAlign: 'center', lineHeight: 1.5, margin: 0 }}>
+            <p style={{ fontSize: 11, color: 'var(--ft-text-tertiary)', textAlign: 'center', lineHeight: 1.5, margin: 0 }}>
               Your application will be forwarded to the employer. You can also{' '}
               <a href={job.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ft-text-faint)', textDecoration: 'underline' }}>apply directly on their site ↗</a>
             </p>
@@ -492,8 +492,10 @@ export default function JobsPage() {
   }
 
   return (
-    <div style={{ minHeight: 'calc(100vh - 58px)', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui', paddingTop: 64 }}>
+    <div className="jobs-page" style={{ minHeight: 'calc(100vh - 58px)', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui', paddingTop: 64 }}>
       <style>{`
+        .jobs-page{--ft-jobs-success:#34d399;--ft-jobs-purple:#a78bfa;--ft-jobs-warning:#fbbf24;--ft-jobs-orange:#fb923c}
+        [data-theme="light"] .jobs-page{--ft-jobs-success:#15803d;--ft-jobs-purple:#6d28d9;--ft-jobs-warning:#a16207;--ft-jobs-orange:#c2410c}
         .jobs-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.25rem; }
         .jobs-filters { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.75rem; align-items: center; }
         .jobs-filter-label { font-size: 0.75rem; color: var(--ft-text-tertiary); font-weight: 600; margin-right: 0.25rem; white-space: nowrap; }
@@ -530,7 +532,7 @@ export default function JobsPage() {
                 </Link>
               )}
               {currentUser && (
-                <Link href="/jobs/applications/mine" style={{ background: 'transparent', color: '#a78bfa', border: '1px solid rgba(167,139,250,0.3)', borderRadius: 8, padding: '0.6rem 1.3rem', fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer', textDecoration: 'none', whiteSpace: 'nowrap', display: 'inline-block' }}>
+                <Link href="/jobs/applications/mine" style={{ background: 'transparent', color: 'var(--ft-jobs-purple)', border: '1px solid rgba(167,139,250,0.3)', borderRadius: 8, padding: '0.6rem 1.3rem', fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer', textDecoration: 'none', whiteSpace: 'nowrap', display: 'inline-block' }}>
                   📨 Applications
                 </Link>
               )}
@@ -546,7 +548,7 @@ export default function JobsPage() {
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Search by title, company, or skill..."
-                style={{ width: '100%', background: 'var(--ft-surface)', border: '1px solid rgba(56,189,248,0.15)', borderRadius: 8, padding: '0.65rem 1rem 0.65rem 2.25rem', color: 'var(--ft-text)', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box' }}
+                style={{ width: '100%', background: 'var(--ft-surface)', border: '1px solid rgba(56,189,248,0.15)', borderRadius: 8, padding: '0.65rem 1rem 0.65rem 2.25rem', color: 'var(--ft-text)', fontSize: '16px', outline: 'none', boxSizing: 'border-box' }}
               />
             </div>
             <span style={{ fontSize: '0.85rem', color: 'var(--ft-text-tertiary)', whiteSpace: 'nowrap' }}>
@@ -655,7 +657,7 @@ export default function JobsPage() {
                   <div>
                     <h3 style={{ fontSize: '1.02rem', fontWeight: 700, color: 'var(--ft-text)', marginBottom: '0.5rem', lineHeight: 1.3 }}>{job.title}</h3>
                     <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                      <span style={{ background: `${typeColor}18`, color: typeColor, border: `1px solid ${typeColor}30`, borderRadius: 999, padding: '0.15rem 0.6rem', fontSize: '0.72rem', fontWeight: 600 }}>
+                      <span style={{ background: `color-mix(in srgb, ${typeColor} 10%, transparent)`, color: typeColor, border: `1px solid color-mix(in srgb, ${typeColor} 28%, transparent)`, borderRadius: 999, padding: '0.15rem 0.6rem', fontSize: '0.72rem', fontWeight: 600 }}>
                         {typeLabel}
                       </span>
                       <LocationBadge locationType={job.location_type} />
@@ -741,7 +743,7 @@ export default function JobsPage() {
 
         {/* Post a job CTA */}
         {!loading && filtered.length > 0 && (
-          <div style={{ textAlign: 'center', marginTop: '2rem', fontSize: '0.75rem', color: 'var(--ft-border-strong)' }}>
+          <div style={{ textAlign: 'center', marginTop: '2rem', fontSize: '0.75rem', color: 'var(--ft-text-tertiary)' }}>
             <Link href="/jobs/new" style={{ color: 'var(--ft-text-faint)', textDecoration: 'none' }}>Post your own job on FreeTrust →</Link>
           </div>
         )}

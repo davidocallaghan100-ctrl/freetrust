@@ -77,14 +77,46 @@ export default function CalendarSettingsPage() {
 
   if (loading) {
     return (
-      <div className="ft-page-content" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
+      <div className="ft-page-content ft-calendar-settings-page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
+        <style>{`
+          [data-theme="light"] .ft-calendar-settings-page {
+            --color-bg: #ffffff;
+            --color-surface: #ffffff;
+            --color-surface-2: #f8fafc;
+            --color-border: #e2e8f0;
+            --color-text: #0f172a;
+            --color-text-muted: #475569;
+            --color-text-faint: #64748b;
+            --color-primary: #0284c7;
+            --color-primary-h: #0369a1;
+            --color-danger: #dc2626;
+            --color-success: #15803d;
+            color: var(--ft-text);
+          }
+        `}</style>
         <div className="spinner"/>
       </div>
     )
   }
 
   return (
-    <div className="ft-page-content">
+    <div className="ft-page-content ft-calendar-settings-page">
+      <style>{`
+        [data-theme="light"] .ft-calendar-settings-page {
+          --color-bg: #ffffff;
+          --color-surface: #ffffff;
+          --color-surface-2: #f8fafc;
+          --color-border: #e2e8f0;
+          --color-text: #0f172a;
+          --color-text-muted: #475569;
+          --color-text-faint: #64748b;
+          --color-primary: #0284c7;
+          --color-primary-h: #0369a1;
+          --color-danger: #dc2626;
+          --color-success: #15803d;
+          color: var(--ft-text);
+        }
+      `}</style>
       <div style={{ maxWidth: 640, margin: '0 auto', padding: '2rem 1.25rem' }}>
 
         {/* Back link */}

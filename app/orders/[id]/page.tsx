@@ -81,19 +81,19 @@ const STATUS_STEPS = [
 ]
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  awaiting_payment: { label: 'Awaiting payment', color: '#fbbf24', bg: 'rgba(251,191,36,0.12)' },
-  paid_held:      { label: 'Seller balance funded', color: '#38bdf8', bg: 'rgba(56,189,248,0.12)' },
-  release_pending: { label: 'Bank payout processing', color: '#a78bfa', bg: 'rgba(167,139,250,0.12)' },
-  released:       { label: 'Paid to seller', color: '#34d399', bg: 'rgba(52,211,153,0.12)' },
+  awaiting_payment: { label: 'Awaiting payment', color: 'var(--ft-order-warning)', bg: 'rgba(251,191,36,0.12)' },
+  paid_held:      { label: 'Seller balance funded', color: 'var(--ft-accent)', bg: 'rgba(56,189,248,0.12)' },
+  release_pending: { label: 'Bank payout processing', color: 'var(--ft-order-purple)', bg: 'rgba(167,139,250,0.12)' },
+  released:       { label: 'Paid to seller', color: 'var(--ft-order-success)', bg: 'rgba(52,211,153,0.12)' },
   payout_failed:  { label: 'Payout needs review', color: '#fb7185', bg: 'rgba(248,113,113,0.12)' },
   payment_failed: { label: 'Payment needs attention', color: '#fb7185', bg: 'rgba(248,113,113,0.12)' },
-  refund_pending: { label: 'Refund processing', color: '#a78bfa', bg: 'rgba(167,139,250,0.12)' },
+  refund_pending: { label: 'Refund processing', color: 'var(--ft-order-purple)', bg: 'rgba(167,139,250,0.12)' },
   chargeback_open: { label: 'Payment dispute open', color: '#fb7185', bg: 'rgba(248,113,113,0.12)' },
-  paid:           { label: 'Paid', color: '#38bdf8', bg: 'rgba(56,189,248,0.12)' },
-  pending_escrow: { label: 'Pending', color: '#fbbf24', bg: 'rgba(251,191,36,0.12)' },
+  paid:           { label: 'Paid', color: 'var(--ft-accent)', bg: 'rgba(56,189,248,0.12)' },
+  pending_escrow: { label: 'Pending', color: 'var(--ft-order-warning)', bg: 'rgba(251,191,36,0.12)' },
   in_progress:    { label: 'In Progress', color: 'var(--ft-accent)', bg: 'rgba(56,189,248,0.12)' },
-  delivered:      { label: 'Delivered', color: '#a78bfa', bg: 'rgba(167,139,250,0.12)' },
-  completed:      { label: 'Completed', color: '#34d399', bg: 'rgba(52,211,153,0.12)' },
+  delivered:      { label: 'Delivered', color: 'var(--ft-order-indigo)', bg: 'rgba(167,139,250,0.12)' },
+  completed:      { label: 'Completed', color: 'var(--ft-order-success)', bg: 'rgba(52,211,153,0.12)' },
   disputed:       { label: 'Disputed', color: 'var(--ft-danger)', bg: 'rgba(248,113,113,0.12)' },
   refunded:       { label: 'Refunded', color: 'var(--ft-text-secondary)', bg: 'rgba(148,163,184,0.12)' },
 }
@@ -420,8 +420,10 @@ export default function OrderDetailPage() {
   const showDeliveryTracking = isPhysical && order.status === 'in_progress'
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--ft-bg)', color: 'var(--ft-text)', padding: '2rem 1rem', paddingTop: '5rem' }}>
+    <div className="order-detail-page" style={{ minHeight: '100vh', background: 'var(--ft-bg)', color: 'var(--ft-text)', padding: '2rem 1rem', paddingTop: '5rem' }}>
       <style>{`
+        .order-detail-page{--ft-order-success:#34d399;--ft-order-warning:#fbbf24;--ft-order-purple:#a78bfa;--ft-order-indigo:#818cf8;--ft-order-success-bg:#10b981}
+        [data-theme="light"] .order-detail-page{--ft-order-success:#15803d;--ft-order-warning:#a16207;--ft-order-purple:#6d28d9;--ft-order-indigo:#4338ca;--ft-order-success-bg:#15803d}
         @media (max-width: 768px) {
           .order-grid { grid-template-columns: 1fr !important; }
           .order-actions { flex-direction: column !important; }
@@ -457,7 +459,7 @@ export default function OrderDetailPage() {
           }}>
             <span style={{ fontSize: 18 }}>🛒</span>
             <div>
-              <span style={{ fontWeight: 700, color: '#60a5fa' }}>You&apos;re the buyer</span>
+              <span style={{ fontWeight: 700, color: 'var(--ft-accent)' }}>You&apos;re the buyer</span>
               {order.seller_name && (
                 <span style={{ color: 'var(--ft-text-tertiary)', marginLeft: 8 }}>Purchased from {order.seller_name}</span>
               )}
@@ -472,7 +474,7 @@ export default function OrderDetailPage() {
           }}>
             <span style={{ fontSize: 18 }}>🏪</span>
             <div>
-              <span style={{ fontWeight: 700, color: '#34d399' }}>You&apos;re the seller</span>
+              <span style={{ fontWeight: 700, color: 'var(--ft-order-success)' }}>You&apos;re the seller</span>
               {order.buyer_name && (
                 <span style={{ color: 'var(--ft-text-tertiary)', marginLeft: 8 }}>Sold to {order.buyer_name}</span>
               )}
@@ -487,7 +489,7 @@ export default function OrderDetailPage() {
           }}>
             <span style={{ fontSize: 18 }}>🔄</span>
             <div>
-              <span style={{ fontWeight: 700, color: '#c084fc' }}>You&apos;re both buyer &amp; seller</span>
+              <span style={{ fontWeight: 700, color: 'var(--ft-order-purple)' }}>You&apos;re both buyer &amp; seller</span>
               <span style={{ color: 'var(--ft-text-tertiary)', marginLeft: 8 }}>This is a self-transaction (e.g. a test order)</span>
             </div>
           </div>
@@ -531,7 +533,7 @@ export default function OrderDetailPage() {
                     return (
                       <div key={step.key} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
                         {idx < STATUS_STEPS.length - 1 && (
-                          <div style={{ position: 'absolute', top: 18, left: '50%', width: '100%', height: 2, background: done ? '#34d399' : 'rgba(148,163,184,0.15)' }} />
+                          <div style={{ position: 'absolute', top: 18, left: '50%', width: '100%', height: 2, background: done ? 'var(--ft-order-success)' : 'rgba(148,163,184,0.15)' }} />
                         )}
                         <div style={{
                           width: 36, height: 36, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -541,7 +543,7 @@ export default function OrderDetailPage() {
                         }}>
                           {done ? '✓' : step.icon}
                         </div>
-                        <div style={{ fontSize: '0.7rem', color: current ? 'var(--ft-accent)' : done ? '#34d399' : 'var(--ft-text-tertiary)', marginTop: '0.4rem', textAlign: 'center', fontWeight: current ? 700 : 400 }}>
+                          <div style={{ fontSize: '0.7rem', color: current ? 'var(--ft-accent)' : done ? 'var(--ft-order-success)' : 'var(--ft-text-tertiary)', marginTop: '0.4rem', textAlign: 'center', fontWeight: current ? 700 : 400 }}>
                           {step.label}
                         </div>
                         {stepTimestamp && (
@@ -560,7 +562,7 @@ export default function OrderDetailPage() {
                     <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid rgba(148,163,184,0.08)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                         <span style={{ fontSize: '0.8rem', color: 'var(--ft-text-tertiary)' }}>📅 Expected by:</span>
-                        <span style={{ fontSize: '0.8rem', color: isOverdue ? 'var(--ft-danger)' : '#fbbf24', fontWeight: 600 }}>
+                        <span style={{ fontSize: '0.8rem', color: isOverdue ? 'var(--ft-danger)' : 'var(--ft-order-warning)', fontWeight: 600 }}>
                           {new Date(order.expected_delivery_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                         </span>
                         {isOverdue && (
@@ -823,15 +825,15 @@ export default function OrderDetailPage() {
                 )}
 
                 {order.type !== 'product_basket' && ['completed', 'released'].includes(order.status) && (
-                  <div style={{ color: '#34d399', fontWeight: 600 }}>✅ Order complete. The seller’s payout has been confirmed.</div>
+                  <div style={{ color: 'var(--ft-order-success)', fontWeight: 600 }}>✅ Order complete. The seller’s payout has been confirmed.</div>
                 )}
 
-                {order.status === 'release_pending' && <div role="status" style={{ color: '#a78bfa', fontSize: '0.875rem' }}>The seller’s bank payout has been initiated and is awaiting Stripe confirmation.</div>}
+                {order.status === 'release_pending' && <div role="status" style={{ color: 'var(--ft-order-purple)', fontSize: '0.875rem' }}>The seller’s bank payout has been initiated and is awaiting Stripe confirmation.</div>}
                 {order.status === 'payout_failed' && <div role="status" style={{ color: 'var(--ft-danger)', fontSize: '0.875rem' }}>The payout needs reconciliation. No second payout will be submitted until Stripe confirms the previous attempt failed.</div>}
-                {order.status === 'payment_failed' && <div role="status" style={{ color: '#fbbf24', fontSize: '0.875rem' }}>Payment was not confirmed. Return to checkout or contact support if you were charged.</div>}
+                {order.status === 'payment_failed' && <div role="status" style={{ color: 'var(--ft-order-warning)', fontSize: '0.875rem' }}>Payment was not confirmed. Return to checkout or contact support if you were charged.</div>}
 
                 {['pending_escrow', 'awaiting_payment'].includes(order.status) && (
-                  <div style={{ color: '#fbbf24', fontSize: '0.875rem' }}>⏳ Waiting for payment confirmation from Stripe.</div>
+                  <div style={{ color: 'var(--ft-order-warning)', fontSize: '0.875rem' }}>⏳ Waiting for payment confirmation from Stripe.</div>
                 )}
               </div>
             )}

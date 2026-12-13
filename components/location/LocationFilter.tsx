@@ -327,17 +327,17 @@ export default function LocationFilter({
       {(showRemote || onRemoteChange) && (
         <label style={{
           display: 'flex', alignItems: 'center', gap: 6, padding: '9px 12px',
-          background: remote ? 'rgba(52,211,153,0.1)' : 'var(--ft-bg)',
-          border: `1.5px solid ${remote ? 'rgba(52,211,153,0.3)' : 'var(--ft-border-strong)'}`,
+          background: remote ? 'var(--ft-accent-soft)' : 'var(--ft-bg)',
+          border: `1.5px solid ${remote ? 'var(--ft-accent)' : 'var(--ft-border-strong)'}`,
           borderRadius: 10, fontSize: 12, fontWeight: 600,
-          color: remote ? '#34d399' : 'var(--ft-text-secondary)', cursor: 'pointer',
+          color: remote ? 'var(--ft-accent)' : 'var(--ft-text-secondary)', cursor: 'pointer',
           fontFamily: 'inherit', whiteSpace: 'nowrap',
         }}>
           <input
             type="checkbox"
             checked={remote}
             onChange={e => onRemoteChange?.(e.target.checked)}
-            style={{ width: 14, height: 14, accentColor: '#34d399' }}
+            style={{ width: 14, height: 14, accentColor: 'var(--ft-accent)' }}
           />
           🌐 Remote
         </label>

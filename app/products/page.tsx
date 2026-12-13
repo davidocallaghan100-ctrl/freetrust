@@ -18,6 +18,7 @@ import { useBasket, type BasketItem } from '@/context/BasketContext'
 import { FREETRUST_PRODUCT_FEE_LABEL, formatEuroFromCents } from '@/lib/checkoutConfig'
 import { useNativePlatform } from '@/lib/nativeApp'
 import { isAffiliateTrackingEnabled, stripFreetrustReferralParams, toAffiliateUrl } from '@/lib/skimlinks'
+import { useTheme } from '@/context/ThemeContext'
 
 let stripePromise: Promise<Stripe | null> | null = null
 
@@ -287,7 +288,7 @@ function ProductCard({ p, wishlist, onWishlist, isOwner, onDelete, inBasket, add
                 className="ft-product-card-basket-btn"
                 onClick={e => { e.preventDefault(); e.stopPropagation(); onAddToBasket(p.id) }}
                 disabled={addingToBasket || inBasket}
-                style={{ background: inBasket ? 'rgba(52,211,153,0.12)' : 'rgba(0,194,203,0.12)', border: `1px solid ${inBasket ? 'rgba(52,211,153,0.35)' : 'rgba(0,194,203,0.35)'}`, borderRadius: 8, padding: '0.45rem 0.7rem', fontSize: '0.75rem', color: inBasket ? '#34d399' : '#00c2cb', cursor: addingToBasket || inBasket ? 'default' : 'pointer', minHeight: 36, fontWeight: 800 }}>
+                style={{ background: inBasket ? 'rgba(52,211,153,0.12)' : 'var(--ft-market-accent-medium)', border: inBasket ? '1px solid rgba(52,211,153,0.35)' : '1px solid color-mix(in srgb, var(--ft-market-accent) 35%, transparent)', borderRadius: 8, padding: '0.45rem 0.7rem', fontSize: '0.75rem', color: inBasket ? '#34d399' : 'var(--ft-market-accent)', cursor: addingToBasket || inBasket ? 'default' : 'pointer', minHeight: 36, fontWeight: 800 }}>
                 {addingToBasket ? '…' : inBasket ? '✓' : '+'}
               </button>
             )}
@@ -329,10 +330,10 @@ function ExternalProductCard({ product, onClick, inBasket, addingToBasket, onSav
 
   return (
     <div className="ft-product-card ft-external-product-card" style={{
-      background: '#111827',
+      background: 'var(--ft-market-card-bg)',
       borderRadius: '12px',
       overflow: 'hidden',
-      border: '1px solid var(--ft-surface)',
+      border: '1px solid var(--ft-market-card-border)',
       position: 'relative',
       cursor: 'default',
       display: 'flex',
@@ -354,7 +355,7 @@ function ExternalProductCard({ product, onClick, inBasket, addingToBasket, onSav
 
       <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', flex: 1 }}>
         <p style={{
-          color: '#ffffff',
+          color: 'var(--ft-text)',
           fontSize: '14px',
           fontWeight: 600,
           margin: '0 0 6px 0',
@@ -394,9 +395,9 @@ function ExternalProductCard({ product, onClick, inBasket, addingToBasket, onSav
               disabled={addingToBasket || inBasket}
               style={{
                 width: '100%', padding: '10px',
-                background: inBasket ? 'rgba(52,211,153,0.1)' : 'rgba(0,194,203,0.08)',
-                border: `1px solid ${inBasket ? 'rgba(52,211,153,0.35)' : 'rgba(0,194,203,0.24)'}`,
-                color: inBasket ? '#34d399' : '#00c2cb', borderRadius: '8px',
+                background: inBasket ? 'rgba(52,211,153,0.1)' : 'var(--ft-market-accent-soft)',
+                border: inBasket ? '1px solid rgba(52,211,153,0.35)' : '1px solid color-mix(in srgb, var(--ft-market-accent) 24%, transparent)',
+                color: inBasket ? '#34d399' : 'var(--ft-market-accent)', borderRadius: '8px',
                 fontWeight: 800, fontSize: '13px', cursor: addingToBasket || inBasket ? 'default' : 'pointer',
               }}
             >
@@ -409,8 +410,8 @@ function ExternalProductCard({ product, onClick, inBasket, addingToBasket, onSav
               width: '100%',
               padding: '10px',
               background: 'transparent',
-              border: '1px solid #00c2cb',
-              color: '#00c2cb',
+              border: '1px solid var(--ft-market-accent)',
+              color: 'var(--ft-market-accent)',
               borderRadius: '8px',
               fontWeight: 600,
               fontSize: '13px',
@@ -439,16 +440,16 @@ function RetailerModal({ product, onCancel, onContinue, opening }: {
       zIndex: 9200, padding: '20px',
     }}>
       <div style={{
-        background: '#111827', borderRadius: '16px',
+        background: 'var(--ft-market-card-bg)', borderRadius: '16px',
         padding: '28px', maxWidth: '380px', width: '100%',
-        border: '1px solid var(--ft-surface)',
+        border: '1px solid var(--ft-market-card-border)',
       }}>
         <div style={{ fontSize: '32px', textAlign: 'center', marginBottom: '12px' }}>🏪</div>
-        <h3 style={{ color: '#ffffff', textAlign: 'center', margin: '0 0 8px 0' }}>
+        <h3 style={{ color: 'var(--ft-text)', textAlign: 'center', margin: '0 0 8px 0' }}>
           {t('retailerModal.title')}
         </h3>
         <p style={{ color: 'var(--ft-text-secondary)', textAlign: 'center', fontSize: '14px', margin: '0 0 20px 0', lineHeight: 1.5 }}>
-          {t('retailerModal.viewingPrefix')} <strong style={{ color: '#fff' }}>{product.title}</strong> {t('retailerModal.on')} <strong style={{ color: '#fff' }}>{product.retailer_name}</strong>. {t('retailerModal.fulfilled')}
+          {t('retailerModal.viewingPrefix')} <strong style={{ color: 'var(--ft-text)' }}>{product.title}</strong> {t('retailerModal.on')} <strong style={{ color: 'var(--ft-text)' }}>{product.retailer_name}</strong>. {t('retailerModal.fulfilled')}
         </p>
         <div style={{
           background: 'var(--ft-surface)', borderRadius: '10px',
@@ -461,7 +462,7 @@ function RetailerModal({ product, onCancel, onContinue, opening }: {
           disabled={opening}
           style={{
             width: '100%', padding: '12px',
-            background: '#00c2cb', color: '#000',
+            background: 'var(--ft-market-accent)', color: 'var(--ft-market-on-accent)',
             border: 'none', borderRadius: '10px',
             fontWeight: 700, fontSize: '15px', cursor: opening ? 'wait' : 'pointer',
             marginBottom: '10px', opacity: opening ? 0.75 : 1,
@@ -492,23 +493,23 @@ function BasketRow({ item, onQuantity, onRemove, onRetailer }: {
 }) {
   const t = useTranslations('productsPage')
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '54px 1fr', gap: 10, padding: '12px 0', borderBottom: '1px solid rgba(148,163,184,0.12)' }}>
-      <div style={{ width: 54, height: 54, borderRadius: 12, overflow: 'hidden', background: 'var(--ft-bg)', border: '1px solid rgba(148,163,184,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '54px 1fr', gap: 10, padding: '12px 0', borderBottom: '1px solid var(--ft-market-divider)' }}>
+      <div style={{ width: 54, height: 54, borderRadius: 12, overflow: 'hidden', background: 'var(--ft-bg)', border: '1px solid var(--ft-market-divider)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {item.image ? <img src={item.image} alt={item.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span>{item.product_type === 'external' ? '🏪' : '📦'}</span>}
       </div>
       <div style={{ minWidth: 0 }}>
-        <div style={{ color: '#f8fafc', fontSize: 13, fontWeight: 800, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</div>
+        <div style={{ color: 'var(--ft-text)', fontSize: 13, fontWeight: 800, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</div>
         <div style={{ color: 'var(--ft-text-secondary)', fontSize: 12, marginTop: 3 }}>{item.product_type === 'external' ? t('external.via', { retailer: item.retailer_name ?? t('basket.retailer') }) : t('basket.communityListing')}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 9, flexWrap: 'wrap' }}>
-          <span style={{ color: '#00c2cb', fontSize: 13, fontWeight: 900 }}>{item.price_label}</span>
+          <span style={{ color: 'var(--ft-market-accent)', fontSize: 13, fontWeight: 900 }}>{item.price_label}</span>
           {item.product_type === 'community' ? (
-            <div style={{ display: 'flex', alignItems: 'center', border: '1px solid rgba(148,163,184,0.2)', borderRadius: 999, overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'center', border: '1px solid var(--ft-market-control-border)', borderRadius: 999, overflow: 'hidden' }}>
               <button onClick={() => onQuantity(item.id, item.quantity - 1)} style={{ width: 28, height: 28, border: 'none', background: 'transparent', color: 'var(--ft-text-secondary)', cursor: 'pointer' }}>−</button>
-              <span style={{ minWidth: 24, textAlign: 'center', color: '#f8fafc', fontSize: 12, fontWeight: 800 }}>{item.quantity}</span>
+              <span style={{ minWidth: 24, textAlign: 'center', color: 'var(--ft-text)', fontSize: 12, fontWeight: 800 }}>{item.quantity}</span>
               <button onClick={() => onQuantity(item.id, item.quantity + 1)} style={{ width: 28, height: 28, border: 'none', background: 'transparent', color: 'var(--ft-text-secondary)', cursor: 'pointer' }}>+</button>
             </div>
           ) : onRetailer ? (
-            <button onClick={() => onRetailer(item)} style={{ border: '1px solid rgba(0,194,203,0.35)', background: 'transparent', color: '#00c2cb', borderRadius: 999, padding: '5px 9px', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}>{t('basket.completeOnRetailer')}</button>
+            <button onClick={() => onRetailer(item)} style={{ border: '1px solid color-mix(in srgb, var(--ft-market-accent) 35%, transparent)', background: 'var(--ft-market-accent-soft)', color: 'var(--ft-market-accent)', borderRadius: 999, padding: '5px 9px', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}>{t('basket.completeOnRetailer')}</button>
           ) : null}
           <button onClick={() => onRemove(item.id)} style={{ marginLeft: 'auto', border: 'none', background: 'transparent', color: 'var(--ft-text-tertiary)', cursor: 'pointer', fontSize: 12 }}>{t('basket.remove')}</button>
         </div>
@@ -523,6 +524,19 @@ function BasketPaymentElement({ clientSecret, totalCents, onPaid }: {
   onPaid: () => void
 }) {
   const t = useTranslations('productsPage')
+  const { theme } = useTheme()
+  const appearance = useMemo(() => ({
+    theme: theme === 'light' ? 'stripe' as const : 'night' as const,
+    variables: {
+      colorPrimary: theme === 'light' ? '#0369a1' : '#00c2cb',
+      colorBackground: theme === 'light' ? '#ffffff' : '#111827',
+      colorText: theme === 'light' ? '#0f172a' : '#f8fafc',
+      colorDanger: theme === 'light' ? '#dc2626' : '#f87171',
+      borderRadius: '12px',
+    },
+  }), [theme])
+  const appearanceRef = useRef(appearance)
+  appearanceRef.current = appearance
   const mountRef = useRef<HTMLDivElement | null>(null)
   const elementsRef = useRef<StripeElements | null>(null)
   const paymentElementRef = useRef<StripePaymentElement | null>(null)
@@ -549,16 +563,7 @@ function BasketPaymentElement({ clientSecret, totalCents, onPaid }: {
       setStripe(stripeInstance)
       const elements = stripeInstance.elements({
         clientSecret,
-        appearance: {
-          theme: 'night',
-          variables: {
-            colorPrimary: '#00c2cb',
-            colorBackground: '#111827',
-            colorText: '#f8fafc',
-            colorDanger: 'var(--ft-danger)',
-            borderRadius: '12px',
-          },
-        },
+        appearance: appearanceRef.current,
       })
       const paymentElement = elements.create('payment', { layout: 'tabs' })
       elementsRef.current = elements
@@ -574,6 +579,14 @@ function BasketPaymentElement({ clientSecret, totalCents, onPaid }: {
       elementsRef.current = null
     }
   }, [clientSecret, t])
+
+  useEffect(() => {
+    const elements = elementsRef.current
+    if (!elements) return
+    void elements.update({ appearance }).catch(() => {
+      // Keep the mounted payment form if a style-only update cannot apply.
+    })
+  }, [appearance])
 
   async function confirmPayment() {
     if (!stripe || !elementsRef.current || submitting) return
@@ -618,7 +631,7 @@ function BasketPaymentElement({ clientSecret, totalCents, onPaid }: {
       <button
         onClick={confirmPayment}
         disabled={!ready || submitting || !!success}
-        style={{ width: '100%', marginTop: 12, padding: '13px 14px', borderRadius: 12, border: 'none', background: '#00c2cb', color: '#001014', fontWeight: 950, cursor: !ready || submitting || success ? 'default' : 'pointer', opacity: !ready || success ? 0.7 : 1, fontSize: 15 }}
+        style={{ width: '100%', marginTop: 12, padding: '13px 14px', borderRadius: 12, border: 'none', background: 'var(--ft-market-accent)', color: 'var(--ft-market-on-accent)', fontWeight: 950, cursor: !ready || submitting || success ? 'default' : 'pointer', opacity: !ready || success ? 0.7 : 1, fontSize: 15 }}
       >
         {submitting ? t('payment.confirming') : t('payment.paySecurely', { amount: formatEuroFromCents(totalCents) })}
       </button>
@@ -700,26 +713,26 @@ function BasketDrawer({ open, onClose, onRetailer, isIOSNative }: {
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 9300, pointerEvents: 'auto' }}>
       <button onClick={onClose} aria-label={t('basket.closeOverlay')} style={{ position: 'absolute', inset: 0, border: 'none', background: 'rgba(2,6,23,0.68)', cursor: 'pointer' }} />
-      <aside style={{ position: 'absolute', top: 0, right: 0, height: '100%', width: 'min(440px, 100vw)', background: '#0a0f1e', borderLeft: '1px solid rgba(0,194,203,0.22)', boxShadow: '-24px 0 60px rgba(0,0,0,0.45)', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ padding: 'calc(18px + env(safe-area-inset-top)) 18px 14px', borderBottom: '1px solid rgba(148,163,184,0.12)', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 14, background: 'rgba(0,194,203,0.12)', color: '#00c2cb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>🧺</div>
+      <aside style={{ position: 'absolute', top: 0, right: 0, height: '100%', width: 'min(440px, 100vw)', background: 'var(--ft-market-shell-bg)', borderLeft: '1px solid color-mix(in srgb, var(--ft-market-accent) 22%, transparent)', boxShadow: 'var(--ft-market-drawer-shadow)', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ padding: 'calc(18px + env(safe-area-inset-top)) 18px 14px', borderBottom: '1px solid var(--ft-market-divider)', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ width: 40, height: 40, borderRadius: 14, background: 'var(--ft-market-accent-medium)', color: 'var(--ft-market-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>🧺</div>
           <div style={{ flex: 1 }}>
-            <div style={{ color: '#fff', fontWeight: 900, fontSize: 18 }}>{t('basket.title')}</div>
+            <div style={{ color: 'var(--ft-text)', fontWeight: 900, fontSize: 18 }}>{t('basket.title')}</div>
             <div style={{ color: 'var(--ft-text-secondary)', fontSize: 12 }}>{t('basket.savedItems', { count: basket.itemCount })}</div>
           </div>
-          <button onClick={onClose} style={{ width: 36, height: 36, borderRadius: 999, border: '1px solid rgba(148,163,184,0.18)', background: 'transparent', color: 'var(--ft-text-secondary)', cursor: 'pointer', fontSize: 18 }}>×</button>
+          <button onClick={onClose} style={{ width: 36, height: 36, borderRadius: 999, border: '1px solid var(--ft-market-divider-strong)', background: 'transparent', color: 'var(--ft-text-secondary)', cursor: 'pointer', fontSize: 18 }}>×</button>
         </div>
 
         <div style={{ flex: 1, overflowY: 'auto', padding: '16px 18px 24px' }}>
           {!basket.userId && (
-            <div style={{ background: 'rgba(0,194,203,0.08)', border: '1px solid rgba(0,194,203,0.2)', borderRadius: 14, padding: 14, color: 'var(--ft-text-secondary)', fontSize: 13, lineHeight: 1.5 }}>
+            <div style={{ background: 'var(--ft-market-accent-soft)', border: '1px solid color-mix(in srgb, var(--ft-market-accent) 20%, transparent)', borderRadius: 14, padding: 14, color: 'var(--ft-text-secondary)', fontSize: 13, lineHeight: 1.5 }}>
               {t('basket.signInPersist')}
             </div>
           )}
 
           <section style={{ marginTop: 4 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <h3 style={{ margin: 0, color: '#f8fafc', fontSize: 14, fontWeight: 900 }}>{t('basket.communityItems')}</h3>
+              <h3 style={{ margin: 0, color: 'var(--ft-text)', fontSize: 14, fontWeight: 900 }}>{t('basket.communityItems')}</h3>
               <span style={{ color: 'var(--ft-text-tertiary)', fontSize: 12 }}>{basket.communityItems.length}</span>
             </div>
             {basket.communityItems.length === 0 ? (
@@ -730,30 +743,30 @@ function BasketDrawer({ open, onClose, onRetailer, isIOSNative }: {
           </section>
 
           {basket.communityItems.length > 0 && (
-            <div style={{ marginTop: 16, background: '#111827', border: '1px solid rgba(0,194,203,0.14)', borderRadius: 16, padding: 14 }}>
+            <div style={{ marginTop: 16, background: 'var(--ft-market-card-bg)', border: '1px solid color-mix(in srgb, var(--ft-market-accent) 14%, transparent)', borderRadius: 16, padding: 14 }}>
               {[
                 [t('basket.subtotal'), formatEuroFromCents(basket.communitySubtotalCents)],
                 [FREETRUST_PRODUCT_FEE_LABEL, formatEuroFromCents(basket.platformFeeCents)],
               ].map(([label, value]) => (
                 <div key={label} style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--ft-text-secondary)', fontSize: 13, padding: '5px 0' }}>
-                  <span>{label}</span><strong style={{ color: '#f8fafc' }}>{value}</strong>
+                  <span>{label}</span><strong style={{ color: 'var(--ft-text)' }}>{value}</strong>
                 </div>
               ))}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(148,163,184,0.12)', marginTop: 8, paddingTop: 12 }}>
-                <span style={{ color: '#fff', fontWeight: 900 }}>{t('basket.total')}</span>
-                <span style={{ color: '#00c2cb', fontWeight: 950, fontSize: 20 }}>{formatEuroFromCents(basket.communityTotalCents)}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--ft-market-divider)', marginTop: 8, paddingTop: 12 }}>
+                <span style={{ color: 'var(--ft-text)', fontWeight: 900 }}>{t('basket.total')}</span>
+                <span style={{ color: 'var(--ft-market-accent)', fontWeight: 950, fontSize: 20 }}>{formatEuroFromCents(basket.communityTotalCents)}</span>
               </div>
               {hasDigitalCommunityItem && <p style={{ margin: '10px 0 0', color: 'var(--ft-text-secondary)', fontSize: 12, lineHeight: 1.45 }}>Digital purchases are available at freetrust.co in a web browser.</p>}
               {paypalEnabled && (
                 <div style={{ marginTop: 14 }}>
                   <div style={{ color: 'var(--ft-text-tertiary)', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 7 }}>Payment method</div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                    <button type="button" onClick={() => setGateway('stripe')} style={{ minHeight: 42, borderRadius: 10, border: gateway === 'stripe' ? '1px solid #00c2cb' : '1px solid rgba(148,163,184,0.2)', background: gateway === 'stripe' ? 'rgba(0,194,203,0.1)' : 'transparent', color: '#f8fafc', fontWeight: 800, cursor: 'pointer' }}>💳 Stripe</button>
-                    <button type="button" onClick={() => setGateway('paypal')} style={{ minHeight: 42, borderRadius: 10, border: gateway === 'paypal' ? '1px solid #60a5fa' : '1px solid rgba(148,163,184,0.2)', background: gateway === 'paypal' ? 'rgba(37,99,235,0.15)' : 'transparent', color: '#f8fafc', fontWeight: 800, cursor: 'pointer' }}>🅿️ PayPal</button>
+                     <button type="button" onClick={() => setGateway('stripe')} style={{ minHeight: 42, borderRadius: 10, border: gateway === 'stripe' ? '1px solid var(--ft-market-accent)' : '1px solid var(--ft-market-control-border)', background: gateway === 'stripe' ? 'var(--ft-market-accent-soft)' : 'transparent', color: 'var(--ft-market-neutral-text)', fontWeight: 800, cursor: 'pointer' }}>💳 Stripe</button>
+                     <button type="button" onClick={() => setGateway('paypal')} style={{ minHeight: 42, borderRadius: 10, border: gateway === 'paypal' ? '1px solid var(--ft-market-paypal-accent)' : '1px solid var(--ft-market-control-border)', background: gateway === 'paypal' ? 'var(--ft-market-paypal-soft)' : 'transparent', color: 'var(--ft-market-neutral-text)', fontWeight: 800, cursor: 'pointer' }}>🅿️ PayPal</button>
                   </div>
                 </div>
               )}
-              <button onClick={checkoutCommunityItems} disabled={checkingOut || basket.communityTotalCents <= 0 || hasDigitalCommunityItem} style={{ width: '100%', marginTop: 14, padding: '13px 14px', borderRadius: 12, border: 'none', background: gateway === 'paypal' ? '#2563eb' : '#00c2cb', color: gateway === 'paypal' ? '#fff' : '#001014', fontWeight: 950, cursor: checkingOut || hasDigitalCommunityItem ? 'default' : 'pointer', fontSize: 15, opacity: hasDigitalCommunityItem ? 0.55 : 1 }}>
+              <button onClick={checkoutCommunityItems} disabled={checkingOut || basket.communityTotalCents <= 0 || hasDigitalCommunityItem} style={{ width: '100%', marginTop: 14, padding: '13px 14px', borderRadius: 12, border: 'none', background: gateway === 'paypal' ? '#2563eb' : 'var(--ft-market-accent)', color: gateway === 'paypal' ? '#fff' : 'var(--ft-market-on-accent)', fontWeight: 950, cursor: checkingOut || hasDigitalCommunityItem ? 'default' : 'pointer', fontSize: 15, opacity: hasDigitalCommunityItem ? 0.55 : 1 }}>
                 {checkingOut ? t('checkout.creating') : checkoutIntent ? t('checkout.refresh') : gateway === 'paypal' ? `Continue with PayPal · ${formatEuroFromCents(basket.communityTotalCents)}` : t('checkout.communityItems')}
               </button>
               {checkoutMessage && <p style={{ margin: '10px 0 0', color: '#34d399', fontSize: 12, lineHeight: 1.45 }}>{checkoutMessage}</p>}
@@ -771,7 +784,7 @@ function BasketDrawer({ open, onClose, onRetailer, isIOSNative }: {
 
           <section style={{ marginTop: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <h3 style={{ margin: 0, color: '#f8fafc', fontSize: 14, fontWeight: 900 }}>{t('basket.externalSaves')}</h3>
+              <h3 style={{ margin: 0, color: 'var(--ft-text)', fontSize: 14, fontWeight: 900 }}>{t('basket.externalSaves')}</h3>
               <span style={{ color: 'var(--ft-text-tertiary)', fontSize: 12 }}>{basket.externalItems.length}</span>
             </div>
             <p style={{ color: 'var(--ft-text-tertiary)', fontSize: 12, lineHeight: 1.45, margin: '0 0 8px' }}>{t('basket.externalDescription')}</p>
@@ -798,10 +811,10 @@ function ProductBasketButton({ itemCount, onClick }: { itemCount: number; onClic
         minWidth: 58,
         height: 48,
         borderRadius: 999,
-        border: '1px solid rgba(0,194,203,0.4)',
-        background: 'linear-gradient(135deg,#00c2cb,#0891b2)',
-        color: '#001014',
-        boxShadow: '0 14px 34px rgba(0,194,203,0.24)',
+        border: '1px solid var(--ft-market-accent-border)',
+        background: 'var(--ft-market-gradient)',
+        color: 'var(--ft-market-on-accent)',
+        boxShadow: '0 14px 34px color-mix(in srgb, var(--ft-market-accent) 24%, transparent)',
         cursor: 'pointer',
         fontWeight: 950,
         display: 'flex',
@@ -1300,10 +1313,10 @@ function ProductsInner() {
     setOpeningRetailer(false)
   }
 
-  const pillStyle = (active: boolean, color = 'var(--ft-accent)') => ({
+  const pillStyle = (active: boolean, color = 'var(--ft-market-accent)') => ({
     padding: '0.4rem 0.85rem', borderRadius: 999, fontSize: '0.78rem', fontWeight: active ? 700 : 500,
-    cursor: 'pointer', border: `1px solid ${active ? color : 'rgba(148,163,184,0.2)'}`,
-    background: active ? `${color}18` : 'transparent', color: active ? color : 'var(--ft-text-secondary)',
+    cursor: 'pointer', border: `1px solid ${active ? color : 'var(--ft-market-control-border)'}`,
+    background: active ? 'var(--ft-market-accent-soft)' : 'transparent', color: active ? color : 'var(--ft-text-secondary)',
     whiteSpace: 'nowrap' as const, minHeight: 36, flexShrink: 0 as const,
   })
 
@@ -1318,9 +1331,9 @@ function ProductsInner() {
     minWidth: 34,
     minHeight: 34,
     borderRadius: 999,
-    border: `1px solid ${active ? '#00c2cb' : 'rgba(148,163,184,0.24)'}`,
-    background: active ? 'rgba(0,194,203,0.16)' : 'transparent',
-    color: active ? '#00c2cb' : 'var(--ft-text-secondary)',
+    border: `1px solid ${active ? 'var(--ft-market-accent)' : 'var(--ft-market-control-border)'}`,
+    background: active ? 'var(--ft-market-accent-soft)' : 'transparent',
+    color: active ? 'var(--ft-market-accent)' : 'var(--ft-text-secondary)',
     fontSize: 12,
     fontWeight: 900,
     cursor: 'pointer',
@@ -1330,15 +1343,15 @@ function ProductsInner() {
   const mobileLayoutButtonStyle: React.CSSProperties = {
     minHeight: 42,
     borderRadius: 10,
-    border: '2px solid rgba(0,194,203,0.62)',
-    background: mobileColumns === 1 ? 'rgba(0,194,203,0.18)' : 'rgba(15,23,42,0.72)',
-    color: '#00c2cb',
+    border: '2px solid var(--ft-market-accent)',
+    background: mobileColumns === 1 ? 'var(--ft-market-accent-soft)' : 'var(--ft-surface)',
+    color: 'var(--ft-market-accent)',
     padding: '0 14px',
     fontSize: 13,
     fontWeight: 900,
     cursor: 'pointer',
     fontFamily: 'inherit',
-    boxShadow: mobileColumns === 1 ? '0 10px 24px rgba(0,194,203,0.16)' : 'none',
+    boxShadow: mobileColumns === 1 ? '0 10px 24px color-mix(in srgb, var(--ft-market-accent) 16%, transparent)' : 'none',
     whiteSpace: 'nowrap',
   }
 
@@ -1541,7 +1554,7 @@ function ProductsInner() {
             <select
               value={sortBy}
               onChange={e => setSortBy(e.target.value)}
-              style={{ background: 'var(--ft-surface)', border: '1px solid rgba(148,163,184,0.2)', borderRadius: 8, padding: '0.45rem 0.75rem', fontSize: '0.8rem', color: 'var(--ft-text-secondary)', cursor: 'pointer', minHeight: 36 }}>
+              style={{ background: 'var(--ft-surface)', border: '1px solid var(--ft-market-control-border)', borderRadius: 8, padding: '0.45rem 0.75rem', fontSize: '0.8rem', color: 'var(--ft-text-secondary)', cursor: 'pointer', minHeight: 36 }}>
               {SORT_OPTIONS.map(s => (
                 <option key={s} value={s}>{({
                   Newest: t('sort.newest'),
@@ -1552,7 +1565,7 @@ function ProductsInner() {
                 } as Record<string, string>)[s] ?? s}</option>
               ))}
             </select>
-            <Link href="/products/new" onClick={e => { e.preventDefault(); void openCreateProduct() }} style={{ background: 'linear-gradient(135deg,var(--ft-accent),#0284c7)', color: '#fff', padding: '0.5rem 1.1rem', borderRadius: 9, fontWeight: 700, fontSize: '0.82rem', textDecoration: 'none', minHeight: 36, display: 'flex', alignItems: 'center' }}>
+            <Link href="/products/new" onClick={e => { e.preventDefault(); void openCreateProduct() }} style={{ background: 'linear-gradient(135deg,var(--ft-accent),#0284c7)', color: 'var(--ft-market-on-accent)', padding: '0.5rem 1.1rem', borderRadius: 9, fontWeight: 700, fontSize: '0.82rem', textDecoration: 'none', minHeight: 36, display: 'flex', alignItems: 'center' }}>
               ⬆ Upload Product
             </Link>
           </div>
@@ -1564,9 +1577,9 @@ function ProductsInner() {
             style={{
               padding: '10px 20px',
               borderRadius: 8,
-              border: activeTab === 'listings' ? '2px solid #00c2cb' : '2px solid var(--ft-border-strong)',
-              background: activeTab === 'listings' ? '#00c2cb22' : 'transparent',
-              color: activeTab === 'listings' ? '#00c2cb' : 'var(--ft-text-secondary)',
+              border: activeTab === 'listings' ? '2px solid var(--ft-market-accent)' : '2px solid var(--ft-market-control-border)',
+              background: activeTab === 'listings' ? 'var(--ft-market-accent-soft)' : 'transparent',
+              color: activeTab === 'listings' ? 'var(--ft-market-accent)' : 'var(--ft-text-secondary)',
               cursor: 'pointer',
               fontWeight: 600,
             }}
@@ -1578,9 +1591,9 @@ function ProductsInner() {
             style={{
               padding: '10px 20px',
               borderRadius: 8,
-              border: activeTab === 'find-online' ? '2px solid #00c2cb' : '2px solid var(--ft-border-strong)',
-              background: activeTab === 'find-online' ? '#00c2cb22' : 'transparent',
-              color: activeTab === 'find-online' ? '#00c2cb' : 'var(--ft-text-secondary)',
+              border: activeTab === 'find-online' ? '2px solid var(--ft-market-accent)' : '2px solid var(--ft-market-control-border)',
+              background: activeTab === 'find-online' ? 'var(--ft-market-accent-soft)' : 'transparent',
+              color: activeTab === 'find-online' ? 'var(--ft-market-accent)' : 'var(--ft-text-secondary)',
               cursor: 'pointer',
               fontWeight: 600,
             }}
@@ -1643,9 +1656,9 @@ function ProductsInner() {
                   borderRadius: '20px',
                   whiteSpace: 'nowrap',
                   flexShrink: 0,
-                  border: catFilter === c.id ? '2px solid #00c2cb' : '2px solid var(--ft-border-strong)',
-                  background: catFilter === c.id ? '#00c2cb22' : 'transparent',
-                  color: catFilter === c.id ? '#00c2cb' : 'var(--ft-text-secondary)',
+                  border: catFilter === c.id ? '2px solid var(--ft-market-accent)' : '2px solid var(--ft-market-control-border)',
+                  background: catFilter === c.id ? 'var(--ft-market-accent-soft)' : 'transparent',
+                  color: catFilter === c.id ? 'var(--ft-market-accent)' : 'var(--ft-text-secondary)',
                   cursor: 'pointer',
                   fontWeight: 600,
                   fontSize: '13px',
@@ -1663,7 +1676,7 @@ function ProductsInner() {
               <span>{t('filters.maxPrice')} <strong style={{ color: 'var(--ft-text)' }}>{format(maxPrice === 500 ? 501 : maxPrice, 'GBP')}{maxPrice === 500 ? '+' : ''}</strong></span>
               <input type="range" min={5} max={500} step={5} value={maxPrice}
                 onChange={e => setMaxPrice(Number(e.target.value))}
-                style={{ accentColor: 'var(--ft-accent)', width: 100 }} />
+                style={{ accentColor: 'var(--ft-market-accent)', width: 100 }} />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: 'var(--ft-text-tertiary)' }}>
               <span>{t('filters.minRating')}</span>
@@ -1708,7 +1721,7 @@ function ProductsInner() {
               <p style={{ color: 'var(--ft-text-tertiary)', marginBottom: '1.5rem' }}>
                 {catFilter !== 'all' ? t('empty.category') : t('empty.filters')}
               </p>
-              <Link href="/products/new" onClick={e => { e.preventDefault(); void openCreateProduct() }} style={{ display: 'inline-block', background: 'linear-gradient(135deg,var(--ft-accent),#0284c7)', color: '#fff', padding: '0.75rem 1.75rem', borderRadius: 10, fontWeight: 700, textDecoration: 'none' }}>
+              <Link href="/products/new" onClick={e => { e.preventDefault(); void openCreateProduct() }} style={{ display: 'inline-block', background: 'linear-gradient(135deg,var(--ft-accent),#0284c7)', color: 'var(--ft-market-on-accent)', padding: '0.75rem 1.75rem', borderRadius: 10, fontWeight: 700, textDecoration: 'none' }}>
                 {t('empty.listProduct')}
               </Link>
             </div>
@@ -1751,13 +1764,13 @@ function ProductsInner() {
                     width: '100%',
                     margin: '24px 0',
                     padding: '14px',
-                    border: '1px solid rgba(51,65,85,0.8)',
+                    border: '1px solid var(--ft-border-strong)',
                     borderRadius: '12px',
-                    color: loadingMore ? 'var(--ft-accent)' : 'var(--ft-text-secondary)',
+                    color: loadingMore ? 'var(--ft-market-accent)' : 'var(--ft-text-secondary)',
                     fontSize: '14px',
                     fontWeight: 600,
                     textAlign: 'center',
-                    background: loadingMore ? 'rgba(56,189,248,0.08)' : 'transparent',
+                    background: loadingMore ? 'var(--ft-market-accent-soft)' : 'transparent',
                   }}
                 >
                   {loadingMore

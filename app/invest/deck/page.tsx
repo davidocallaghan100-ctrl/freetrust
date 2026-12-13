@@ -6,8 +6,8 @@ import Link from 'next/link';
 const C = {
   bg: 'var(--ft-bg)',
   bgSoft: 'var(--ft-surface)',
-  card: 'rgba(30,41,59,0.6)',
-  border: 'rgba(148,163,184,0.15)',
+  card: 'var(--ft-card-bg-soft)',
+  border: 'var(--ft-control-border)',
   borderStrong: 'rgba(56,189,248,0.35)',
   sky: 'var(--ft-accent)',
   text: 'var(--ft-text)',
@@ -168,9 +168,9 @@ export default function InvestorDeckPage() {
   }, [next, prev]);
 
   return (
-    <div style={{ background: C.bg, color: C.text, minHeight: '100vh', overflowX: 'hidden' }}>
+    <div className="ft-investor-deck" style={{ background: C.bg, color: C.text, minHeight: '100vh', overflowX: 'hidden' }}>
       <style>{`
-        .dt { position: sticky; top: 0; z-index: 50; background: rgba(15,23,42,0.92); backdrop-filter: blur(8px); border-bottom: 1px solid ${C.border}; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .dt { position: sticky; top: 0; z-index: 50; background: var(--ft-sticky-bg); backdrop-filter: blur(8px); border-bottom: 1px solid ${C.border}; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
         .db { font-weight: 600; font-size: 15px; color: ${C.text}; display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
         .db .dot { width: 10px; height: 10px; background: ${C.sky}; border-radius: 50%; }
         .da { display: flex; gap: 10px; align-items: center; }
@@ -201,7 +201,7 @@ export default function InvestorDeckPage() {
         .bd { color: ${C.sky}; font-size: 18px; line-height: 1.4; flex-shrink: 0; }
         .qc { background: ${C.card}; border-left: 3px solid ${C.sky}; border-radius: 0 14px 14px 0; padding: 20px 24px; margin: 20px 0; font-style: italic; color: ${C.textMuted}; font-size: 16px; line-height: 1.6; }
         .qa { display: block; margin-top: 10px; font-style: normal; font-size: 13px; color: ${C.textFaint}; }
-        .dn { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; padding: 10px 14px; background: rgba(15,23,42,0.9); border: 1px solid ${C.border}; border-radius: 999px; z-index: 40; }
+        .dn { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; padding: 10px 14px; background: var(--ft-sticky-bg); border: 1px solid ${C.border}; border-radius: 999px; z-index: 40; }
         .dot-b { width: 8px; height: 8px; border-radius: 50%; background: ${C.textFaint}; border: none; cursor: pointer; padding: 10px; box-sizing: content-box; -webkit-tap-highlight-color: transparent; background-clip: content-box; }
         .dot-a { background: ${C.sky}; width: 24px; border-radius: 4px; }
         .en { position: fixed; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; background: ${C.card}; border: 1px solid ${C.border}; color: ${C.text}; font-size: 20px; cursor: pointer; z-index: 40; display: flex; align-items: center; justify-content: center; }
@@ -238,11 +238,11 @@ export default function InvestorDeckPage() {
           .dt, .dn, .en { display: none !important; }
           body, .ss { background: white !important; color: black !important; }
           .ss { min-height: auto; page-break-after: always; padding: 40px; display: flex !important; }
-          .h { color: var(--ft-bg) !important; }
+          .h { color: #0f172a !important; }
           .h .a { color: #0284c7 !important; }
           .sub, .body, .tile p, .ld { color: var(--ft-text-faint) !important; }
           .tile, .stat { background: white !important; border: 1px solid var(--ft-text-secondary) !important; }
-          .sv, .lt { color: var(--ft-bg) !important; }
+          .sv, .lt { color: #0f172a !important; }
           .pre, .ln { color: #0284c7 !important; }
         }
       `}</style>

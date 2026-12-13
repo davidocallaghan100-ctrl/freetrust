@@ -161,9 +161,9 @@ interface OrgActivityItem {
 
 function RoleBadge({ role }: { role: OrgMember["role"] }) {
   const styles: Record<OrgMember["role"], React.CSSProperties> = {
-    owner: { background: "rgba(109,40,217,0.3)", color: "#c4b5fd", border: "1px solid rgba(109,40,217,0.4)" },
-    admin: { background: "rgba(37,99,235,0.3)", color: "#93c5fd", border: "1px solid rgba(37,99,235,0.4)" },
-    member: { background: "rgba(30,41,59,0.8)", color: "var(--ft-text-secondary)", border: "1px solid var(--ft-border-strong)" },
+    owner: { background: "var(--ft-org-owner-bg)", color: "var(--ft-org-text)", border: "1px solid var(--ft-org-owner-border)" },
+    admin: { background: "var(--ft-org-admin-bg)", color: "var(--ft-info-text)", border: "1px solid var(--ft-org-admin-border)" },
+    member: { background: "var(--ft-surface)", color: "var(--ft-text-secondary)", border: "1px solid var(--ft-border-strong)" },
   };
   const labels = { owner: "Owner", admin: "Admin", member: "Member" };
   return (
@@ -197,7 +197,7 @@ function MemberCard({
   const showRemove = canManage && !isCreator && !isSelf;
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, background: "rgba(15,23,42,0.6)", border: "1px solid var(--ft-surface)" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, background: "var(--ft-surface)", border: "1px solid var(--ft-border)" }}>
       <Link href={`/profile?id=${member.profile.id}`} style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, minWidth: 0, textDecoration: "none" }}>
         <div style={{ width: 44, height: 44, borderRadius: "50%", overflow: "hidden", background: "var(--ft-surface)", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
           {member.profile.avatar_url
@@ -207,7 +207,7 @@ function MemberCard({
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ft-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{member.profile.full_name}</div>
           {member.title && <div style={{ fontSize: 12, color: "var(--ft-text-tertiary)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{member.title}</div>}
-          <div style={{ fontSize: 11, color: "#818cf8", marginTop: 2, fontWeight: 500 }}>₮{(member.profile.trust_balance ?? 0).toLocaleString()}</div>
+          <div style={{ fontSize: 11, color: "var(--ft-org-text)", marginTop: 2, fontWeight: 500 }}>₮{(member.profile.trust_balance ?? 0).toLocaleString()}</div>
         </div>
       </Link>
       <RoleBadge role={member.role} />
@@ -245,7 +245,7 @@ function MemberCard({
 
 function FollowerCard({ follower }: { follower: FollowerProfile }) {
   return (
-    <Link href={`/profile?id=${follower.id}`} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, background: "rgba(15,23,42,0.6)", border: "1px solid var(--ft-surface)", textDecoration: "none" }}>
+    <Link href={`/profile?id=${follower.id}`} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, background: "var(--ft-surface)", border: "1px solid var(--ft-border)", textDecoration: "none" }}>
       <div style={{ width: 44, height: 44, borderRadius: "50%", overflow: "hidden", background: "var(--ft-surface)", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
         {follower.avatar_url
           ? <img src={follower.avatar_url} alt={follower.full_name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -255,7 +255,7 @@ function FollowerCard({ follower }: { follower: FollowerProfile }) {
         <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ft-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{follower.full_name}</div>
         {follower.username && <div style={{ fontSize: 12, color: "var(--ft-text-tertiary)", marginTop: 1 }}>@{follower.username}</div>}
       </div>
-      <span style={{ fontSize: 12, color: "#818cf8", fontWeight: 500, flexShrink: 0 }}>₮{(follower.trust_balance ?? 0).toLocaleString()}</span>
+      <span style={{ fontSize: 12, color: "var(--ft-org-text)", fontWeight: 500, flexShrink: 0 }}>₮{(follower.trust_balance ?? 0).toLocaleString()}</span>
     </Link>
   );
 }
@@ -272,10 +272,10 @@ function EmptyState({ icon, title, sub }: { icon?: React.ReactNode; title: strin
 
 function LoadingSkeleton() {
   return (
-    <div style={{ minHeight: "100vh", background: "#020617" }}>
+    <div style={{ minHeight: "100vh", background: "var(--ft-bg)" }}>
       <div style={{ height: 200, background: "var(--ft-surface)", borderRadius: "0 0 24px 24px", animation: "pulse 1.5s infinite" }} />
       <div style={{ padding: "0 16px", marginTop: -40 }}>
-        <div style={{ width: 80, height: 80, borderRadius: 20, background: "var(--ft-border-strong)", border: "4px solid #020617", marginBottom: 16 }} />
+        <div style={{ width: 80, height: 80, borderRadius: 20, background: "var(--ft-border-strong)", border: "4px solid var(--ft-bg)", marginBottom: 16 }} />
         <div style={{ height: 28, width: "60%", background: "var(--ft-surface)", borderRadius: 8, marginBottom: 10 }} />
         <div style={{ height: 16, width: "80%", background: "var(--ft-surface)", borderRadius: 6, marginBottom: 6 }} />
         <div style={{ height: 16, width: "50%", background: "var(--ft-surface)", borderRadius: 6 }} />
@@ -605,13 +605,13 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
 
   if (notFound || !org) {
     return (
-      <div style={{ minHeight: "100vh", background: "#020617", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 24px", textAlign: "center" }}>
+      <div style={{ minHeight: "100vh", background: "var(--ft-bg)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 24px", textAlign: "center" }}>
         <div style={{ background: "var(--ft-surface)", border: "1px solid var(--ft-border-strong)", borderRadius: "50%", padding: 24, marginBottom: 20 }}>
           <BuildingOfficeIcon style={{ width: 40, height: 40, color: "var(--ft-text-faint)" }} />
         </div>
         <h1 style={{ fontSize: 20, fontWeight: 700, color: "var(--ft-text)", margin: 0 }}>Organisation not found</h1>
         <p style={{ fontSize: 14, color: "var(--ft-text-faint)", marginTop: 8, marginBottom: 24 }}>This organisation doesn&apos;t exist or may have been removed.</p>
-        <Link href="/organisations" style={{ background: "#7c3aed", color: "#fff", borderRadius: 14, padding: "10px 24px", fontSize: 14, fontWeight: 600, textDecoration: "none" }}>
+        <Link href="/organisations" style={{ background: "var(--ft-org-action-bg)", color: "#fff", borderRadius: 14, padding: "10px 24px", fontSize: 14, fontWeight: 600, textDecoration: "none" }}>
           Browse organisations
         </Link>
       </div>
@@ -631,10 +631,10 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
   ];
 
   return (
-    <div style={{ minHeight: "100vh", background: "#020617" }}>
+    <div style={{ minHeight: "100vh", background: "var(--ft-bg)" }}>
 
       {/* ── COVER ── pulls up to sit flush against the fixed nav bar ── */}
-      <div style={{ position: "relative", height: 260, marginTop: -104, background: "linear-gradient(135deg, #0d0221 0%, #1e1b4b 40%, #1a1040 100%)" }}>
+      <div style={{ position: "relative", height: 260, marginTop: -104, background: "var(--ft-org-cover-gradient)" }}>
         {/* Inner clip wrapper — contains the image and overlay, not the logo */}
         <div style={{ position: "absolute", inset: 0, overflow: "hidden", borderRadius: 0 }}>
           {org.cover_url && !coverError && (
@@ -642,12 +642,12 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
               style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "center top" }} />
           )}
           {/* Dark overlay */}
-          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(2,6,23,0.55) 0%, rgba(2,6,23,0.1) 50%, rgba(2,6,23,0.92) 100%)" }} />
+          <div style={{ position: "absolute", inset: 0, background: "var(--ft-org-cover-overlay)" }} />
         </div>
 
         {/* Back button — sits in the visible zone below the 104px nav area */}
         <button onClick={() => router.back()}
-          style={{ position: "absolute", top: 116, left: 12, display: "flex", alignItems: "center", gap: 6, background: "rgba(0,0,0,0.55)", backdropFilter: "blur(8px)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 10, padding: "6px 12px", color: "var(--ft-text)", fontSize: 13, fontWeight: 500, cursor: "pointer" }}>
+          style={{ position: "absolute", top: 116, left: 12, display: "flex", alignItems: "center", gap: 6, background: "var(--ft-org-cover-control-bg)", backdropFilter: "blur(8px)", border: "1px solid var(--ft-org-cover-control-border)", borderRadius: 10, padding: "6px 12px", color: "var(--ft-org-cover-control-text)", fontSize: 13, fontWeight: 500, cursor: "pointer" }}>
           <ArrowLeftIcon style={{ width: 14, height: 14 }} />
           Back
         </button>
@@ -655,12 +655,12 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
         {/* Share + Report */}
         <div style={{ position: "absolute", top: 116, right: 12, display: "flex", gap: 8 }}>
           <button onClick={handleShare}
-            style={{ display: "flex", alignItems: "center", gap: 5, background: "rgba(0,0,0,0.55)", backdropFilter: "blur(8px)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 10, padding: "6px 12px", color: "var(--ft-text)", fontSize: 12, fontWeight: 500, cursor: "pointer" }}>
+            style={{ display: "flex", alignItems: "center", gap: 5, background: "var(--ft-org-cover-control-bg)", backdropFilter: "blur(8px)", border: "1px solid var(--ft-org-cover-control-border)", borderRadius: 10, padding: "6px 12px", color: "var(--ft-org-cover-control-text)", fontSize: 12, fontWeight: 500, cursor: "pointer" }}>
             <ShareIcon style={{ width: 13, height: 13 }} />
             {copied ? "Copied!" : "Share"}
           </button>
           <button
-            style={{ display: "flex", alignItems: "center", gap: 5, background: "rgba(0,0,0,0.55)", backdropFilter: "blur(8px)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 10, padding: "6px 12px", color: "var(--ft-text-secondary)", fontSize: 12, fontWeight: 500, cursor: "pointer" }}>
+            style={{ display: "flex", alignItems: "center", gap: 5, background: "var(--ft-org-cover-control-bg)", backdropFilter: "blur(8px)", border: "1px solid var(--ft-org-cover-control-border)", borderRadius: 10, padding: "6px 12px", color: "var(--ft-text-secondary)", fontSize: 12, fontWeight: 500, cursor: "pointer" }}>
             <FlagIcon style={{ width: 13, height: 13 }} />
             Report
           </button>
@@ -672,7 +672,7 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
 
         {/* Logo — overlaps cover bottom, z-index ensures it sits above the cover */}
         <div style={{ marginTop: -50, marginBottom: 12, position: "relative", zIndex: 10 }}>
-          <div style={{ width: 96, height: 96, borderRadius: 22, overflow: "hidden", background: "var(--ft-bg)", border: "4px solid #020617", boxShadow: "0 8px 40px rgba(0,0,0,0.7)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ width: 96, height: 96, borderRadius: 22, overflow: "hidden", background: "var(--ft-bg)", border: "4px solid var(--ft-border)", boxShadow: "var(--ft-org-profile-shadow)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             {org.logo_url && !logoError
               ? <img src={org.logo_url} alt={org.name} onError={() => setLogoError(true)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
               : <BuildingOfficeIcon style={{ width: 36, height: 36, color: "var(--ft-text-faint)" }} />}
@@ -700,7 +700,7 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
             style={{
               display: "flex", alignItems: "center", gap: 6, borderRadius: 12, padding: "9px 18px",
               fontSize: 14, fontWeight: 600, cursor: "pointer", border: "none",
-              background: isFollowing ? "var(--ft-surface)" : "#7c3aed",
+              background: isFollowing ? "var(--ft-surface)" : "var(--ft-org-action-bg)",
               color: isFollowing ? "var(--ft-text-secondary)" : "#fff",
               outline: isFollowing ? "1px solid var(--ft-border-strong)" : "none",
             }}>
@@ -715,7 +715,7 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
           </button>
           {canManageOrg && (
             <Link href={`/organisations/${id}/edit`}
-              style={{ display: "flex", alignItems: "center", gap: 6, borderRadius: 12, padding: "9px 18px", fontSize: 14, fontWeight: 600, cursor: "pointer", background: "rgba(139,92,246,0.15)", color: "#8b5cf6", border: "1px solid rgba(139,92,246,0.35)", textDecoration: "none" }}>
+              style={{ display: "flex", alignItems: "center", gap: 6, borderRadius: 12, padding: "9px 18px", fontSize: 14, fontWeight: 600, cursor: "pointer", background: "var(--ft-org-action-soft-bg-strong)", color: "var(--ft-org-text)", border: "1px solid var(--ft-org-action-border-strong)", textDecoration: "none" }}>
               ✏️ Edit
             </Link>
           )}
@@ -741,7 +741,7 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
           )}
           {org.website && (
             <a href={org.website} target="_blank" rel="noopener noreferrer"
-              style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, color: "#818cf8", textDecoration: "none" }}>
+              style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--ft-org-text)", textDecoration: "none" }}>
               <GlobeAltIcon style={{ width: 13, height: 13 }} />
               {org.website.replace(/^https?:\/\//, "")}
             </a>
@@ -762,7 +762,7 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
         {org.tags && org.tags.length > 0 && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: org.investment_intent?.isSeekingInvestment ? 8 : 16 }}>
             {org.tags.map(tag => (
-              <span key={tag} style={{ background: "rgba(109,40,217,0.15)", border: "1px solid rgba(109,40,217,0.25)", borderRadius: 20, padding: "3px 10px", fontSize: 11, color: "#a78bfa", fontWeight: 500 }}>
+              <span key={tag} style={{ background: "var(--ft-org-action-soft-bg-strong)", border: "1px solid var(--ft-org-action-border)", borderRadius: 20, padding: "3px 10px", fontSize: 11, color: "var(--ft-org-text)", fontWeight: 500 }}>
                 {tag}
               </span>
             ))}
@@ -772,7 +772,7 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
         {/* Seeking Investment badge */}
         {org.investment_intent?.isSeekingInvestment && (
           <div style={{ marginBottom: 16 }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "rgba(16,185,129,0.12)", border: "1px solid rgba(16,185,129,0.25)", borderRadius: 20, padding: "4px 12px", fontSize: 12, color: "#34d399", fontWeight: 600 }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "rgba(16,185,129,0.12)", border: "1px solid rgba(16,185,129,0.25)", borderRadius: 20, padding: "4px 12px", fontSize: 12, color: "var(--ft-success-text)", fontWeight: 600 }}>
               💰 Seeking Investment
             </span>
           </div>
@@ -800,12 +800,12 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
                   flex: "0 0 auto", padding: "10px 14px", fontSize: 13, fontWeight: activeTab === t.key ? 600 : 400,
                   color: activeTab === t.key ? "var(--ft-text)" : "var(--ft-text-faint)",
                   background: "none", border: "none", cursor: "pointer",
-                  borderBottom: activeTab === t.key ? "2px solid #7c3aed" : "2px solid transparent",
+                  borderBottom: activeTab === t.key ? "2px solid var(--ft-org-action-bg)" : "2px solid transparent",
                   marginBottom: -1, whiteSpace: "nowrap",
                 }}>
                 {t.label}
                 {t.count !== undefined && t.count > 0 && (
-                  <span style={{ marginLeft: 5, fontSize: 10, fontWeight: 600, borderRadius: 10, padding: "1px 6px", background: activeTab === t.key ? "rgba(124,58,237,0.25)" : "var(--ft-surface)", color: activeTab === t.key ? "#a78bfa" : "var(--ft-text-tertiary)" }}>
+                  <span style={{ marginLeft: 5, fontSize: 10, fontWeight: 600, borderRadius: 10, padding: "1px 6px", background: activeTab === t.key ? "var(--ft-org-action-selected-bg)" : "var(--ft-surface)", color: activeTab === t.key ? "var(--ft-org-text)" : "var(--ft-text-tertiary)" }}>
                     {t.count}
                   </span>
                 )}
@@ -836,12 +836,12 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
 
             {/* Impact Statement */}
             {org.impact_statement && (
-              <div style={{ background: "rgba(109,40,217,0.08)", border: "1px solid rgba(109,40,217,0.2)", borderRadius: 16, padding: 16 }}>
+              <div style={{ background: "var(--ft-org-impact-bg)", border: "1px solid var(--ft-org-impact-border)", borderRadius: 16, padding: 16 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
-                  <ShieldCheckIcon style={{ width: 14, height: 14, color: "#7c3aed" }} />
-                  <div style={{ fontSize: 10, fontWeight: 700, color: "#7c3aed", textTransform: "uppercase", letterSpacing: "0.1em" }}>Impact Statement</div>
+                  <ShieldCheckIcon style={{ width: 14, height: 14, color: "var(--ft-org-action-bg)" }} />
+                  <div style={{ fontSize: 10, fontWeight: 700, color: "var(--ft-org-action-bg)", textTransform: "uppercase", letterSpacing: "0.1em" }}>Impact Statement</div>
                 </div>
-                <p style={{ fontSize: 14, color: "#c4b5fd", lineHeight: 1.65, margin: 0 }}>{org.impact_statement}</p>
+                <p style={{ fontSize: 14, color: "var(--ft-org-text)", lineHeight: 1.65, margin: 0 }}>{org.impact_statement}</p>
               </div>
             )}
 
@@ -892,7 +892,7 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
                     <GlobeAltIcon style={{ width: 15, height: 15, color: "var(--ft-text-faint)", flexShrink: 0 }} />
                     <div>
                       <div style={{ fontSize: 10, color: "var(--ft-text-faint)", textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600 }}>Website</div>
-                      <a href={org.website} target="_blank" rel="noopener noreferrer" style={{ fontSize: 14, color: "#818cf8", textDecoration: "none", marginTop: 1, display: "block" }}>
+                      <a href={org.website} target="_blank" rel="noopener noreferrer" style={{ fontSize: 14, color: "var(--ft-org-text)", textDecoration: "none", marginTop: 1, display: "block" }}>
                         {org.website.replace(/^https?:\/\//, "")}
                       </a>
                     </div>
@@ -1058,7 +1058,7 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
             {canManageOrg && (
               <Link
                 href={`/jobs/new?orgId=${org.id}`}
-                style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: "rgba(124,58,237,0.1)", border: "1px solid rgba(124,58,237,0.25)", borderRadius: 14, padding: "12px 0", fontSize: 14, fontWeight: 600, color: "#a78bfa", cursor: "pointer", marginBottom: 16, textDecoration: "none" }}
+              style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: "var(--ft-org-action-soft-bg)", border: "1px solid var(--ft-org-action-border)", borderRadius: 14, padding: "12px 0", fontSize: 14, fontWeight: 600, color: "var(--ft-org-text)", cursor: "pointer", marginBottom: 16, textDecoration: "none" }}
               >
                 <BriefcaseIcon style={{ width: 16, height: 16 }} />
                 Post a Job as {org.name}
@@ -1090,7 +1090,7 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
                         <div style={{ fontSize: 15, fontWeight: 700, color: "var(--ft-text)", marginBottom: 4 }}>{job.title}</div>
                         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
                           {job.job_type && (
-                            <span style={{ fontSize: 11, fontWeight: 600, background: "rgba(124,58,237,0.15)", color: "#a78bfa", border: "1px solid rgba(124,58,237,0.25)", borderRadius: 20, padding: "2px 8px" }}>
+                            <span style={{ fontSize: 11, fontWeight: 600, background: "var(--ft-org-action-soft-bg-strong)", color: "var(--ft-org-text)", border: "1px solid var(--ft-org-action-border)", borderRadius: 20, padding: "2px 8px" }}>
                               {job.job_type.replace(/_/g, " ")}
                             </span>
                           )}
@@ -1099,7 +1099,7 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
                               {job.location_type === "remote" ? "🌐 Remote" : job.location_type === "onsite" ? "📍 On-site" : "🔄 Hybrid"}
                             </span>
                           )}
-                          <span style={{ fontSize: 11, fontWeight: 600, background: job.status === "active" ? "rgba(52,211,153,0.12)" : "rgba(100,116,139,0.15)", color: job.status === "active" ? "#34d399" : "var(--ft-text-tertiary)", border: `1px solid ${job.status === "active" ? "rgba(52,211,153,0.25)" : "rgba(100,116,139,0.2)"}`, borderRadius: 20, padding: "2px 8px" }}>
+                          <span style={{ fontSize: 11, fontWeight: 600, background: job.status === "active" ? "rgba(52,211,153,0.12)" : "rgba(100,116,139,0.15)", color: job.status === "active" ? "var(--ft-success-text)" : "var(--ft-text-tertiary)", border: `1px solid ${job.status === "active" ? "rgba(52,211,153,0.25)" : "rgba(100,116,139,0.2)"}`, borderRadius: 20, padding: "2px 8px" }}>
                             {job.status}
                           </span>
                         </div>
@@ -1112,7 +1112,7 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
                           </div>
                           <Link
                             href={`/jobs/${job.id}`}
-                            style={{ fontSize: 12, fontWeight: 600, color: "#818cf8", border: "1px solid rgba(129,140,248,0.3)", borderRadius: 8, padding: "4px 12px", textDecoration: "none", flexShrink: 0 }}
+                            style={{ fontSize: 12, fontWeight: 600, color: "var(--ft-org-text)", border: "1px solid var(--ft-org-action-border)", borderRadius: 8, padding: "4px 12px", textDecoration: "none", flexShrink: 0 }}
                           >
                             View →
                           </Link>
@@ -1279,7 +1279,7 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
             {/* Write review */}
             {!showReviewForm && (
               <button onClick={() => setShowReviewForm(true)}
-                style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: "rgba(109,40,217,0.1)", border: "1px solid rgba(109,40,217,0.25)", borderRadius: 14, padding: "12px 0", fontSize: 14, fontWeight: 600, color: "#a78bfa", cursor: "pointer", marginBottom: 14 }}>
+                style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: "var(--ft-org-action-soft-bg)", border: "1px solid var(--ft-org-action-border)", borderRadius: 14, padding: "12px 0", fontSize: 14, fontWeight: 600, color: "var(--ft-org-text)", cursor: "pointer", marginBottom: 14 }}>
                 <StarIcon style={{ width: 16, height: 16 }} />
                 Write a Review
               </button>
@@ -1287,7 +1287,7 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
 
             {/* Review form */}
             {showReviewForm && (
-              <div style={{ background: "var(--ft-bg)", border: "1px solid rgba(109,40,217,0.3)", borderRadius: 16, padding: 16, marginBottom: 14 }}>
+              <div style={{ background: "var(--ft-bg)", border: "1px solid var(--ft-org-action-border-strong)", borderRadius: 16, padding: 16, marginBottom: 14 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
                   <span style={{ fontSize: 15, fontWeight: 700, color: "var(--ft-text)" }}>Your Review</span>
                   <button onClick={() => setShowReviewForm(false)}
@@ -1314,7 +1314,7 @@ export default function OrgProfilePage({ orgId }: { orgId: string }) {
                   onChange={e => setReviewContent(e.target.value)}
                 />
                 <button onClick={handleReviewSubmit} disabled={reviewSubmitting || !reviewContent.trim()}
-                  style={{ width: "100%", background: reviewSubmitting || !reviewContent.trim() ? "var(--ft-border-strong)" : "#7c3aed", border: "none", borderRadius: 12, padding: "12px 0", fontSize: 14, fontWeight: 700, color: "#fff", cursor: reviewSubmitting || !reviewContent.trim() ? "not-allowed" : "pointer" }}>
+                  style={{ width: "100%", background: reviewSubmitting || !reviewContent.trim() ? "var(--ft-border-strong)" : "var(--ft-org-action-bg)", border: "none", borderRadius: 12, padding: "12px 0", fontSize: 14, fontWeight: 700, color: "#fff", cursor: reviewSubmitting || !reviewContent.trim() ? "not-allowed" : "pointer" }}>
                   {reviewSubmitting ? "Submitting…" : "Submit Review"}
                 </button>
               </div>

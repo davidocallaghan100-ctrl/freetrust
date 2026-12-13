@@ -65,7 +65,7 @@ export default function BuildChat({
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       <div style={{ flex: 1, overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
         {messages.length === 0 && (
-          <div style={{ color: '#8ca7b5', fontSize: 13, textAlign: 'center', padding: '24px 12px' }}>
+          <div style={{ color: 'var(--build-muted)', fontSize: 13, textAlign: 'center', padding: '24px 12px' }}>
             Describe what you want to build — e.g. &ldquo;a two-storey timber-frame garden studio, 6m x 4m, flat roof&rdquo; — and I&apos;ll design it and show it above. You can also attach reference photos of a similar building.
           </div>
         )}
@@ -76,16 +76,16 @@ export default function BuildChat({
               maxWidth: '88%',
               alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
               background: m.role === 'user'
-                ? 'linear-gradient(135deg, #134e4a, #0f3d3a)'
-                : '#0e1f2e',
-              border: `1px solid ${m.role === 'user' ? '#134e4a' : '#1c3548'}`,
+                ? 'var(--build-user-bg)'
+                : 'var(--build-surface)',
+              border: `1px solid ${m.role === 'user' ? 'var(--build-user-border)' : 'var(--build-border)'}`,
               borderRadius: 14,
               borderBottomRightRadius: m.role === 'user' ? 4 : 14,
               borderBottomLeftRadius: m.role === 'assistant' ? 4 : 14,
               padding: '10px 13px',
               fontSize: 13.5,
               lineHeight: 1.55,
-              color: '#e6f1f5',
+              color: 'var(--build-text)',
               whiteSpace: 'pre-wrap',
               opacity: m.pending ? 0.6 : 1,
             }}
@@ -95,7 +95,7 @@ export default function BuildChat({
               <BuildMessageImages imageUrls={m.imageUrls} localPreviewUrls={m.localPreviewUrls} />
             ) : null}
             {m.renderError && (
-              <div style={{ marginTop: 6, fontSize: 11.5, color: '#f59e0b' }}>
+              <div style={{ marginTop: 6, fontSize: 11.5, color: 'var(--build-warning)' }}>
                 ⚠️ Design could not be rendered — try rephrasing.
               </div>
             )}
@@ -106,13 +106,13 @@ export default function BuildChat({
             style={{
               maxWidth: '88%',
               alignSelf: 'flex-start',
-              background: '#0e1f2e',
-              border: '1px solid #1c3548',
+              background: 'var(--build-surface)',
+              border: '1px solid var(--build-border)',
               borderRadius: 14,
               borderBottomLeftRadius: 4,
               padding: '10px 13px',
               fontSize: 13,
-              color: '#8ca7b5',
+              color: 'var(--build-muted)',
               display: 'flex',
               alignItems: 'center',
               gap: 9,
@@ -127,12 +127,12 @@ export default function BuildChat({
 
       <div
         style={{
-          position: 'sticky', bottom: 0, background: '#0c1a27', borderTop: '1px solid #1c3548',
+          position: 'sticky', bottom: 0, background: 'var(--build-panel)', borderTop: '1px solid var(--build-border)',
           padding: '10px 12px calc(10px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 8,
         }}
       >
         {imageError && (
-          <div style={{ fontSize: 11.5, color: '#f59e0b' }}>{imageError}</div>
+          <div style={{ fontSize: 11.5, color: 'var(--build-warning)' }}>{imageError}</div>
         )}
 
         {pendingImages.length > 0 && (
@@ -143,7 +143,7 @@ export default function BuildChat({
                 <img
                   src={img.previewUrl}
                   alt={`Reference ${i + 1}`}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 10, border: '1px solid #1c3548', display: 'block' }}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 10, border: '1px solid var(--build-border)', display: 'block' }}
                 />
                 <button
                   type="button"
@@ -151,7 +151,7 @@ export default function BuildChat({
                   aria-label={`Remove reference photo ${i + 1}`}
                   style={{
                     position: 'absolute', top: -6, right: -6, width: 20, height: 20, borderRadius: '50%',
-                    background: '#0a1420', border: '1px solid #1c3548', color: '#e6f1f5', fontSize: 12,
+                    background: 'var(--build-bg)', border: '1px solid var(--build-border)', color: 'var(--build-text)', fontSize: 12,
                     lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0,
                   }}
                 >
@@ -178,8 +178,8 @@ export default function BuildChat({
             aria-label="Attach reference photo"
             title="Attach up to 4 reference photos (gallery or camera)"
             style={{
-              width: 40, height: 40, borderRadius: '50%', background: '#0e1f2e', border: '1px solid #1c3548',
-              color: '#8ca7b5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17,
+              width: 40, height: 40, borderRadius: '50%', background: 'var(--build-surface)', border: '1px solid var(--build-border)',
+              color: 'var(--build-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17,
               flexShrink: 0, cursor: sending || pendingImages.length >= maxImages ? 'default' : 'pointer',
               opacity: sending || pendingImages.length >= maxImages ? 0.5 : 1,
             }}
@@ -193,8 +193,8 @@ export default function BuildChat({
             placeholder={`Describe what you want to build, or refine the design… (Generate — ${generateCost} TC)`}
             disabled={sending}
             style={{
-              flex: 1, background: '#0e1f2e', border: '1px solid #1c3548', borderRadius: 999,
-              padding: '11px 16px', color: '#e6f1f5', fontSize: 13.5, outline: 'none', minWidth: 0,
+              flex: 1, background: 'var(--build-surface)', border: '1px solid var(--build-border)', borderRadius: 999,
+              padding: '11px 16px', color: 'var(--build-text)', fontSize: 13.5, outline: 'none', minWidth: 0,
               opacity: sending ? 0.55 : 1,
               cursor: sending ? 'not-allowed' : 'text',
               transition: 'opacity 0.15s ease',
@@ -204,12 +204,12 @@ export default function BuildChat({
             onClick={onSend}
             disabled={!canSend}
             style={{
-              width: 40, height: 40, borderRadius: '50%', background: canSend ? '#2dd4bf' : '#134e4a',
-              color: '#04201c', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16,
+              width: 40, height: 40, borderRadius: '50%', background: canSend ? 'var(--build-accent)' : 'var(--build-accent-soft)',
+              color: canSend ? 'var(--build-accent-contrast)' : 'var(--build-accent-disabled-contrast)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16,
               flexShrink: 0, border: 'none', cursor: canSend ? 'pointer' : 'default',
             }}
           >
-            {sending ? <BuildLoadingDots color="#8ca7b5" size={4} /> : '➤'}
+            {sending ? <BuildLoadingDots color="var(--build-muted)" size={4} /> : '➤'}
           </button>
         </div>
       </div>

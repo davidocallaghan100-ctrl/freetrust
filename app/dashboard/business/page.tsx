@@ -154,11 +154,11 @@ export default function BusinessDashboardPage() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
               {[
                 { val: `₮${selectedBiz?.trust_score ?? 0}`, lbl: 'Trust Score', color: 'var(--ft-accent)' },
-                { val: selectedBiz?.follower_count ?? 0, lbl: 'Followers', color: '#a78bfa' },
-                { val: stats.totalListings, lbl: 'Active Listings', color: '#34d399' },
-                { val: stats.teamCount, lbl: 'Team Members', color: '#fbbf24' },
-                { val: stats.reviewCount, lbl: 'Reviews', color: '#fb923c' },
-                { val: stats.avgRating > 0 ? `★${stats.avgRating}` : '—', lbl: 'Avg Rating', color: '#f472b6' },
+                { val: selectedBiz?.follower_count ?? 0, lbl: 'Followers', color: 'var(--ft-violet-text)' },
+                { val: stats.totalListings, lbl: 'Active Listings', color: 'var(--ft-success-text)' },
+                { val: stats.teamCount, lbl: 'Team Members', color: 'var(--ft-warning-text)' },
+                { val: stats.reviewCount, lbl: 'Reviews', color: 'var(--ft-event-text)' },
+                { val: stats.avgRating > 0 ? `★${stats.avgRating}` : '—', lbl: 'Avg Rating', color: 'var(--ft-pink-text)' },
               ].map(s => (
                 <div key={s.lbl} className="bd-stat">
                   <div className="bd-stat-val" style={{ color: s.color }}>{s.val}</div>
@@ -169,12 +169,12 @@ export default function BusinessDashboardPage() {
 
             {/* Verification banner */}
             {selectedBiz && !selectedBiz.verified && (
-              <div style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.2)', borderRadius: 12, padding: '1rem 1.25rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+              <div style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid var(--ft-warning-border)', borderRadius: 12, padding: '1rem 1.25rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
                 <div>
-                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#fbbf24', marginBottom: '0.2rem' }}>🔒 Get Verified</div>
-                  <div style={{ fontSize: '0.8rem', color: '#92400e' }}>Verified businesses get a badge, higher trust scores, and more visibility</div>
+                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--ft-warning-text)', marginBottom: '0.2rem' }}>🔒 Get Verified</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--ft-text-secondary)' }}>Verified businesses get a badge, higher trust scores, and more visibility</div>
                 </div>
-                <button onClick={() => setActiveTab('verification')} style={{ background: '#fbbf24', border: 'none', borderRadius: 8, padding: '0.55rem 1.1rem', fontSize: '0.82rem', fontWeight: 700, color: 'var(--ft-bg)', cursor: 'pointer' }}>
+                <button onClick={() => setActiveTab('verification')} style={{ background: '#fbbf24', border: 'none', borderRadius: 8, padding: '0.55rem 1.1rem', fontSize: '0.82rem', fontWeight: 700, color: '#0f172a', cursor: 'pointer' }}>
                   Apply Now →
                 </button>
               </div>
@@ -202,7 +202,7 @@ export default function BusinessDashboardPage() {
             {selectedBiz?.verified ? (
               <div style={{ background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.2)', borderRadius: 12, padding: '1.25rem', textAlign: 'center' }}>
                 <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>✅</div>
-                <div style={{ fontWeight: 700, color: '#34d399', marginBottom: '0.25rem' }}>Your business is verified!</div>
+                <div style={{ fontWeight: 700, color: 'var(--ft-success-text)', marginBottom: '0.25rem' }}>Your business is verified!</div>
                 <div style={{ fontSize: '0.82rem', color: 'var(--ft-text-tertiary)' }}>Verified badge appears on your profile and listings</div>
               </div>
             ) : (

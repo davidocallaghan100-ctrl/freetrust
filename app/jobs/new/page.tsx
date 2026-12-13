@@ -27,9 +27,9 @@ const CATEGORIES = ['Tech', 'Design', 'Marketing', 'Sales', 'Finance', 'Operatio
 const COMPANY_SIZES = ['1–10', '11–50', '51–200', '200–500', '500+']
 
 const TYPE_COLORS: Record<string, string> = {
-  full_time: 'var(--ft-accent)', part_time: '#a78bfa', contract: '#fbbf24', freelance: '#34d399',
+  full_time: 'var(--ft-accent)', part_time: 'var(--ft-violet-text)', contract: 'var(--ft-warning-text)', freelance: 'var(--ft-success-text)',
 }
-const LOC_COLORS: Record<string, string> = { remote: '#34d399', hybrid: 'var(--ft-accent)', on_site: '#fb923c' }
+const LOC_COLORS: Record<string, string> = { remote: 'var(--ft-success-text)', hybrid: 'var(--ft-accent)', on_site: 'var(--ft-event-text)' }
 
 export default function PostJobPage() {
   const router = useRouter()
@@ -227,7 +227,7 @@ export default function PostJobPage() {
 
   const inputStyle: React.CSSProperties = {
     width: '100%', background: 'var(--ft-bg)', border: '1px solid rgba(56,189,248,0.15)',
-    borderRadius: 8, padding: '0.65rem 1rem', color: 'var(--ft-text)', fontSize: '0.9rem',
+    borderRadius: 8, padding: '0.65rem 1rem', color: 'var(--ft-text)', fontSize: '16px',
     outline: 'none', fontFamily: 'system-ui', boxSizing: 'border-box',
   }
   const labelStyle: React.CSSProperties = {
@@ -310,10 +310,10 @@ export default function PostJobPage() {
             )}
 
             <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
-              {form.job_type && <span style={{ background: `${TYPE_COLORS[form.job_type]}18`, color: TYPE_COLORS[form.job_type], border: `1px solid ${TYPE_COLORS[form.job_type]}30`, borderRadius: 999, padding: '0.15rem 0.6rem', fontSize: '0.72rem', fontWeight: 600 }}>
+              {form.job_type && <span style={{ background: `color-mix(in srgb, ${TYPE_COLORS[form.job_type]} 10%, transparent)`, color: TYPE_COLORS[form.job_type], border: `1px solid color-mix(in srgb, ${TYPE_COLORS[form.job_type]} 30%, transparent)`, borderRadius: 999, padding: '0.15rem 0.6rem', fontSize: '0.72rem', fontWeight: 600 }}>
                 {JOB_TYPES.find(t => t.value === form.job_type)?.label}
               </span>}
-              {form.location_type && <span style={{ background: `${LOC_COLORS[form.location_type]}18`, color: LOC_COLORS[form.location_type], border: `1px solid ${LOC_COLORS[form.location_type]}30`, borderRadius: 999, padding: '0.15rem 0.6rem', fontSize: '0.72rem', fontWeight: 600 }}>
+              {form.location_type && <span style={{ background: `color-mix(in srgb, ${LOC_COLORS[form.location_type]} 10%, transparent)`, color: LOC_COLORS[form.location_type], border: `1px solid color-mix(in srgb, ${LOC_COLORS[form.location_type]} 30%, transparent)`, borderRadius: 999, padding: '0.15rem 0.6rem', fontSize: '0.72rem', fontWeight: 600 }}>
                 {LOCATION_TYPES.find(l => l.value === form.location_type)?.label}
               </span>}
             </div>
@@ -389,7 +389,7 @@ export default function PostJobPage() {
                   ))}
                 </div>
                 {selectedOrgId && (
-                  <div style={{ marginTop: '0.6rem', fontSize: '0.78rem', color: '#34d399', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <div style={{ marginTop: '0.6rem', fontSize: '0.78rem', color: 'var(--ft-success-text)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                     🏢 This job will be posted on behalf of <strong>{myOrgs.find(o => o.id === selectedOrgId)?.name}</strong>
                   </div>
                 )}
@@ -425,7 +425,7 @@ export default function PostJobPage() {
                     accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
                     onChange={handleLogoUpload}
                     disabled={logoUploading}
-                    style={{ ...inputStyle, padding: '0.5rem', cursor: 'pointer', fontSize: '0.82rem', color: 'var(--ft-text-secondary)' }}
+                    style={{ ...inputStyle, padding: '0.5rem', cursor: 'pointer', fontSize: '16px', color: 'var(--ft-text-secondary)' }}
                   />
                   <div style={{ fontSize: '0.75rem', color: 'var(--ft-text-faint)', marginTop: '0.3rem' }}>
                     {logoUploading ? '⏳ Uploading...' : 'PNG, JPG, WebP or SVG · Max 2MB'}
@@ -433,7 +433,7 @@ export default function PostJobPage() {
                   {form.company_logo_url && (
                     <button
                       onClick={() => set('company_logo_url', '')}
-                      style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '0.78rem', cursor: 'pointer', padding: 0, marginTop: '0.2rem' }}
+                      style={{ background: 'none', border: 'none', color: 'var(--ft-danger)', fontSize: '0.78rem', cursor: 'pointer', padding: 0, marginTop: '0.2rem' }}
                     >
                       ✕ Remove logo
                     </button>
@@ -471,7 +471,7 @@ export default function PostJobPage() {
             {sectionDivider('📋', 'Job Details')}
 
             <div style={sectionStyle}>
-              <label style={{ ...labelStyle, color: fieldErrors.title ? '#ef4444' : undefined }}>Job Title *</label>
+                <label style={{ ...labelStyle, color: fieldErrors.title ? 'var(--ft-danger)' : undefined }}>Job Title *</label>
               <input
                 ref={titleRef}
                 value={form.title}
@@ -479,11 +479,11 @@ export default function PostJobPage() {
                 placeholder="e.g. Senior Full-Stack Engineer"
                 style={{ ...inputStyle, borderColor: fieldErrors.title ? 'rgba(239,68,68,0.7)' : undefined, boxShadow: fieldErrors.title ? '0 0 0 3px rgba(239,68,68,0.15)' : undefined }}
               />
-              {fieldErrors.title && <div style={{ fontSize: '0.78rem', color: '#ef4444', marginTop: '0.3rem' }}>⚠️ Job title is required</div>}
+                {fieldErrors.title && <div style={{ fontSize: '0.78rem', color: 'var(--ft-danger)', marginTop: '0.3rem' }}>⚠️ Job title is required</div>}
             </div>
 
             <div style={sectionStyle}>
-              <label style={{ ...labelStyle, color: fieldErrors.description ? '#ef4444' : undefined }}>Description *</label>
+                <label style={{ ...labelStyle, color: fieldErrors.description ? 'var(--ft-danger)' : undefined }}>Description *</label>
               <textarea
                 ref={descRef}
                 value={form.description}
@@ -492,7 +492,7 @@ export default function PostJobPage() {
                 rows={6}
                 style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.6, borderColor: fieldErrors.description ? 'rgba(239,68,68,0.7)' : undefined, boxShadow: fieldErrors.description ? '0 0 0 3px rgba(239,68,68,0.15)' : undefined }}
               />
-              {fieldErrors.description && <div style={{ fontSize: '0.78rem', color: '#ef4444', marginTop: '0.3rem' }}>⚠️ Description is required</div>}
+                {fieldErrors.description && <div style={{ fontSize: '0.78rem', color: 'var(--ft-danger)', marginTop: '0.3rem' }}>⚠️ Description is required</div>}
             </div>
 
             <div style={sectionStyle}>
@@ -579,7 +579,7 @@ export default function PostJobPage() {
             </div>
 
             {error && (
-              <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 8, padding: '0.75rem 1rem', color: '#ef4444', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
+              <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 8, padding: '0.75rem 1rem', color: 'var(--ft-danger)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
                 {error}
               </div>
             )}

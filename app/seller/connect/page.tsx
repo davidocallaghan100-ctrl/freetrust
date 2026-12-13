@@ -143,8 +143,8 @@ export default function SellerConnectPage() {
         )}
 
         {error && status !== 'loading' && (
-          <div style={{ marginTop: '1.25rem', background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.28)', borderRadius: 14, padding: '1rem', color: '#fecaca', fontSize: '0.86rem', lineHeight: 1.55 }}>
-            <strong style={{ color: '#fca5a5' }}>Stripe status needs attention.</strong><br />
+          <div style={{ marginTop: '1.25rem', background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.28)', borderRadius: 14, padding: '1rem', color: 'var(--ft-danger-text)', fontSize: '0.86rem', lineHeight: 1.55 }}>
+            <strong style={{ color: 'var(--ft-danger-text)' }}>Stripe status needs attention.</strong><br />
             {error}
           </div>
         )}
@@ -182,10 +182,10 @@ export default function SellerConnectPage() {
           <div style={{ marginTop: '2rem' }}>
             <div style={{ background: 'rgba(251,191,36,0.06)', border: '1px solid rgba(251,191,36,0.2)', borderRadius: 16, padding: '1.75rem', marginBottom: '1.5rem' }}>
               <div style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>⏳</div>
-              <h2 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.5rem', color: '#fbbf24' }}>Onboarding incomplete</h2>
+              <h2 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--ft-warning-text)' }}>Onboarding incomplete</h2>
               <p style={{ color: 'var(--ft-text-tertiary)', fontSize: '0.88rem', lineHeight: 1.7 }}>Your Stripe account has been created but needs more information before you can accept payments.</p>
             </div>
-            <button onClick={startOnboarding} disabled={redirecting} style={{ width: '100%', background: '#fbbf24', border: 'none', borderRadius: 10, padding: '0.85rem', fontSize: '1rem', fontWeight: 800, color: 'var(--ft-bg)', cursor: redirecting ? 'not-allowed' : 'pointer', opacity: redirecting ? 0.7 : 1 }}>
+            <button onClick={startOnboarding} disabled={redirecting} style={{ width: '100%', background: '#fbbf24', border: 'none', borderRadius: 10, padding: '0.85rem', fontSize: '1rem', fontWeight: 800, color: '#0f172a', cursor: redirecting ? 'not-allowed' : 'pointer', opacity: redirecting ? 0.7 : 1 }}>
               {redirecting ? 'Redirecting…' : 'Complete Setup →'}
             </button>
           </div>
@@ -195,13 +195,13 @@ export default function SellerConnectPage() {
           <div style={{ marginTop: '2rem' }}>
             <div style={{ background: 'rgba(52,211,153,0.06)', border: '1px solid rgba(52,211,153,0.2)', borderRadius: 16, padding: '1.75rem', marginBottom: '1.5rem' }}>
               <div style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>✅</div>
-              <h2 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.5rem', color: '#34d399' }}>Payments active</h2>
+              <h2 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--ft-success-text)' }}>Payments active</h2>
               <p style={{ color: 'var(--ft-text-tertiary)', fontSize: '0.88rem', lineHeight: 1.7, marginBottom: '1rem' }}>Your account is fully set up. Buyers can now pay you — funds go straight to your bank after delivery.</p>
               <div style={{ display: 'flex', gap: '0.5rem', fontSize: '0.8rem' }}>
-                <span style={{ background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.2)', borderRadius: 999, padding: '0.2rem 0.7rem', color: '#34d399' }}>
+                <span style={{ background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.2)', borderRadius: 999, padding: '0.2rem 0.7rem', color: 'var(--ft-success-text)' }}>
                   {info?.charges_enabled ? '✓ Charges enabled' : '✗ Charges disabled'}
                 </span>
-                <span style={{ background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.2)', borderRadius: 999, padding: '0.2rem 0.7rem', color: '#34d399' }}>
+                <span style={{ background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.2)', borderRadius: 999, padding: '0.2rem 0.7rem', color: 'var(--ft-success-text)' }}>
                   {info?.payouts_enabled ? '✓ Payouts enabled' : '✗ Payouts disabled'}
                 </span>
               </div>

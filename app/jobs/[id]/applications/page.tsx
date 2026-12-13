@@ -26,8 +26,8 @@ type FilterTab = 'all' | 'pending' | 'shortlisted' | 'rejected' | 'hired'
 const STATUS_STYLE: Record<string, { bg: string; color: string; label: string }> = {
   pending:     { bg: 'rgba(148,163,184,0.15)', color: 'var(--ft-text-secondary)', label: 'Pending' },
   reviewed:    { bg: 'rgba(56,189,248,0.15)',  color: 'var(--ft-accent)', label: 'Reviewed' },
-  shortlisted: { bg: 'rgba(251,191,36,0.15)',  color: '#fbbf24', label: '⭐ Shortlisted' },
-  hired:       { bg: 'rgba(52,211,153,0.15)',  color: '#34d399', label: '✅ Hired' },
+  shortlisted: { bg: 'rgba(251,191,36,0.15)',  color: 'var(--ft-warning-text)', label: '⭐ Shortlisted' },
+  hired:       { bg: 'rgba(52,211,153,0.15)',  color: 'var(--ft-success-text)', label: '✅ Hired' },
   rejected:    { bg: 'rgba(248,113,113,0.15)', color: 'var(--ft-danger)', label: '❌ Rejected' },
 }
 
@@ -118,8 +118,8 @@ export default function ManageApplicationsPage() {
   return (
     <div style={{ minHeight: '100vh', color: 'var(--ft-text)', fontFamily: 'system-ui', paddingTop: 64, paddingBottom: 80 }}>
       <style>{`
-        .app-card { background: rgba(30,41,59,0.65); border: 1px solid rgba(148,163,184,0.12); border-radius: 14px; padding: 1.1rem; display: flex; flex-direction: column; gap: 0.75rem; transition: border-color 0.15s; }
-        .app-card:hover { border-color: rgba(148,163,184,0.25); }
+        .app-card { background: var(--ft-card-bg-soft); border: 1px solid var(--ft-control-border); border-radius: 14px; padding: 1.1rem; display: flex; flex-direction: column; gap: 0.75rem; transition: border-color 0.15s; }
+        .app-card:hover { border-color: var(--ft-border-strong); }
         .app-act-btn { border: none; border-radius: 7px; padding: 0.38rem 0.85rem; font-size: 0.75rem; font-weight: 700; cursor: pointer; font-family: inherit; transition: opacity 0.15s; }
         .app-act-btn:hover { opacity: 0.8; }
         .app-act-btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -147,7 +147,7 @@ export default function ManageApplicationsPage() {
 
         {/* Filter tabs */}
         {!loading && !error && applications.length > 0 && (
-          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '1.25rem', padding: '0.5rem', background: 'rgba(30,41,59,0.5)', borderRadius: 12, border: '1px solid rgba(148,163,184,0.1)' }}>
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '1.25rem', padding: '0.5rem', background: 'var(--ft-card-bg-soft)', borderRadius: 12, border: '1px solid var(--ft-control-border)' }}>
             {FILTER_TABS.map(tab => (
               <button
                 key={tab.key}
@@ -173,13 +173,13 @@ export default function ManageApplicationsPage() {
         {error && (
           <div style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.3)', borderRadius: 14, padding: '1.5rem', textAlign: 'center' }}>
             <div style={{ fontSize: '0.9rem', color: 'var(--ft-danger)', marginBottom: 12 }}>{error}</div>
-            <button type="button" onClick={load} style={{ background: 'rgba(248,113,113,0.15)', border: '1px solid rgba(248,113,113,0.35)', color: '#fca5a5', borderRadius: 8, padding: '0.5rem 1.25rem', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}>Retry</button>
+            <button type="button" onClick={load} style={{ background: 'rgba(248,113,113,0.15)', border: '1px solid rgba(248,113,113,0.35)', color: 'var(--ft-danger)', borderRadius: 8, padding: '0.5rem 1.25rem', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}>Retry</button>
           </div>
         )}
 
         {/* Empty state */}
         {!loading && !error && applications.length === 0 && (
-          <div style={{ background: 'rgba(30,41,59,0.6)', border: '1px solid rgba(148,163,184,0.15)', borderRadius: 14, padding: '3rem 1.5rem', textAlign: 'center' }}>
+          <div style={{ background: 'var(--ft-card-bg-soft)', border: '1px solid var(--ft-control-border)', borderRadius: 14, padding: '3rem 1.5rem', textAlign: 'center' }}>
             <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>📋</div>
             <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--ft-text-secondary)' }}>No applications yet</div>
             <div style={{ fontSize: '0.82rem', color: 'var(--ft-text-tertiary)', marginTop: '0.35rem' }}>Share your job to attract more candidates.</div>
@@ -236,7 +236,7 @@ export default function ManageApplicationsPage() {
 
                   {/* Cover letter */}
                   {coverLetterPreview && (
-                    <div style={{ background: 'rgba(15,23,42,0.5)', border: '1px solid rgba(148,163,184,0.1)', borderRadius: 10, padding: '0.85rem', fontSize: '0.83rem', color: 'var(--ft-text-secondary)', lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                    <div style={{ background: 'var(--ft-control-bg)', border: '1px solid var(--ft-control-border)', borderRadius: 10, padding: '0.85rem', fontSize: '0.83rem', color: 'var(--ft-text-secondary)', lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                       {coverLetterPreview}
                       {app.cover_letter && app.cover_letter.length > 220 && (
                         <button onClick={() => setExpandedId(isExpanded ? null : app.id)} style={{ background: 'none', border: 'none', color: 'var(--ft-accent)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.78rem', fontWeight: 600, padding: '0 0 0 4px' }}>
@@ -256,13 +256,13 @@ export default function ManageApplicationsPage() {
                     )}
                     <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                       {app.status !== 'shortlisted' && app.status !== 'hired' && (
-                        <button className="app-act-btn" style={{ background: 'rgba(251,191,36,0.12)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.3)' }}
+                        <button className="app-act-btn" style={{ background: 'rgba(251,191,36,0.12)', color: 'var(--ft-warning-text)', border: '1px solid rgba(251,191,36,0.3)' }}
                           onClick={() => updateStatus(app.id, 'shortlisted')} disabled={isUpdating}>
                           ⭐ Shortlist
                         </button>
                       )}
                       {app.status === 'shortlisted' && (
-                        <button className="app-act-btn" style={{ background: 'rgba(52,211,153,0.12)', color: '#34d399', border: '1px solid rgba(52,211,153,0.3)' }}
+                        <button className="app-act-btn" style={{ background: 'rgba(52,211,153,0.12)', color: 'var(--ft-success-text)', border: '1px solid rgba(52,211,153,0.3)' }}
                           onClick={() => updateStatus(app.id, 'hired')} disabled={isUpdating}>
                           ✅ Mark Hired
                         </button>
@@ -274,7 +274,7 @@ export default function ManageApplicationsPage() {
                         </button>
                       )}
                       <Link href={`/messages?to=${applicant?.id ?? ''}&context=job:${jobId}`}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.25)', borderRadius: 7, padding: '0.38rem 0.85rem', fontSize: '0.75rem', fontWeight: 700, color: '#34d399', textDecoration: 'none' }}>
+                         style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.25)', borderRadius: 7, padding: '0.38rem 0.85rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--ft-success-text)', textDecoration: 'none' }}>
                         💬 Message
                       </Link>
                     </div>

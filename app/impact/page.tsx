@@ -136,7 +136,7 @@ function StatCounter({ value, label, icon }: { value: number; label: string; ico
   return (
     <div ref={ref} style={{ background: 'rgba(52,211,153,0.06)', border: '1px solid rgba(52,211,153,0.15)', borderRadius: 14, padding: '1.25rem', textAlign: 'center', flex: 1, minWidth: 140 }}>
       <div style={{ fontSize: '1.75rem', marginBottom: '0.35rem' }}>{icon}</div>
-      <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#34d399' }}>{count.toLocaleString()}</div>
+      <div style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--ft-impact-positive, #34d399)' }}>{count.toLocaleString()}</div>
       <div style={{ fontSize: '0.78rem', color: 'var(--ft-text-tertiary)', marginTop: '0.25rem' }}>{label}</div>
     </div>
   )
@@ -201,7 +201,7 @@ function SuggestACauseForm() {
 
   return (
     <div style={{ background: 'var(--ft-surface)', border: '1px solid rgba(52,211,153,0.18)', borderRadius: 16, padding: '1.75rem' }}>
-      <div style={{ display: 'inline-block', background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.3)', borderRadius: 999, padding: '0.25rem 0.75rem', fontSize: '0.7rem', color: '#34d399', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.8rem' }}>
+      <div style={{ display: 'inline-block', background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.3)', borderRadius: 999, padding: '0.25rem 0.75rem', fontSize: '0.7rem', color: 'var(--ft-impact-positive, #34d399)', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.8rem' }}>
         ✦ Suggest a cause
       </div>
       <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--ft-text)', margin: '0 0 0.5rem' }}>
@@ -289,12 +289,12 @@ function SuggestACauseForm() {
         </div>
 
         {error && (
-          <div role="alert" style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.3)', borderRadius: 8, padding: '0.6rem 0.85rem', fontSize: '0.82rem', color: '#fca5a5' }}>
+          <div role="alert" style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.3)', borderRadius: 8, padding: '0.6rem 0.85rem', fontSize: '0.82rem', color: 'var(--ft-impact-danger, #fca5a5)' }}>
             {error}
           </div>
         )}
         {success && (
-          <div role="status" style={{ background: 'rgba(52,211,153,0.08)', border: '1px solid rgba(52,211,153,0.3)', borderRadius: 8, padding: '0.6rem 0.85rem', fontSize: '0.82rem', color: '#34d399' }}>
+          <div role="status" style={{ background: 'rgba(52,211,153,0.08)', border: '1px solid rgba(52,211,153,0.3)', borderRadius: 8, padding: '0.6rem 0.85rem', fontSize: '0.82rem', color: 'var(--ft-impact-positive, #34d399)' }}>
             🌱 {success}
           </div>
         )}
@@ -303,7 +303,7 @@ function SuggestACauseForm() {
           <button
             type="submit"
             disabled={submitting}
-            style={{ background: '#34d399', border: 'none', borderRadius: 8, padding: '0.7rem 1.6rem', fontSize: '0.9rem', fontWeight: 800, color: 'var(--ft-bg)', cursor: submitting ? 'default' : 'pointer', opacity: submitting ? 0.65 : 1, fontFamily: 'inherit' }}
+            style={{ background: 'var(--ft-impact-action, #34d399)', border: 'none', borderRadius: 8, padding: '0.7rem 1.6rem', fontSize: '0.9rem', fontWeight: 800, color: 'var(--ft-impact-action-text, var(--ft-bg))', cursor: submitting ? 'default' : 'pointer', opacity: submitting ? 0.65 : 1, fontFamily: 'inherit' }}
           >
             {submitting ? 'Submitting…' : 'Submit Suggestion'}
           </button>
@@ -507,16 +507,18 @@ export default function ImpactPage() {
   if (loading) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh', background: 'var(--ft-bg)' }}>
-        <div style={{ width: 32, height: 32, border: '3px solid rgba(52,211,153,0.2)', borderTopColor: '#34d399', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+        <div style={{ width: 32, height: 32, border: '3px solid rgba(52,211,153,0.2)', borderTopColor: 'var(--ft-accent)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
         <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
       </div>
     )
   }
 
   return (
-    <div style={{ minHeight: 'calc(100vh - 58px)', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui' }}>
+    <div className="impact-page" style={{ minHeight: 'calc(100vh - 58px)', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui' }}>
       <style>{`
         @keyframes spin{to{transform:rotate(360deg)}}
+        .impact-page{--ft-impact-positive:#34d399;--ft-impact-teal:#2dd4bf;--ft-impact-violet:#a78bfa;--ft-impact-reserve:#818cf8;--ft-impact-reserve-strong:#a5b4fc;--ft-impact-danger:#fca5a5;--ft-impact-action:#34d399;--ft-impact-action-text:var(--ft-bg);--ft-impact-action-gradient:linear-gradient(135deg,#34d399,var(--ft-accent));--ft-impact-card:rgba(15,23,42,0.5);--ft-impact-card-footer:rgba(15,23,42,0.5)}
+        [data-theme="light"] .impact-page{--ft-impact-positive:#15803d;--ft-impact-teal:#0f766e;--ft-impact-violet:#6d28d9;--ft-impact-reserve:#4f46e5;--ft-impact-reserve-strong:#4338ca;--ft-impact-danger:#b91c1c;--ft-impact-action:#0369a1;--ft-impact-action-text:#ffffff;--ft-impact-action-gradient:linear-gradient(135deg,#0369a1,#0284c7);--ft-impact-card:#ffffff;--ft-impact-card-footer:#f8fafc}
         .impact-stats{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;margin:1.5rem 0}
         .impact-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:1.25rem;padding:1.5rem;max-width:1200px;margin:0 auto}
         .impact-causes-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
@@ -536,7 +538,7 @@ export default function ImpactPage() {
             {donateSuccess ? (
               <div style={{ textAlign: 'center', padding: '1rem 0' }}>
                 <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}>🌱</div>
-                <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#34d399' }}>{donateSuccess}</div>
+                <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--ft-impact-positive)' }}>{donateSuccess}</div>
               </div>
             ) : (
               <>
@@ -545,14 +547,14 @@ export default function ImpactPage() {
                   <button onClick={() => { setDonateTarget(null); setDonateError(null) }} style={{ background: 'none', border: 'none', color: 'var(--ft-text-tertiary)', cursor: 'pointer', fontSize: '1.4rem', lineHeight: 1, padding: 0 }}>×</button>
                 </div>
                 <div style={{ fontSize: '0.85rem', color: 'var(--ft-text-tertiary)', marginBottom: '0.35rem' }}>Contributing to:</div>
-                <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#34d399', marginBottom: '0.75rem' }}>
+                <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--ft-impact-positive)', marginBottom: '0.75rem' }}>
                   {donateTarget.kind === 'project' ? donateTarget.project.name : 'Sustainability Fund (general)'}
                 </div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--ft-text-secondary)', marginBottom: '0.75rem' }}>Your Trust Balance: <strong style={{ color: 'var(--ft-accent)' }}>₮{trustBalance.toLocaleString()}</strong></div>
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
                   {[5, 10, 25, 50].map(amt => (
                     <button key={amt} onClick={() => { setDonateAmount(amt); setCustomAmount(''); setDonateError(null) }}
-                      style={{ padding: '0.5rem 1rem', borderRadius: 8, border: donateAmount === amt && !customAmount ? '1px solid #34d399' : '1px solid rgba(148,163,184,0.2)', background: donateAmount === amt && !customAmount ? 'rgba(52,211,153,0.1)' : 'transparent', color: donateAmount === amt && !customAmount ? '#34d399' : 'var(--ft-text-secondary)', fontWeight: 700, cursor: 'pointer', fontSize: '0.9rem' }}>
+                      style={{ padding: '0.5rem 1rem', borderRadius: 8, border: donateAmount === amt && !customAmount ? '1px solid var(--ft-impact-positive)' : '1px solid rgba(148,163,184,0.2)', background: donateAmount === amt && !customAmount ? 'rgba(52,211,153,0.1)' : 'transparent', color: donateAmount === amt && !customAmount ? 'var(--ft-impact-positive)' : 'var(--ft-text-secondary)', fontWeight: 700, cursor: 'pointer', fontSize: '0.9rem' }}>
                       ₮{amt}
                     </button>
                   ))}
@@ -568,7 +570,7 @@ export default function ImpactPage() {
                   </div>
                 )}
                 <button onClick={handleDonate} disabled={donating || (customAmount ? parseInt(customAmount) > trustBalance : donateAmount > trustBalance)}
-                  style={{ width: '100%', background: '#34d399', border: 'none', borderRadius: 8, padding: '0.75rem', fontSize: '0.95rem', fontWeight: 700, color: 'var(--ft-bg)', cursor: donating ? 'not-allowed' : 'pointer', opacity: donating ? 0.7 : 1 }}>
+                  style={{ width: '100%', background: 'var(--ft-impact-action)', border: 'none', borderRadius: 8, padding: '0.75rem', fontSize: '0.95rem', fontWeight: 700, color: 'var(--ft-impact-action-text)', cursor: donating ? 'not-allowed' : 'pointer', opacity: donating ? 0.7 : 1 }}>
                   {donating ? 'Processing…' : `Donate ₮${customAmount || donateAmount}`}
                 </button>
               </>
@@ -580,12 +582,12 @@ export default function ImpactPage() {
       {/* Hero */}
       <div style={{ background: 'linear-gradient(180deg,rgba(56,189,248,0.08) 0%,rgba(52,211,153,0.04) 60%,transparent 100%)', padding: '3rem 1.5rem 2.5rem', borderBottom: '1px solid rgba(56,189,248,0.08)', textAlign: 'center' }}>
         <div style={{ maxWidth: 700, margin: '0 auto' }}>
-          <div style={{ display: 'inline-block', background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.3)', borderRadius: 999, padding: '0.3rem 1rem', fontSize: '0.78rem', color: '#34d399', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '1rem' }}>🌱 SUSTAINABILITY FUND</div>
-          <h1 style={{ fontSize: '2.5rem', fontWeight: 900, marginBottom: '0.75rem', lineHeight: 1.15 }}>Invest in a <span style={{ color: '#34d399' }}>Better World</span></h1>
+          <div style={{ display: 'inline-block', background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.3)', borderRadius: 999, padding: '0.3rem 1rem', fontSize: '0.78rem', color: 'var(--ft-impact-positive)', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '1rem' }}>🌱 SUSTAINABILITY FUND</div>
+          <h1 style={{ fontSize: '2.5rem', fontWeight: 900, marginBottom: '0.75rem', lineHeight: 1.15 }}>Invest in a <span style={{ color: 'var(--ft-impact-positive)' }}>Better World</span></h1>
           <p style={{ color: 'var(--ft-text-tertiary)', fontSize: '1rem', marginBottom: '1.5rem', lineHeight: 1.6 }}>Every transaction on FreeTrust contributes 1% to our Impact Fund. Together, we are funding real-world sustainability projects across the globe.</p>
           <div style={{ background: 'linear-gradient(135deg,rgba(52,211,153,0.1),rgba(56,189,248,0.06))', border: '1px solid rgba(52,211,153,0.2)', borderRadius: 16, padding: '1.5rem 2rem', marginBottom: '1.5rem', display: 'inline-block', minWidth: 280, textAlign: 'left' }}>
             <div style={{ fontSize: '0.75rem', color: 'var(--ft-text-tertiary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.35rem' }}>Sustainability Fund Balance</div>
-            <div style={{ fontSize: '2.5rem', fontWeight: 900, color: '#34d399', lineHeight: 1 }}>₮{(stats?.fundBalance ?? 0).toLocaleString()}</div>
+            <div style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--ft-impact-positive)', lineHeight: 1 }}>₮{(stats?.fundBalance ?? 0).toLocaleString()}</div>
             <div style={{ fontSize: '0.72rem', color: 'var(--ft-text-faint)', marginTop: '0.3rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Lifetime donated: <strong style={{ color: 'var(--ft-text-secondary)' }}>₮{(stats?.fundLifetime ?? 0).toLocaleString()}</strong>
             </div>
@@ -600,11 +602,11 @@ export default function ImpactPage() {
           <div className="impact-stats">
             {[
               { label: 'Members', icon: '🎯', val: (platformStats?.members?.total ?? stats?.memberCount ?? 0).toLocaleString(), color: 'var(--ft-accent)' },
-              { label: 'Active Projects', icon: '🌱', val: (stats?.activeProjects ?? 0).toLocaleString(), color: '#34d399' },
-              { label: 'Impact Fund', icon: '💚', val: `₮${(stats?.fundBalance ?? 0).toLocaleString()}`, color: '#34d399' },
-              { label: '₮ in Circulation', icon: '₮', val: `₮${(platformStats?.trust?.inCirculation ?? 0).toLocaleString()}`, color: '#2dd4bf' },
+              { label: 'Active Projects', icon: '🌱', val: (stats?.activeProjects ?? 0).toLocaleString(), color: 'var(--ft-impact-positive)' },
+              { label: 'Impact Fund', icon: '💚', val: `₮${(stats?.fundBalance ?? 0).toLocaleString()}`, color: 'var(--ft-impact-positive)' },
+              { label: '₮ in Circulation', icon: '₮', val: `₮${(platformStats?.trust?.inCirculation ?? 0).toLocaleString()}`, color: 'var(--ft-impact-teal)' },
               { label: '₮ Issued (Total)', icon: '📈', val: `₮${(platformStats?.trust?.total ?? 0).toLocaleString()}`, color: 'var(--ft-accent)' },
-              { label: 'Members Holding ₮', icon: '🤝', val: (platformStats?.trust?.membersHolding ?? 0).toLocaleString(), color: '#a78bfa' },
+              { label: 'Members Holding ₮', icon: '🤝', val: (platformStats?.trust?.membersHolding ?? 0).toLocaleString(), color: 'var(--ft-impact-violet)' },
             ].map(s => (
               <div key={s.label} style={{ background: 'rgba(56,189,248,0.06)', border: '1px solid rgba(56,189,248,0.15)', borderRadius: 12, padding: '1rem 1.25rem', textAlign: 'center', flex: 1, minWidth: 130 }}>
                 <span style={{ fontSize: '1.25rem' }}>{s.icon}</span>
@@ -615,7 +617,7 @@ export default function ImpactPage() {
           </div>
           <div className="impact-hero-btns" style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
             <button onClick={() => { setDonateTarget({ kind: 'fund' }); setDonateAmount(10); setCustomAmount(''); setDonateError(null) }}
-              style={{ background: '#34d399', border: 'none', borderRadius: 8, padding: '0.75rem 2rem', fontSize: '0.95rem', fontWeight: 700, color: 'var(--ft-bg)', cursor: 'pointer' }}>
+              style={{ background: 'var(--ft-impact-action)', border: 'none', borderRadius: 8, padding: '0.75rem 2rem', fontSize: '0.95rem', fontWeight: 700, color: 'var(--ft-impact-action-text)', cursor: 'pointer' }}>
               Donate Trust Tokens
             </button>
           </div>
@@ -627,7 +629,7 @@ export default function ImpactPage() {
         <div style={{ background: 'linear-gradient(135deg,rgba(45,212,191,0.07),rgba(56,189,248,0.04))', border: '1px solid rgba(45,212,191,0.2)', borderRadius: 16, padding: '1.5rem 2rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--ft-text)' }}>₮ Trust Economy</span>
-            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#2dd4bf', background: 'rgba(45,212,191,0.1)', border: '1px solid rgba(45,212,191,0.25)', borderRadius: 999, padding: '2px 8px', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Live</span>
+            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--ft-impact-teal)', background: 'rgba(45,212,191,0.1)', border: '1px solid rgba(45,212,191,0.25)', borderRadius: 999, padding: '2px 8px', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Live</span>
             <span style={{ fontSize: '0.8rem', color: 'var(--ft-text-tertiary)', marginLeft: 'auto' }}>All figures pulled live from Supabase</span>
           </div>
           <div className="trust-econ-grid">
@@ -638,6 +640,7 @@ export default function ImpactPage() {
                 label: 'Total ₮ in Circulation',
                 sub: 'Sum of all current member balances',
                 color: '#2dd4bf',
+                textColor: 'var(--ft-impact-teal)',
               },
               {
                 icon: '📈',
@@ -645,6 +648,7 @@ export default function ImpactPage() {
                 label: 'Total ₮ Issued Since Launch',
                 sub: 'Lifetime earnings across all members',
                 color: '#34d399',
+                textColor: 'var(--ft-impact-positive)',
               },
               {
                 icon: '🤝',
@@ -652,11 +656,12 @@ export default function ImpactPage() {
                 label: 'Members Holding ₮',
                 sub: 'Members who have earned trust through activity',
                 color: 'var(--ft-accent)',
+                textColor: 'var(--ft-accent)',
               },
             ].map(s => (
-              <div key={s.label} style={{ background: 'rgba(15,23,42,0.5)', border: `1px solid ${s.color}25`, borderRadius: 12, padding: '1.25rem 1rem', textAlign: 'center' }}>
+              <div key={s.label} style={{ background: 'var(--ft-impact-card)', border: '1px solid var(--ft-border)', borderRadius: 12, padding: '1.25rem 1rem', textAlign: 'center' }}>
                 <div style={{ fontSize: '1.5rem', marginBottom: '0.35rem' }}>{s.icon}</div>
-                <div style={{ fontSize: '1.8rem', fontWeight: 900, color: s.color, letterSpacing: '-0.5px', lineHeight: 1 }}>{s.val}</div>
+                <div style={{ fontSize: '1.8rem', fontWeight: 900, color: s.textColor, letterSpacing: '-0.5px', lineHeight: 1 }}>{s.val}</div>
                 <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ft-text)', marginTop: '0.4rem' }}>{s.label}</div>
                 <div style={{ fontSize: '0.72rem', color: 'var(--ft-text-faint)', marginTop: '0.2rem', lineHeight: 1.4 }}>{s.sub}</div>
               </div>
@@ -676,7 +681,7 @@ export default function ImpactPage() {
                   width: `${(platformStats?.trust?.total ?? 0) > 0 ? Math.round(((platformStats?.trust?.inCirculation ?? 0) / (platformStats?.trust?.total ?? 1)) * 100) : 0}%`,
                 }} />
               </div>
-              <span style={{ fontSize: '0.72rem', color: '#2dd4bf', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.72rem', color: 'var(--ft-impact-teal)', fontWeight: 700 }}>
                 {(platformStats?.trust?.total ?? 0) > 0
                   ? `${Math.round(((platformStats?.trust?.inCirculation ?? 0) / (platformStats?.trust?.total ?? 1)) * 100)}% retention`
                   : '—'}
@@ -713,23 +718,23 @@ export default function ImpactPage() {
         <div style={{ background: 'linear-gradient(135deg,rgba(129,140,248,0.08),rgba(52,211,153,0.05))', border: '1px solid rgba(129,140,248,0.2)', borderRadius: 16, padding: '1.75rem 2rem' }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
             <div style={{ flex: 1, minWidth: 220 }}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(129,140,248,0.12)', border: '1px solid rgba(129,140,248,0.3)', borderRadius: 999, padding: '0.25rem 0.75rem', fontSize: '0.72rem', color: '#818cf8', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.75rem' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(129,140,248,0.12)', border: '1px solid rgba(129,140,248,0.3)', borderRadius: 999, padding: '0.25rem 0.75rem', fontSize: '0.72rem', color: 'var(--ft-impact-reserve)', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.75rem' }}>
                 🏛️ SPECULATIVE RESERVE FUND
               </div>
               <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--ft-text)', margin: '0 0 0.4rem' }}>Trust Sustainability Reserve</h3>
               <p style={{ fontSize: '0.83rem', color: 'var(--ft-text-tertiary)', lineHeight: 1.65, margin: '0 0 1rem', maxWidth: 480 }}>
-                FreeTrust reserves <strong style={{ color: '#a5b4fc' }}>5% of all Trust ever issued</strong> as a Sustainability Reserve — a speculative fund held on behalf of the community for future high-impact projects that are not yet live. This reserve grows every time a member earns Trust, ensuring the platform always has capital ready to back transformational ideas.
+                FreeTrust reserves <strong style={{ color: 'var(--ft-impact-reserve-strong)' }}>5% of all Trust ever issued</strong> as a Sustainability Reserve — a speculative fund held on behalf of the community for future high-impact projects that are not yet live. This reserve grows every time a member earns Trust, ensuring the platform always has capital ready to back transformational ideas.
               </p>
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.78rem', color: 'var(--ft-text-tertiary)' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ color: '#34d399' }}>✓</span> Grows with the Trust economy</span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ color: '#34d399' }}>✓</span> Community-governed deployment</span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ color: '#34d399' }}>✓</span> Never spent without a vote</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ color: 'var(--ft-impact-positive)' }}>✓</span> Grows with the Trust economy</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ color: 'var(--ft-impact-positive)' }}>✓</span> Community-governed deployment</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ color: 'var(--ft-impact-positive)' }}>✓</span> Never spent without a vote</span>
               </div>
             </div>
             <div style={{ textAlign: 'center', flexShrink: 0 }}>
-              <div style={{ background: 'rgba(15,23,42,0.6)', border: '1px solid rgba(129,140,248,0.25)', borderRadius: 14, padding: '1.25rem 1.75rem' }}>
+              <div style={{ background: 'var(--ft-impact-card)', border: '1px solid rgba(129,140,248,0.25)', borderRadius: 14, padding: '1.25rem 1.75rem' }}>
                 <div style={{ fontSize: '0.72rem', color: 'var(--ft-text-tertiary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.4rem' }}>Reserve Balance</div>
-                <div style={{ fontSize: '2.2rem', fontWeight: 900, color: '#818cf8', lineHeight: 1 }}>
+                <div style={{ fontSize: '2.2rem', fontWeight: 900, color: 'var(--ft-impact-reserve)', lineHeight: 1 }}>
                   ₮{Math.round((platformStats?.trust?.total ?? stats?.totalRaised ?? 0) * 0.05).toLocaleString()}
                 </div>
                 <div style={{ fontSize: '0.75rem', color: 'var(--ft-text-faint)', marginTop: '0.35rem' }}>5% of ₮{(platformStats?.trust?.total ?? stats?.totalRaised ?? 0).toLocaleString()} lifetime issued</div>
@@ -792,7 +797,7 @@ export default function ImpactPage() {
                     <div style={{ fontSize: '0.78rem', color: 'var(--ft-text-tertiary)', marginTop: '0.2rem' }}>{cause.desc}</div>
                   </div>
                   <button onClick={() => handleVote(cause.id)} disabled={!!myVote || voting}
-                    style={{ marginLeft: '0.75rem', flexShrink: 0, padding: '0.4rem 0.85rem', borderRadius: 7, border: isVoted ? '1px solid rgba(52,211,153,0.4)' : '1px solid rgba(56,189,248,0.25)', background: isVoted ? 'rgba(52,211,153,0.1)' : 'transparent', color: isVoted ? '#34d399' : 'var(--ft-accent)', fontSize: '0.78rem', fontWeight: 700, cursor: myVote ? 'not-allowed' : 'pointer', opacity: myVote && !isVoted ? 0.5 : 1 }}>
+                    style={{ marginLeft: '0.75rem', flexShrink: 0, padding: '0.4rem 0.85rem', borderRadius: 7, border: isVoted ? '1px solid rgba(52,211,153,0.4)' : '1px solid rgba(56,189,248,0.25)', background: isVoted ? 'rgba(52,211,153,0.1)' : 'transparent', color: isVoted ? 'var(--ft-impact-positive)' : 'var(--ft-accent)', fontSize: '0.78rem', fontWeight: 700, cursor: myVote ? 'not-allowed' : 'pointer', opacity: myVote && !isVoted ? 0.5 : 1 }}>
                     {isVoted ? '✓ Voted' : 'Vote'}
                   </button>
                 </div>
@@ -813,7 +818,7 @@ export default function ImpactPage() {
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', padding: '0 1.5rem', marginBottom: '0.5rem' }}>
           {CATEGORIES.map(c => (
             <button key={c} onClick={() => setActiveCat(c)}
-              style={{ padding: '0.35rem 0.9rem', borderRadius: 999, fontSize: '0.82rem', cursor: 'pointer', border: activeCat === c ? '1px solid rgba(52,211,153,0.3)' : '1px solid rgba(148,163,184,0.2)', background: activeCat === c ? 'rgba(52,211,153,0.1)' : 'transparent', color: activeCat === c ? '#34d399' : 'var(--ft-text-secondary)', fontWeight: activeCat === c ? 700 : 500 }}>
+              style={{ padding: '0.35rem 0.9rem', borderRadius: 999, fontSize: '0.82rem', cursor: 'pointer', border: activeCat === c ? '1px solid rgba(52,211,153,0.3)' : '1px solid rgba(148,163,184,0.2)', background: activeCat === c ? 'rgba(52,211,153,0.1)' : 'transparent', color: activeCat === c ? 'var(--ft-impact-positive)' : 'var(--ft-text-secondary)', fontWeight: activeCat === c ? 700 : 500 }}>
               {c}
             </button>
           ))}
@@ -836,7 +841,7 @@ export default function ImpactPage() {
           return (
             <div key={proj.id} style={{ background: 'var(--ft-surface)', border: proj.featured ? '1px solid rgba(248,113,113,0.25)' : '1px solid rgba(56,189,248,0.1)', borderRadius: 14, overflow: 'hidden', display: 'flex', flexDirection: 'column', position: 'relative' }}>
               {proj.featured && (
-                <span style={{ position: 'absolute', top: 10, right: 10, background: 'rgba(248,113,113,0.15)', border: '1px solid rgba(248,113,113,0.45)', color: '#fca5a5', fontSize: '0.64rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', borderRadius: 999, padding: '2px 8px', zIndex: 1 }}>
+                <span style={{ position: 'absolute', top: 10, right: 10, background: 'rgba(248,113,113,0.15)', border: '1px solid rgba(248,113,113,0.45)', color: 'var(--ft-impact-danger)', fontSize: '0.64rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', borderRadius: 999, padding: '2px 8px', zIndex: 1 }}>
                   ⭐ Most needed
                 </span>
               )}
@@ -853,7 +858,7 @@ export default function ImpactPage() {
                     <div style={{ fontSize: '0.75rem', color: 'var(--ft-text-tertiary)', marginTop: '0.2rem' }}>📍 {proj.location} · {proj.category}</div>
                   </div>
                 </div>
-                <div style={{ background: 'rgba(52,211,153,0.08)', border: '1px solid rgba(52,211,153,0.2)', borderRadius: 8, padding: '0.4rem 0.75rem', fontSize: '0.82rem', fontWeight: 700, color: '#34d399', marginBottom: '0.5rem' }}>{proj.impact_headline}</div>
+                <div style={{ background: 'rgba(52,211,153,0.08)', border: '1px solid rgba(52,211,153,0.2)', borderRadius: 8, padding: '0.4rem 0.75rem', fontSize: '0.82rem', fontWeight: 700, color: 'var(--ft-impact-positive)', marginBottom: '0.5rem' }}>{proj.impact_headline}</div>
                 {proj.source && <div style={{ fontSize: '0.68rem', color: 'var(--ft-text-faint)', marginBottom: '0.75rem' }}>📊 Source: {proj.source}</div>}
                 <p style={{ fontSize: '0.83rem', color: 'var(--ft-text-secondary)', lineHeight: 1.6, marginBottom: '0.75rem', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' } as React.CSSProperties}>{proj.description}</p>
                 {(proj.sdgs ?? []).length > 0 && (
@@ -867,7 +872,7 @@ export default function ImpactPage() {
                   </div>
                 )}
               </div>
-              <div style={{ background: 'rgba(15,23,42,0.5)', borderTop: '1px solid rgba(56,189,248,0.06)', padding: '1rem 1.25rem' }}>
+              <div style={{ background: 'var(--ft-impact-card-footer)', borderTop: '1px solid rgba(56,189,248,0.06)', padding: '1rem 1.25rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: '0.4rem' }}>
                   <span style={{ fontWeight: 700, color: 'var(--ft-accent)' }}>{proj.currency}{Number(proj.raised).toLocaleString()} raised</span>
                   <span style={{ color: 'var(--ft-text-faint)' }}>of {proj.currency}{Number(proj.goal).toLocaleString()} · {pct}%</span>
@@ -878,7 +883,7 @@ export default function ImpactPage() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <span style={{ fontSize: '0.78rem', color: 'var(--ft-text-faint)' }}>👥 {Number(proj.backers).toLocaleString()} backers</span>
                   <button onClick={() => { setDonateTarget({ kind: 'project', project: proj }); setDonateAmount(10); setCustomAmount(''); setDonateError(null) }}
-                    style={{ background: '#34d399', border: 'none', borderRadius: 7, padding: '0.45rem 1rem', fontSize: '0.82rem', fontWeight: 700, color: 'var(--ft-bg)', cursor: 'pointer' }}>
+                    style={{ background: 'var(--ft-impact-action)', border: 'none', borderRadius: 7, padding: '0.45rem 1rem', fontSize: '0.82rem', fontWeight: 700, color: 'var(--ft-impact-action-text)', cursor: 'pointer' }}>
                     Donate ₮
                   </button>
                 </div>
@@ -955,12 +960,12 @@ export default function ImpactPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                     <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--ft-text)' }}>{member.full_name}</span>
                     {member.is_founder && (
-                      <span style={{ background: 'rgba(52,211,153,0.15)', border: '1px solid rgba(52,211,153,0.35)', borderRadius: 999, padding: '0.1rem 0.45rem', fontSize: '0.6rem', color: '#34d399', fontWeight: 700, letterSpacing: '0.04em' }}>FOUNDER</span>
+                      <span style={{ background: 'rgba(52,211,153,0.15)', border: '1px solid rgba(52,211,153,0.35)', borderRadius: 999, padding: '0.1rem 0.45rem', fontSize: '0.6rem', color: 'var(--ft-impact-positive)', fontWeight: 700, letterSpacing: '0.04em' }}>FOUNDER</span>
                     )}
                   </div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#34d399' }}>₮{member.donated.toLocaleString()}</div>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--ft-impact-positive)' }}>₮{member.donated.toLocaleString()}</div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--ft-text-faint)' }}>donated</div>
                 </div>
               </div>
@@ -974,7 +979,7 @@ export default function ImpactPage() {
         <div style={{ background: 'linear-gradient(135deg,rgba(52,211,153,0.06),rgba(56,189,248,0.06))', border: '1px solid rgba(52,211,153,0.15)', borderRadius: 16, padding: '3rem', textAlign: 'center' }}>
           <h2 style={{ fontSize: '1.8rem', fontWeight: 800, marginBottom: '0.75rem' }}>Every purchase drives change</h2>
           <p style={{ color: 'var(--ft-text-tertiary)', marginBottom: '1.5rem', maxWidth: 500, margin: '0 auto 1.5rem' }}>1% of every FreeTrust transaction is automatically allocated to impact projects you believe in.</p>
-          <button style={{ background: 'linear-gradient(135deg,#34d399,var(--ft-accent))', border: 'none', borderRadius: 8, padding: '0.8rem 2rem', fontSize: '0.95rem', fontWeight: 700, color: 'var(--ft-bg)', cursor: 'pointer' }}>Start Shopping with Purpose</button>
+          <button style={{ background: 'var(--ft-impact-action-gradient)', border: 'none', borderRadius: 8, padding: '0.8rem 2rem', fontSize: '0.95rem', fontWeight: 700, color: 'var(--ft-impact-action-text)', cursor: 'pointer' }}>Start Shopping with Purpose</button>
         </div>
       </div>
     </div>

@@ -25,17 +25,17 @@ const TYPE_LABELS: Record<string, string> = {
   contract: 'Contract', freelance: 'Freelance', internship: 'Internship',
 }
 const TYPE_COLORS: Record<string, string> = {
-  full_time: 'var(--ft-accent)', part_time: '#a78bfa',
-  contract: '#fbbf24', freelance: '#34d399', internship: '#fb923c',
+  full_time: 'var(--ft-accent)', part_time: 'var(--ft-mj-purple)',
+  contract: 'var(--ft-mj-warning)', freelance: 'var(--ft-mj-success)', internship: 'var(--ft-mj-orange)',
 }
 const LOC_LABELS: Record<string, string> = {
   remote: '🌍 Remote', hybrid: '🔀 Hybrid', on_site: '🏢 On-site',
 }
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; dot: string }> = {
-  active:  { label: 'Active',  color: '#34d399', bg: 'rgba(52,211,153,0.12)',  dot: '🟢' },
-  paused:  { label: 'Paused',  color: '#fbbf24', bg: 'rgba(251,191,36,0.12)',  dot: '🟡' },
+  active:  { label: 'Active',  color: 'var(--ft-mj-success)', bg: 'rgba(52,211,153,0.12)',  dot: '🟢' },
+  paused:  { label: 'Paused',  color: 'var(--ft-mj-warning)', bg: 'rgba(251,191,36,0.12)',  dot: '🟡' },
   closed:  { label: 'Closed',  color: 'var(--ft-danger)', bg: 'rgba(248,113,113,0.12)', dot: '🔴' },
-  filled:  { label: 'Filled',  color: '#a78bfa', bg: 'rgba(167,139,250,0.12)', dot: '🟣' },
+  filled:  { label: 'Filled',  color: 'var(--ft-mj-purple)', bg: 'rgba(167,139,250,0.12)', dot: '🟣' },
   draft:   { label: 'Draft',   color: 'var(--ft-text-secondary)', bg: 'rgba(148,163,184,0.12)', dot: '⚪' },
 }
 
@@ -127,9 +127,11 @@ export default function MyJobsDashboard() {
   const totalApplicants = jobs.reduce((s, j) => s + (j.applicant_count ?? 0), 0)
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui', paddingTop: 64, paddingBottom: 80 }}>
+    <div className="mj-page" style={{ minHeight: '100vh', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui', paddingTop: 64, paddingBottom: 80 }}>
       <style>{`
-        .mj-card { background: rgba(30,41,59,0.7); border: 1px solid rgba(148,163,184,0.12); border-radius: 16px; padding: 1.25rem; transition: border-color 0.15s; }
+        .mj-page{--ft-mj-success:#34d399;--ft-mj-purple:#a78bfa;--ft-mj-warning:#fbbf24;--ft-mj-orange:#fb923c}
+        [data-theme="light"] .mj-page{--ft-mj-success:#15803d;--ft-mj-purple:#6d28d9;--ft-mj-warning:#a16207;--ft-mj-orange:#c2410c}
+        .mj-card { background: var(--ft-surface); border: 1px solid var(--ft-border); border-radius: 16px; padding: 1.25rem; transition: border-color 0.15s; }
         .mj-card:hover { border-color: rgba(56,189,248,0.25); }
         .mj-btn { border: none; border-radius: 8px; padding: 0.45rem 1rem; font-size: 0.8rem; font-weight: 700; cursor: pointer; font-family: inherit; transition: opacity 0.15s; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
         .mj-btn:hover { opacity: 0.85; }
@@ -162,10 +164,10 @@ export default function MyJobsDashboard() {
           <div className="mj-stats" style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
             {[
               { label: 'Total Jobs', value: jobs.length, color: 'var(--ft-accent)' },
-              { label: 'Active', value: activeCount, color: '#34d399' },
-              { label: 'Total Applicants', value: totalApplicants, color: '#a78bfa' },
+              { label: 'Active', value: activeCount, color: 'var(--ft-mj-success)' },
+              { label: 'Total Applicants', value: totalApplicants, color: 'var(--ft-mj-purple)' },
             ].map(stat => (
-              <div key={stat.label} style={{ background: 'rgba(30,41,59,0.7)', border: '1px solid rgba(148,163,184,0.12)', borderRadius: 12, padding: '0.85rem 1.25rem', flex: '1 1 120px', minWidth: 100 }}>
+              <div key={stat.label} style={{ background: 'var(--ft-surface)', border: '1px solid var(--ft-border)', borderRadius: 12, padding: '0.85rem 1.25rem', flex: '1 1 120px', minWidth: 100 }}>
                 <div style={{ fontSize: '1.5rem', fontWeight: 800, color: stat.color }}>{stat.value}</div>
                 <div style={{ fontSize: '0.75rem', color: 'var(--ft-text-tertiary)', fontWeight: 600, marginTop: 2 }}>{stat.label}</div>
               </div>
@@ -186,13 +188,13 @@ export default function MyJobsDashboard() {
         {error && (
           <div style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.25)', borderRadius: 14, padding: '1.5rem', textAlign: 'center', color: 'var(--ft-danger)' }}>
             {error}
-            <button onClick={load} className="mj-btn" style={{ background: 'rgba(248,113,113,0.15)', color: '#fca5a5', marginLeft: '1rem' }}>Retry</button>
+            <button onClick={load} className="mj-btn" style={{ background: 'rgba(248,113,113,0.15)', color: 'var(--ft-danger)', marginLeft: '1rem' }}>Retry</button>
           </div>
         )}
 
         {/* Empty state */}
         {!loading && !error && jobs.length === 0 && (
-          <div style={{ background: 'rgba(30,41,59,0.6)', border: '1px solid rgba(148,163,184,0.12)', borderRadius: 16, padding: '4rem 2rem', textAlign: 'center' }}>
+          <div style={{ background: 'var(--ft-surface)', border: '1px solid var(--ft-border)', borderRadius: 16, padding: '4rem 2rem', textAlign: 'center' }}>
             <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}>💼</div>
             <div style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.5rem' }}>No jobs posted yet</div>
             <div style={{ color: 'var(--ft-text-tertiary)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>Post your first job to start receiving applications from FreeTrust members.</div>
@@ -238,7 +240,7 @@ export default function MyJobsDashboard() {
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
                           {/* Status badge */}
-                          <span style={{ background: st.bg, color: st.color, border: `1px solid ${st.color}30`, borderRadius: 999, padding: '0.2rem 0.7rem', fontSize: '0.75rem', fontWeight: 700 }}>
+                          <span style={{ background: st.bg, color: st.color, border: `1px solid color-mix(in srgb, ${st.color} 28%, transparent)`, borderRadius: 999, padding: '0.2rem 0.7rem', fontSize: '0.75rem', fontWeight: 700 }}>
                             {st.dot} {st.label}
                           </span>
                           {/* Three-dot menu */}
@@ -266,7 +268,7 @@ export default function MyJobsDashboard() {
 
                       {/* Badges */}
                       <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', margin: '0.6rem 0' }}>
-                        <span style={{ background: `${typeColor}18`, color: typeColor, border: `1px solid ${typeColor}30`, borderRadius: 999, padding: '0.15rem 0.6rem', fontSize: '0.72rem', fontWeight: 600 }}>{typeLabel}</span>
+                        <span style={{ background: `color-mix(in srgb, ${typeColor} 10%, transparent)`, color: typeColor, border: `1px solid color-mix(in srgb, ${typeColor} 28%, transparent)`, borderRadius: 999, padding: '0.15rem 0.6rem', fontSize: '0.72rem', fontWeight: 600 }}>{typeLabel}</span>
                         <span style={{ background: 'rgba(148,163,184,0.08)', color: 'var(--ft-text-secondary)', border: '1px solid rgba(148,163,184,0.15)', borderRadius: 999, padding: '0.15rem 0.6rem', fontSize: '0.72rem', fontWeight: 600 }}>{locLabel}</span>
                         {job.location && <span style={{ background: 'rgba(148,163,184,0.06)', color: 'var(--ft-text-tertiary)', borderRadius: 999, padding: '0.15rem 0.6rem', fontSize: '0.72rem' }}>📍 {job.location}</span>}
                       </div>
@@ -279,8 +281,8 @@ export default function MyJobsDashboard() {
 
                       {/* Action buttons */}
                       <div className="mj-actions" style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                        <Link href={`/jobs/${job.id}/applications`} className="mj-btn" style={{ background: 'rgba(167,139,250,0.12)', color: '#a78bfa', border: '1px solid rgba(167,139,250,0.25)', textDecoration: 'none' }}>
-                          👥 View Applications {job.applicant_count > 0 && <span style={{ background: '#a78bfa', color: 'var(--ft-bg)', borderRadius: 999, padding: '0 6px', fontSize: '0.7rem', fontWeight: 800 }}>{job.applicant_count}</span>}
+                        <Link href={`/jobs/${job.id}/applications`} className="mj-btn" style={{ background: 'rgba(167,139,250,0.12)', color: 'var(--ft-mj-purple)', border: '1px solid rgba(167,139,250,0.25)', textDecoration: 'none' }}>
+                          👥 View Applications {job.applicant_count > 0 && <span style={{ background: 'var(--ft-mj-purple)', color: 'var(--ft-bg)', borderRadius: 999, padding: '0 6px', fontSize: '0.7rem', fontWeight: 800 }}>{job.applicant_count}</span>}
                         </Link>
                         <Link href={`/jobs/${job.id}/edit`} className="mj-btn" style={{ background: 'rgba(56,189,248,0.1)', color: 'var(--ft-accent)', border: '1px solid rgba(56,189,248,0.25)', textDecoration: 'none' }}>
                           ✏️ Edit Job

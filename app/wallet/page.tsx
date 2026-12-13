@@ -59,9 +59,9 @@ interface TrustAction {
 // ── Trust level config ────────────────────────────────────────────────────────
 
 function getTrustLevel(score: number) {
-  if (score >= 5000) return { label: 'FreeTrust Ambassador', color: '#f59e0b', bg: 'rgba(245,158,11,0.12)', icon: '👑', nextAt: null,  next: 'Max level reached' }
-  if (score >= 1000) return { label: 'Community Leader',    color: '#a78bfa', bg: 'rgba(167,139,250,0.12)', icon: '🏆', nextAt: 5000, next: '5000 to Ambassador' }
-  if (score >= 500)  return { label: 'Active Member',       color: '#34d399', bg: 'rgba(52,211,153,0.12)',  icon: '✅', nextAt: 1000, next: '1000 to Leader' }
+  if (score >= 5000) return { label: 'FreeTrust Ambassador', color: 'var(--ft-warning-text)', bg: 'rgba(245,158,11,0.12)', icon: '👑', nextAt: null,  next: 'Max level reached' }
+  if (score >= 1000) return { label: 'Community Leader',    color: 'var(--ft-violet-text)', bg: 'rgba(167,139,250,0.12)', icon: '🏆', nextAt: 5000, next: '5000 to Ambassador' }
+  if (score >= 500)  return { label: 'Active Member',       color: 'var(--ft-success-text)', bg: 'rgba(52,211,153,0.12)',  icon: '✅', nextAt: 1000, next: '1000 to Leader' }
   if (score >= 100)  return { label: 'Trusted Member',      color: 'var(--ft-accent)', bg: 'rgba(56,189,248,0.12)',  icon: '⭐', nextAt: 500,  next: '500 to Verified' }
   return              { label: 'New Member',              color: 'var(--ft-text-secondary)', bg: 'rgba(148,163,184,0.12)', icon: '🌱', nextAt: 100,  next: '100 to Trusted' }
 }
@@ -83,8 +83,8 @@ const TX_ICONS: Record<TxCategory, string> = {
   transfer_sent: '↗', transfer_received: '↙',
 }
 const TX_COLORS: Record<TxCategory, string> = {
-  earned: '#34d399', spent: 'var(--ft-danger)', pending: '#f59e0b', withdrawn: 'var(--ft-text-secondary)', trust: 'var(--ft-accent)', deposit: '#a78bfa',
-  transfer_sent: '#fb923c', transfer_received: '#34d399',
+  earned: 'var(--ft-success-text)', spent: 'var(--ft-danger)', pending: 'var(--ft-warning-text)', withdrawn: 'var(--ft-text-secondary)', trust: 'var(--ft-accent)', deposit: 'var(--ft-violet-text)',
+  transfer_sent: 'var(--ft-orange-text)', transfer_received: 'var(--ft-success-text)',
 }
 const TX_BG: Record<TxCategory, string> = {
   earned: 'rgba(52,211,153,0.1)', spent: 'rgba(248,113,113,0.1)', pending: 'rgba(245,158,11,0.1)',
@@ -544,9 +544,9 @@ function TransferModal({ walletData, onClose, onSuccess }: { walletData: WalletD
               onClick={() => setCurrency(c)}
               style={{
                 flex: 1, padding: '10px', borderRadius: '10px',
-                border: `1.5px solid ${currency === c ? (c === 'EUR' ? 'var(--ft-accent)' : '#a78bfa') : 'var(--ft-border-strong)'}`,
+                border: `1.5px solid ${currency === c ? (c === 'EUR' ? 'var(--ft-accent)' : 'var(--ft-violet-text)') : 'var(--ft-border-strong)'}`,
                 background: currency === c ? (c === 'EUR' ? 'rgba(56,189,248,0.12)' : 'rgba(167,139,250,0.12)') : 'var(--ft-bg)',
-                color: currency === c ? (c === 'EUR' ? 'var(--ft-accent)' : '#a78bfa') : 'var(--ft-text-tertiary)',
+                color: currency === c ? (c === 'EUR' ? 'var(--ft-accent)' : 'var(--ft-violet-text)') : 'var(--ft-text-tertiary)',
                 fontWeight: 700, fontSize: '14px', cursor: 'pointer', fontFamily: 'inherit',
               }}
             >
@@ -993,7 +993,7 @@ function WalletPageInner() {
                 {Math.max(data?.money.available ?? 0, 0).toFixed(2)}
               </div>
               {(data?.money.pendingPayout ?? 0) > 0 && (
-                <div style={{ fontSize: '12px', color: '#f59e0b', marginBottom: '4px' }}>
+                <div style={{ fontSize: '12px', color: 'var(--ft-warning-text)', marginBottom: '4px' }}>
                   + {sym}{(data?.money.pendingPayout ?? 0).toFixed(2)} pending payout
                 </div>
               )}
@@ -1031,7 +1031,7 @@ function WalletPageInner() {
                 </button>
                 <button
                   onClick={() => setShowTransfer(true)}
-                  style={{ flex: 1, minWidth: '100px', padding: '11px 14px', background: 'rgba(251,146,60,0.1)', border: '1px solid rgba(251,146,60,0.25)', borderRadius: '10px', fontSize: '13px', fontWeight: 600, color: '#fb923c', cursor: 'pointer', fontFamily: 'inherit' }}
+                  style={{ flex: 1, minWidth: '100px', padding: '11px 14px', background: 'rgba(251,146,60,0.1)', border: '1px solid rgba(251,146,60,0.25)', borderRadius: '10px', fontSize: '13px', fontWeight: 600, color: 'var(--ft-orange-text)', cursor: 'pointer', fontFamily: 'inherit' }}
                 >
                   ↗ Transfer
                 </button>
@@ -1046,11 +1046,11 @@ function WalletPageInner() {
 
             {/* Stats grid */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '20px' }}>
-              <StatCard icon="💳" label="Deposited" value={`${sym}${(data?.money.totalDeposited ?? 0).toFixed(2)}`} color="#a78bfa" />
-              <StatCard icon="⬇" label="Total Earned" value={`${sym}${(data?.money.totalEarned ?? 0).toFixed(2)}`} color="#34d399" />
+              <StatCard icon="💳" label="Deposited" value={`${sym}${(data?.money.totalDeposited ?? 0).toFixed(2)}`} color="var(--ft-violet-text)" />
+              <StatCard icon="⬇" label="Total Earned" value={`${sym}${(data?.money.totalEarned ?? 0).toFixed(2)}`} color="var(--ft-success-text)" />
               <StatCard icon="⬆" label="Total Spent" value={`${sym}${(data?.money.totalSpent ?? 0).toFixed(2)}`} color="var(--ft-danger)" />
-              <StatCard icon="🅿️" label="PayPal Withdrawable" value={`${sym}${(data?.money.withdrawable ?? 0).toFixed(2)}`} color="#ffc439" sub="Deposits + EUR transfers" />
-              <StatCard icon="💎" label="Trust Lifetime" value={`₮${(data?.trust.lifetime ?? 0).toLocaleString()}`} color="#818cf8" sub="All-time earned" />
+              <StatCard icon="🅿️" label="PayPal Withdrawable" value={`${sym}${(data?.money.withdrawable ?? 0).toFixed(2)}`} color="var(--ft-warning-text)" sub="Deposits + EUR transfers" />
+              <StatCard icon="💎" label="Trust Lifetime" value={`₮${(data?.trust.lifetime ?? 0).toLocaleString()}`} color="var(--ft-violet-text)" sub="All-time earned" />
               <StatCard icon="🧾" label="Transactions" value={(data?.transactionCount ?? data?.transactions.length ?? 0).toLocaleString()} color="var(--ft-accent)" sub="Wallet history entries" />
             </div>
 
@@ -1098,7 +1098,7 @@ function WalletPageInner() {
                   <div
                     key={tx.id}
                     className="tx-row"
-                    style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', borderBottom: '1px solid rgba(51,65,85,0.5)', transition: 'background 0.1s' }}
+                    style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', borderBottom: '1px solid var(--ft-border)', transition: 'background 0.1s' }}
                   >
                     <div style={{ width: '38px', height: '38px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', flexShrink: 0, background: TX_BG[tx.category] }}>
                       {TX_ICONS[tx.category]}
@@ -1108,7 +1108,7 @@ function WalletPageInner() {
                       <div style={{ fontSize: '11px', color: 'var(--ft-text-faint)', marginTop: '2px' }}>
                         {fmtDate(tx.date)} · {tx.category}
                         {tx.status && tx.status !== 'completed' && (
-                          <span style={{ marginLeft: '6px', padding: '1px 6px', borderRadius: '4px', background: 'rgba(245,158,11,0.15)', color: '#f59e0b', fontSize: '10px', fontWeight: 600 }}>{tx.status}</span>
+                          <span style={{ marginLeft: '6px', padding: '1px 6px', borderRadius: '4px', background: 'rgba(245,158,11,0.15)', color: 'var(--ft-warning-text)', fontSize: '10px', fontWeight: 600 }}>{tx.status}</span>
                         )}
                       </div>
                     </div>
@@ -1130,7 +1130,7 @@ function WalletPageInner() {
               <div style={{ fontSize: '56px', fontWeight: 900, color: 'var(--ft-accent)', lineHeight: 1 }}>
                 ₮{(data?.trust.balance ?? 0).toLocaleString()}
               </div>
-              <div style={{ marginTop: '10px', display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 16px', borderRadius: '30px', background: trustLevel.bg, border: `1px solid ${trustLevel.color}40` }}>
+              <div style={{ marginTop: '10px', display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 16px', borderRadius: '30px', background: trustLevel.bg, border: `1px solid color-mix(in srgb, ${trustLevel.color} 26%, transparent)` }}>
                 <span style={{ fontSize: '20px' }}>{trustLevel.icon}</span>
                 <span style={{ fontSize: '15px', fontWeight: 700, color: trustLevel.color }}>{trustLevel.label}</span>
               </div>
@@ -1151,7 +1151,7 @@ function WalletPageInner() {
             {/* Stats row */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '16px' }}>
               <StatCard icon="💎" label="Trust Balance" value={`₮${(data?.trust.balance ?? 0).toLocaleString()}`} color="var(--ft-accent)" />
-              <StatCard icon="📈" label="Lifetime Earned" value={`₮${(data?.trust.lifetime ?? 0).toLocaleString()}`} color="#818cf8" />
+               <StatCard icon="📈" label="Lifetime Earned" value={`₮${(data?.trust.lifetime ?? 0).toLocaleString()}`} color="var(--ft-violet-text)" />
             </div>
 
             {/* Trust history chart */}
@@ -1166,20 +1166,20 @@ function WalletPageInner() {
               {[
                 { label: 'New Member',           at: 0,    icon: '🌱', color: 'var(--ft-text-secondary)' },
                 { label: 'Trusted Member',       at: 100,  icon: '⭐', color: 'var(--ft-accent)' },
-                { label: 'Active Member',        at: 500,  icon: '✅', color: '#34d399' },
-                { label: 'Community Leader',     at: 1000, icon: '🏆', color: '#a78bfa' },
-                { label: 'FreeTrust Ambassador', at: 5000, icon: '👑', color: '#f59e0b' },
+                { label: 'Active Member',        at: 500,  icon: '✅', color: 'var(--ft-success-text)' },
+                { label: 'Community Leader',     at: 1000, icon: '🏆', color: 'var(--ft-violet-text)' },
+                { label: 'FreeTrust Ambassador', at: 5000, icon: '👑', color: 'var(--ft-warning-text)' },
               ].map(lvl => {
                 const reached = (data?.trust.balance ?? 0) >= lvl.at
                 return (
-                  <div key={lvl.label} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 0', borderBottom: '1px solid rgba(51,65,85,0.5)' }}>
+                  <div key={lvl.label} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 0', borderBottom: '1px solid var(--ft-border)' }}>
                     <span style={{ fontSize: '20px', width: '28px', textAlign: 'center' }}>{lvl.icon}</span>
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: '13px', fontWeight: 600, color: reached ? 'var(--ft-text)' : 'var(--ft-text-faint)' }}>{lvl.label}</div>
                       <div style={{ fontSize: '11px', color: 'var(--ft-text-faint)' }}>₮{lvl.at.toLocaleString()}+</div>
                     </div>
                     {reached ? (
-                      <span style={{ fontSize: '11px', fontWeight: 700, color: lvl.color, background: `${lvl.color}15`, padding: '3px 10px', borderRadius: '20px' }}>✓ Reached</span>
+                      <span style={{ fontSize: '11px', fontWeight: 700, color: lvl.color, background: `color-mix(in srgb, ${lvl.color} 10%, transparent)`, padding: '3px 10px', borderRadius: '20px' }}>✓ Reached</span>
                     ) : (
                       <span style={{ fontSize: '11px', color: 'var(--ft-border-strong)' }}>₮{(lvl.at - (data?.trust.balance ?? 0)).toLocaleString()} away</span>
                     )}
@@ -1195,13 +1195,13 @@ function WalletPageInner() {
                 <div style={{ fontSize: '11px', color: 'var(--ft-text-tertiary)', marginTop: '2px' }}>Complete actions to grow your Trust score</div>
               </div>
               {actions.map(action => (
-                <div key={action.key} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', borderBottom: '1px solid rgba(51,65,85,0.4)' }}>
+                <div key={action.key} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', borderBottom: '1px solid var(--ft-border)' }}>
                   <span style={{ fontSize: '16px', flexShrink: 0 }}>{action.done ? '✅' : action.repeatable ? '🔄' : '⭕'}</span>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: '13px', color: action.done ? 'var(--ft-text-tertiary)' : 'var(--ft-text-secondary)', textDecoration: action.done ? 'line-through' : 'none' }}>{action.label}</div>
                     {action.repeatable && <div style={{ fontSize: '10px', color: 'var(--ft-text-faint)', marginTop: '1px' }}>Repeatable</div>}
                   </div>
-                  <span style={{ fontSize: '13px', fontWeight: 800, color: action.done ? 'var(--ft-text-faint)' : '#34d399' }}>+₮{action.amount}</span>
+                  <span style={{ fontSize: '13px', fontWeight: 800, color: action.done ? 'var(--ft-text-faint)' : 'var(--ft-success-text)' }}>+₮{action.amount}</span>
                 </div>
               ))}
             </div>
@@ -1228,7 +1228,7 @@ function WalletPageInner() {
                   title: 'Boost a Listing',
                   desc: 'Feature your service or product at the top of search results for 7 days',
                   cost: 200,
-                  color: '#818cf8',
+                  color: 'var(--ft-violet-text)',
                 },
                 {
                   key: 'offset_fees',
@@ -1244,7 +1244,7 @@ function WalletPageInner() {
                   title: 'Donate to Impact Fund',
                   desc: 'Convert ₮50 Trust into a €0.50 donation to FreeTrust\'s Impact Fund',
                   cost: 50,
-                  color: '#34d399',
+                  color: 'var(--ft-success-text)',
                 },
                 {
                   key: 'unlock_badge',
@@ -1252,7 +1252,7 @@ function WalletPageInner() {
                   title: 'Unlock Profile Badge',
                   desc: 'Add a special "Early Supporter" badge to your profile',
                   cost: 150,
-                  color: '#f59e0b',
+                  color: 'var(--ft-warning-text)',
                 },
                 {
                   key: 'featured_profile',
@@ -1260,7 +1260,7 @@ function WalletPageInner() {
                   title: 'Featured Profile',
                   desc: 'Appear in the "Featured Members" section for 3 days',
                   cost: 300,
-                  color: '#f472b6',
+                  color: 'var(--ft-pink-text)',
                 },
               ].map(item => {
                 const canAfford = (data?.trust.balance ?? 0) >= item.cost
@@ -1271,7 +1271,7 @@ function WalletPageInner() {
                     style={{ background: 'var(--ft-surface)', border: '1px solid var(--ft-border-strong)', borderRadius: '14px', padding: '16px 18px', transition: 'border-color 0.15s' }}
                   >
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-                      <div style={{ width: '44px', height: '44px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '22px', background: `${item.color}15`, flexShrink: 0 }}>
+                      <div style={{ width: '44px', height: '44px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '22px', background: `color-mix(in srgb, ${item.color} 10%, transparent)`, flexShrink: 0 }}>
                         {item.icon}
                       </div>
                       <div style={{ flex: 1 }}>
@@ -1302,7 +1302,7 @@ function WalletPageInner() {
             </div>
 
             <div style={{ marginTop: '20px', padding: '16px', background: 'rgba(52,211,153,0.05)', border: '1px solid rgba(52,211,153,0.15)', borderRadius: '12px' }}>
-              <div style={{ fontSize: '13px', fontWeight: 600, color: '#34d399', marginBottom: '6px' }}>💡 Trust Economy</div>
+              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ft-success-text)', marginBottom: '6px' }}>💡 Trust Economy</div>
               <div style={{ fontSize: '12px', color: 'var(--ft-text-tertiary)', lineHeight: 1.6 }}>
                 Trust (₮) is FreeTrust&apos;s internal reputation currency. Earn it by completing transactions, getting reviews, referring members, and contributing to the community. Spend it to unlock perks and reduce fees.
               </div>

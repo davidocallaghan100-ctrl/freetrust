@@ -29,7 +29,7 @@ export default function GifContent({ content, textStyle, gifStyle }: GifContentP
               objectFit: 'cover',
               borderRadius: 14,
               border: '1px solid rgba(148,163,184,0.18)',
-              background: 'rgba(15,23,42,0.65)',
+              background: 'var(--ft-surface)',
               ...gifStyle,
             }}
           />

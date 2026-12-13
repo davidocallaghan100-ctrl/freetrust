@@ -111,13 +111,8 @@ interface HomeRentShare {
 const TEAL = '#00c2cb'
 const NAVY = '#0a0f1e'
 const CARD = '#111827'
-// Fixed (non-theme-reactive) slate gray used for body copy inside the
-// "premium" marketing sections below, which always render on literal dark
-// backgrounds (NAVY/CARD/etc.) regardless of the site-wide light/dark theme
-// toggle. Using a literal value here — instead of the var(--ft-text-*)
-// tokens that flip with the toggle — avoids near-invisible dark-gray-on-dark
-// text when a visitor switches to light mode (those sections were never
-// designed to go light).
+// The marketing page retains its dark palette by default; scoped light-mode
+// rules below remap its surfaces and copy when the site-wide theme is light.
 const SLATE = '#94a3b8'
 
 const FEATURE_CARDS = [
@@ -323,7 +318,7 @@ function LegacyTopDesign({
   return (
     <>
       {/* ── 2. HERO ── */}
-      <div style={{ background: 'radial-gradient(ellipse 100% 80% at 50% -5%, rgba(56,189,248,0.13) 0%, transparent 65%), radial-gradient(ellipse 60% 50% at 85% 40%, rgba(129,140,248,0.08) 0%, transparent 60%)', borderBottom: '1px solid rgba(56,189,248,0.08)', paddingTop: '3rem', paddingBottom: '2.5rem' }}>
+      <div className="ft-home-legacy-hero" style={{ background: 'radial-gradient(ellipse 100% 80% at 50% -5%, rgba(56,189,248,0.13) 0%, transparent 65%), radial-gradient(ellipse 60% 50% at 85% 40%, rgba(129,140,248,0.08) 0%, transparent 60%)', borderBottom: '1px solid rgba(56,189,248,0.08)', paddingTop: '3rem', paddingBottom: '2.5rem' }}>
         <div className="lp" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '3rem', flexWrap: 'wrap', justifyContent: 'center' }} >
           <div className="hero-inner" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '3rem', flexWrap: 'wrap', justifyContent: 'center', width: '100%' }}>
 
@@ -411,7 +406,7 @@ function LegacyTopDesign({
       </div>
 
       {featuredServices.length > 0 && (
-        <section style={{ background: '#0a0f1e', borderBottom: '1px solid rgba(0,194,203,.08)', padding: '20px 0 32px' }}>
+        <section className="ft-home-featured" style={{ background: '#0a0f1e', borderBottom: '1px solid rgba(0,194,203,.08)', padding: '20px 0 32px' }}>
           <div className="ft-container">
             <SectionHeader eyebrow={t('featuredServices.eyebrow')} title={t('featuredServices.title')}>
               {t('featuredServices.description')}
@@ -438,7 +433,7 @@ function LegacyTopDesign({
       )}
 
       {/* ── 4. STATS BAR ── */}
-      <div style={{ background: 'rgba(56,189,248,0.03)', borderBottom: '1px solid rgba(56,189,248,0.08)' }}>
+      <div className="ft-home-stats" style={{ background: 'rgba(56,189,248,0.03)', borderBottom: '1px solid rgba(56,189,248,0.08)' }}>
         <div className="lp" style={{ padding: '1.75rem 1.25rem 1.25rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', marginBottom: '1rem', fontSize: '0.72rem', color: 'var(--ft-text-faint)' }}>
             <span className="live-dot" /> {t('liveStats')}
@@ -508,7 +503,7 @@ function LegacyTopDesign({
                 { val: trustIssued, prefix: '₮', label: t('trustEconomy.issuedSinceLaunch'), sub: t('trustEconomy.totalEarned'), color: '#34d399' },
                 { val: trustHolders, prefix: '', label: t('trustEconomy.membersHolding'), sub: t('trustEconomy.activeHolders'), color: 'var(--ft-accent)' },
               ].map(s => (
-                <div key={s.label} style={{ background: 'rgba(15,23,42,0.5)', borderRadius: 10, padding: '0.75rem 0.5rem', border: '1px solid rgba(45,212,191,0.1)' }}>
+                 <div className="ft-home-stat-card" key={s.label} style={{ background: 'rgba(15,23,42,0.5)', borderRadius: 10, padding: '0.75rem 0.5rem', border: '1px solid rgba(45,212,191,0.1)' }}>
                   <div className="trust-val" style={{ fontSize: '1.6rem', fontWeight: 900, color: s.color, letterSpacing: '-0.5px' }}>
                     {s.val === null ? t('formats.notAvailable') : <Counter target={s.val} prefix={s.prefix} />}
                   </div>
@@ -523,7 +518,7 @@ function LegacyTopDesign({
 
       {/* ── 4b. LIVE TICKER ── */}
       {stats?.ticker && stats.ticker.length > 0 && (
-        <div style={{ background: 'rgba(56,189,248,0.04)', borderBottom: '1px solid rgba(56,189,248,0.06)', overflow: 'hidden', position: 'relative' }}>
+        <div className="ft-home-ticker" style={{ background: 'rgba(56,189,248,0.04)', borderBottom: '1px solid rgba(56,189,248,0.06)', overflow: 'hidden', position: 'relative' }}>
           <style>{`
             @keyframes ticker-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
             .ticker-track { display: flex; animation: ticker-scroll 40s linear infinite; white-space: nowrap; width: max-content; }
@@ -668,7 +663,7 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
   }), [homeEvents, t])
 
   return (
-      <main style={{ minHeight: 'calc(100vh - 58px)', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'Inter, system-ui, sans-serif', overflowX: 'hidden' }}>
+      <main className="ft-home-root" style={{ minHeight: 'calc(100vh - 58px)', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'Inter, system-ui, sans-serif', overflowX: 'hidden' }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
         @keyframes ticker-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
@@ -789,9 +784,137 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
            .ft-payment-logo-apple-mark { width: 22px; height: 25px; flex-basis: 22px; }
            .ft-payment-logo-apple-mark svg { width: 22px; height: 25px; }
            .ft-payment-availability { font-size: 11px; }
-           .ft-payment-footer { margin-top: 20px; padding-top: 19px; font-size: 15px; }
-         }
-      `}</style>
+            .ft-payment-footer { margin-top: 20px; padding-top: 19px; font-size: 15px; }
+          }
+        /* The marketing sections were authored as dark-only panels. Keep that
+           appearance by default, but remap their surfaces and copy when the
+           site-wide light theme is selected. */
+        [data-theme="light"] .ft-home-root {
+          --home-bg: #ffffff;
+          --home-surface: #f8fafc;
+          --home-surface-raised: #ffffff;
+          --home-border: #dbeafe;
+          --home-text: #0f172a;
+          --home-muted: #475569;
+          --home-blue: #0369a1;
+          --home-blue-soft: #eff6ff;
+          background: var(--home-bg) !important;
+          color: var(--home-text) !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-home-legacy-hero,
+        [data-theme="light"] .ft-home-root .ft-home-featured,
+        [data-theme="light"] .ft-home-root .ft-home-stats,
+        [data-theme="light"] .ft-home-root .ft-home-ticker,
+        [data-theme="light"] .ft-home-root .ft-section,
+        [data-theme="light"] .ft-home-root footer,
+        [data-theme="light"] .ft-home-root section[aria-label="Sponsored partner"] {
+          background: var(--home-bg) !important;
+          border-color: var(--home-border) !important;
+          color: var(--home-text) !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-premium-hero {
+          background: radial-gradient(circle at 75% 38%, rgba(37,99,235,.09), transparent 30%), linear-gradient(135deg, #eff6ff 0%, #ffffff 58%, #f8fafc 100%) !important;
+          border-color: var(--home-border) !important;
+          color: var(--home-text) !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-card-hover,
+        [data-theme="light"] .ft-home-root .stats-grid .stats-link > div,
+        [data-theme="light"] .ft-home-root .stats-grid > div,
+        [data-theme="light"] .ft-home-root .trust-econ-grid > div,
+        [data-theme="light"] .ft-home-root .ft-home-stat-card,
+        [data-theme="light"] .ft-home-root .ft-impact-card,
+        [data-theme="light"] .ft-home-root .ft-testimonial-card,
+        [data-theme="light"] .ft-home-root .ft-payment-card,
+        [data-theme="light"] .ft-home-root .ft-footer-story-body,
+        [data-theme="light"] .ft-home-root .ft-sao-sponsored-card-landing {
+          background: var(--home-surface-raised) !important;
+          border-color: var(--home-border) !important;
+          box-shadow: 0 12px 32px rgba(15,23,42,.07) !important;
+        }
+        [data-theme="light"] .ft-home-root .trust-econ-strip {
+          background: var(--home-blue-soft) !important;
+          border-color: var(--home-border) !important;
+        }
+        [data-theme="light"] .ft-home-root :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, strong, span, div, a):not(button *):not(.ft-roi-calculator *):not(.ft-home-faq *) {
+          color: var(--home-text) !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-section-head > div:first-child,
+        [data-theme="light"] .ft-home-root .ft-home-legacy-hero .hero-text > div:first-child,
+        [data-theme="light"] .ft-home-root .ft-footer-link-button,
+        [data-theme="light"] .ft-home-root .ft-footer-story-body h4,
+        [data-theme="light"] .ft-home-root .ft-payment-footer,
+        [data-theme="light"] .ft-home-root .ft-payment-shield,
+        [data-theme="light"] .ft-home-root .ft-payment-footer-shield {
+          color: var(--home-blue) !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-premium-hero .ft-hero-copy h2 span {
+          background: linear-gradient(90deg, #2563eb, #0284c7) !important;
+          color: transparent !important;
+          -webkit-text-fill-color: transparent !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-hero-ctas a:first-child,
+        [data-theme="light"] .ft-home-root .ft-showcase-row a,
+        [data-theme="light"] .ft-home-root .ft-showcase-row-alt a {
+          background: linear-gradient(135deg, #2563eb, #0284c7) !important;
+          color: #ffffff !important;
+          box-shadow: 0 10px 24px rgba(37,99,235,.18) !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-hero-ctas a:last-child {
+          background: var(--home-blue-soft) !important;
+          border-color: #bfdbfe !important;
+          color: #1d4ed8 !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-market-tab:not(.is-active) {
+          background: #f1f5f9 !important;
+          border-color: #cbd5e1 !important;
+          color: #475569 !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-market-tab.is-active {
+          background: #dbeafe !important;
+          border-color: #93c5fd !important;
+          color: #075985 !important;
+          box-shadow: none !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-market-product-card > div:first-child :is(span, strong) {
+          color: #ffffff !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-payment-logo-stripe { color: #635bff !important; }
+        [data-theme="light"] .ft-home-root .ft-payment-logo-paypal { color: #246fc1 !important; }
+        [data-theme="light"] .ft-home-root .ft-payment-logo-paypal-mark,
+        [data-theme="light"] .ft-home-root .ft-payment-logo-apple,
+        [data-theme="light"] .ft-home-root .ft-payment-logo-google { color: #0f172a !important; }
+        [data-theme="light"] .ft-home-root .ft-payment-logo-google-mark { color: transparent !important; }
+        [data-theme="light"] .ft-home-root .ft-payment-logo-separator { background: #cbd5e1 !important; }
+        [data-theme="light"] .ft-home-root .ft-home-featured .ft-card-hover > div:last-child > span,
+        [data-theme="light"] .ft-home-root .ft-home-featured .ft-card-hover > div:last-child > div > span,
+        [data-theme="light"] .ft-home-root footer a[href="/register"] { color: var(--home-blue) !important; }
+        [data-theme="light"] .ft-home-root .ft-home-stats .stats-grid .stat-val,
+        [data-theme="light"] .ft-home-root .ft-home-stats .stats-grid .stat-val *,
+        [data-theme="light"] .ft-home-root .ft-home-stats .trust-econ-grid .trust-val,
+        [data-theme="light"] .ft-home-root .ft-home-stats .trust-econ-grid .trust-val * {
+          color: var(--home-blue) !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-market-event-card > div:first-child > span {
+          color: #ffffff !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-section .ft-container .ft-trust-score-cta {
+          background: linear-gradient(135deg, #2563eb, #0284c7) !important;
+          color: #ffffff !important;
+          box-shadow: 0 10px 24px rgba(37,99,235,.18) !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-sao-sponsored-card-landing h2,
+        [data-theme="light"] .ft-home-root .ft-sao-sponsored-card-landing p,
+        [data-theme="light"] .ft-home-root .ft-sao-sponsored-card-landing > div > div:first-child {
+          color: var(--home-text) !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-sao-sponsored-card-landing > div > a {
+          background: linear-gradient(135deg, #3b82f6, #2563eb) !important;
+          color: #ffffff !important;
+        }
+        [data-theme="light"] .ft-home-root .ft-sao-sponsored-card-landing > div[aria-hidden="true"] {
+          opacity: .12;
+        }
+       `}</style>
 
       <LegacyTopDesign
         initialCounts={initialCounts}
@@ -856,8 +979,9 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
         <div className="ft-container">
           <SectionHeader eyebrow={t('testimonials.eyebrow')} title={t('testimonials.title')}>{t('testimonials.description')}</SectionHeader>
           <div style={{ maxWidth: 900, margin: '0 auto', position: 'relative' }}>
-            <article
-              key={activeTestimonial.label}
+              <article
+                className="ft-testimonial-card"
+                key={activeTestimonial.label}
               style={{
                 minHeight: 286,
                 borderRadius: 28,
@@ -914,7 +1038,7 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
           <SectionHeader eyebrow={t('impact.eyebrow')} title={t('impact.title')}>{t('impact.description')}</SectionHeader>
           <div className="ft-impact-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 18 }}>
             {[{ n: tm, s: '', suffix: '+', label: t('impact.stats.foundingMembers') }, { n: 200, s: '₮', suffix: '', label: t('impact.stats.welcomeBonus') }, { text: '0%', label: t('impact.stats.subscriptionFees') }, { text: '5%', label: t('impact.stats.maxPlatformFee') }].map(stat => (
-              <div key={stat.label} style={{ textAlign: 'center', padding: 30, borderRadius: 20, background: 'rgba(17,24,39,.56)', border: '1px solid rgba(0,194,203,.14)', backdropFilter: 'blur(12px)' }}>
+              <div className="ft-impact-card" key={stat.label} style={{ textAlign: 'center', padding: 30, borderRadius: 20, background: 'rgba(17,24,39,.56)', border: '1px solid rgba(0,194,203,.14)', backdropFilter: 'blur(12px)' }}>
                 <div style={{ fontSize: 46, fontWeight: 850, letterSpacing: '-0.05em' }}>{stat.text ?? <Counter target={stat.n ?? 0} prefix={stat.s} suffix={stat.suffix} />}</div>
                 <div style={{ color: '#94a3b8', fontWeight: 750, marginTop: 7 }}>{stat.label}</div>
               </div>
@@ -1000,7 +1124,7 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
                 <button
                   key={key}
                   type="button"
-                  className="ft-market-tab"
+                   className={`ft-market-tab${active ? ' is-active' : ''}`}
                   onClick={() => setMarketplaceTab(key as 'services' | 'jobs' | 'events')}
                   style={{
                     color: active ? '#041018' : '#94a3b8',
@@ -1050,7 +1174,7 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
 
           {marketplaceTab === 'events' && (
             <div className="ft-market-list" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16 }}>
-              {(eventPreviewCards.length ? eventPreviewCards : eventFallbacks.map(ev => ({...ev, starts_at: null, image: eventPosterDataUri({ title: ev.title, category: ev.category, startsAt: null, location: ev.location })}))).slice(0, 6).map(ev => <Link key={ev.id} href={ev.id.startsWith('events') ? '/events' : `/events/${ev.id}`} className="ft-card-hover" style={{ textDecoration: 'none', color: '#fff', background: 'linear-gradient(180deg,rgba(17,24,39,.96),rgba(8,16,32,.96))', border: '1px solid #1e293b', borderRadius: 20, overflow: 'hidden' }}><div style={{ height: 154, background: `linear-gradient(135deg, ${ev.catColor}33, rgba(15,23,42,.96))`, position: 'relative' }}><img src={ev.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /><span style={{ position: 'absolute', left: 13, top: 13, display: 'inline-flex', padding: '7px 10px', borderRadius: 999, background: 'rgba(4,16,24,.72)', color: '#fff', fontSize: 12, fontWeight: 900, border: '1px solid rgba(255,255,255,.18)', backdropFilter: 'blur(10px)' }}>{ev.category ?? t('liveMarketplace.fallbacks.event')}</span></div><div style={{ padding: 18 }}><h4 style={{ margin: '0 0 8px', fontSize: 20, lineHeight: 1.2, letterSpacing: '-0.03em' }}>{ev.title}</h4><div style={{ color: SLATE, fontSize: 13, lineHeight: 1.5 }}>{ev.location}</div><div style={{ marginTop: 16, color: TEAL, fontWeight: 900, fontSize: 13 }}>{t('liveMarketplace.cta.viewEvent')}</div></div></Link>)}
+              {(eventPreviewCards.length ? eventPreviewCards : eventFallbacks.map(ev => ({...ev, starts_at: null, image: eventPosterDataUri({ title: ev.title, category: ev.category, startsAt: null, location: ev.location })}))).slice(0, 6).map(ev => <Link key={ev.id} href={ev.id.startsWith('events') ? '/events' : `/events/${ev.id}`} className="ft-card-hover ft-market-event-card" style={{ textDecoration: 'none', color: '#fff', background: 'linear-gradient(180deg,rgba(17,24,39,.96),rgba(8,16,32,.96))', border: '1px solid #1e293b', borderRadius: 20, overflow: 'hidden' }}><div style={{ height: 154, background: `linear-gradient(135deg, ${ev.catColor}33, rgba(15,23,42,.96))`, position: 'relative' }}><img src={ev.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /><span style={{ position: 'absolute', left: 13, top: 13, display: 'inline-flex', padding: '7px 10px', borderRadius: 999, background: 'rgba(4,16,24,.72)', color: '#fff', fontSize: 12, fontWeight: 900, border: '1px solid rgba(255,255,255,.18)', backdropFilter: 'blur(10px)' }}>{ev.category ?? t('liveMarketplace.fallbacks.event')}</span></div><div style={{ padding: 18 }}><h4 style={{ margin: '0 0 8px', fontSize: 20, lineHeight: 1.2, letterSpacing: '-0.03em' }}>{ev.title}</h4><div style={{ color: SLATE, fontSize: 13, lineHeight: 1.5 }}>{ev.location}</div><div style={{ marginTop: 16, color: TEAL, fontWeight: 900, fontSize: 13 }}>{t('liveMarketplace.cta.viewEvent')}</div></div></Link>)}
             </div>
           )}
            <p style={{ margin: '20px 0 0', color: '#64748b', textAlign: 'center', fontSize: 13 }}>{t('liveMarketplace.status.showing')}{liveListings ? t('liveMarketplace.status.loaded', {count: liveListings}) : ''}</p>
@@ -1071,7 +1195,7 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
               <div style={{ width: 174, height: 174, borderRadius: '50%', background: `conic-gradient(${TEAL} 0 94%,#e2e8f0 94%)`, display: 'grid', placeItems: 'center', boxShadow: '0 18px 44px rgba(0,194,203,.2)' }}><div style={{ width: 128, height: 128, borderRadius: '50%', background: '#fff', display: 'grid', placeItems: 'center', textAlign: 'center' }}><div><strong style={{ fontSize: 34 }}>4.9</strong><br />/ 5.0</div></div></div>
               <div className="ft-factor-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>{trustScoreFactors.map(f => <div key={f} style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: 14, padding: 13, fontWeight: 800, color: '#0f172a' }}>✓ {f.replace('{balance}', tc === null ? t('formats.notAvailable') : tc.toLocaleString())}</div>)}</div>
             </div>
-            <Link href="/profile" style={{ marginTop: 24, display: 'inline-flex', borderRadius: 999, background: TEAL, padding: '14px 18px', color: '#031019', textDecoration: 'none', fontWeight: 850 }}>{t('trustScore.cta')}</Link>
+             <Link href="/profile" className="ft-trust-score-cta" style={{ marginTop: 24, display: 'inline-flex', borderRadius: 999, background: TEAL, padding: '14px 18px', color: '#031019', textDecoration: 'none', fontWeight: 850 }}>{t('trustScore.cta')}</Link>
           </div>
         </div>
       </section>
@@ -1106,7 +1230,7 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
       <section className="ft-section" style={{ background: NAVY, borderBottom: '1px solid rgba(0,194,203,.08)' , color: '#fff' }}>
         <div className="ft-container" style={{ maxWidth: 860 }}>
           <SectionHeader eyebrow={t('faq.eyebrow')} title={t('faq.title')}>{t('faq.description')}</SectionHeader>
-          <FAQAccordion items={faqItems} />
+          <div className="ft-home-faq"><FAQAccordion items={faqItems} /></div>
         </div>
       </section>
 

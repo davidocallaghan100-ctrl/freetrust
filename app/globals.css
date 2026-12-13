@@ -54,6 +54,7 @@ ul, ol {
 
 /* ---------- CSS Variables ---------- */
 :root {
+  color-scheme: dark;
   --color-bg:          #0a0a0f;
   --color-surface:     #13131a;
   --color-surface-2:   #1c1c27;
@@ -84,11 +85,9 @@ ul, ol {
 
   --transition: 0.2s ease;
 
-  /* ---------- Shell theme (light/dark toggle) ----------
-     Phase 1 scope: only the global shell/chrome (Nav, BottomNav, Sidebar,
-     drawer, root layout background) reads these. Dark values below match
-     the existing production shell colors exactly, so dark mode (the
-     default) is pixel-identical to before this change. */
+  /* ---------- FreeTrust theme tokens (light/dark) ----------
+     Existing dark defaults remain the production default; shared surfaces
+     and form controls should use these role tokens instead of fixed colors. */
   --ft-bg:            #0f172a;
   --ft-surface:       #1e293b;
   --ft-border:        #1e293b;
@@ -99,12 +98,110 @@ ul, ol {
   --ft-text-faint:    #475569;
   --ft-accent:        #38bdf8;
   --ft-accent-soft:   rgba(56,189,248,0.08);
+  --ft-action-gradient: linear-gradient(135deg,#38bdf8,#818cf8);
+  --ft-action-gradient-end: #818cf8;
+  --ft-card-bg:       rgba(15,23,42,0.72);
+  --ft-card-bg-soft:  rgba(30,41,59,0.6);
+  --ft-card-border:   rgba(148,163,184,0.18);
+  --ft-control-bg:    rgba(15,23,42,0.6);
+  --ft-control-border:rgba(148,163,184,0.15);
+  --ft-toolbar-bg:    rgba(15,23,42,0.5);
+  --ft-toolbar-border:rgba(148,163,184,0.15);
+  --ft-sticky-bg:     rgba(15,23,42,0.92);
+  --ft-sticky-border: rgba(255,255,255,0.06);
+  --ft-inset-bg:      rgba(2,6,23,0.32);
+  --ft-table-head-bg: rgba(2,6,23,0.48);
+  --ft-info-text:     #7dd3fc;
+   --ft-success-text:  #34d399;
+   --ft-warning-text:  #fbbf24;
+   --ft-warning-border:rgba(251,191,36,0.4);
+   --ft-danger-text:   #fda4af;
+  --ft-danger-border: rgba(251,113,133,0.25);
+  --ft-orange-text:   #f97316;
+  --ft-org-text:      #c4b5fd;
+  --ft-org-action-bg: #7c3aed;
+  --ft-org-action-soft-bg: rgba(124,58,237,0.1);
+  --ft-org-action-soft-bg-strong: rgba(124,58,237,0.15);
+  --ft-org-action-selected-bg: rgba(124,58,237,0.25);
+  --ft-org-action-border: rgba(124,58,237,0.25);
+  --ft-org-action-border-strong: rgba(139,92,246,0.35);
+  --ft-org-owner-bg: rgba(109,40,217,0.3);
+  --ft-org-owner-border: rgba(109,40,217,0.4);
+  --ft-org-admin-bg: rgba(37,99,235,0.3);
+  --ft-org-admin-border: rgba(37,99,235,0.4);
+  --ft-org-impact-bg: rgba(109,40,217,0.08);
+  --ft-org-impact-border: rgba(109,40,217,0.2);
+  --ft-org-cover-gradient: linear-gradient(135deg,#0d0221 0%,#1e1b4b 40%,#1a1040 100%);
+  --ft-org-cover-overlay: linear-gradient(to bottom,rgba(2,6,23,0.55) 0%,rgba(2,6,23,0.1) 50%,rgba(2,6,23,0.92) 100%);
+  --ft-org-cover-control-bg: rgba(0,0,0,0.55);
+  --ft-org-cover-control-border: rgba(255,255,255,0.12);
+  --ft-org-cover-control-text: var(--ft-text);
+  --ft-org-profile-shadow: 0 8px 40px rgba(0,0,0,0.7);
+   --ft-violet-text:   #a78bfa;
+   --ft-pink-text:     #f472b6;
+   --ft-event-text:    #fb923c;
+   --ft-money-text:    #10b981;
+   --ft-image-control-bg:     rgba(15,23,42,0.85);
+   --ft-image-control-border: rgba(56,189,248,0.2);
+   --ft-image-control-accent: var(--ft-accent);
+   --ft-image-date-border:    transparent;
+  /* Marketplace surfaces retain their existing dark teal palette while
+     mapping to the signup blue in light mode. */
+  --ft-market-accent:              #00c2cb;
+  --ft-market-accent-soft:         rgba(0,194,203,0.08);
+  --ft-market-accent-medium:       rgba(0,194,203,0.12);
+  --ft-market-accent-strong:       rgba(0,194,203,0.18);
+  --ft-market-accent-border:       rgba(0,194,203,0.35);
+  --ft-market-card-accent-border:  rgba(0,194,203,0.16);
+  --ft-market-on-accent:           #001014;
+  --ft-market-gradient:            linear-gradient(135deg,#00c2cb,#0891b2);
+  --ft-market-placeholder-gradient:linear-gradient(135deg,#00c2cb,#164e63);
+  --ft-market-shell-bg:            #0a0f1e;
+  --ft-market-card-bg:             #111827;
+  --ft-market-card-border:         #1e293b;
+  --ft-market-card-outline:        rgba(148,163,184,0.16);
+  --ft-market-input-border:        rgba(148,163,184,0.24);
+  --ft-market-control-border:      rgba(148,163,184,0.20);
+  --ft-market-divider:              rgba(148,163,184,0.12);
+  --ft-market-divider-strong:       rgba(148,163,184,0.18);
+  --ft-market-skeleton-image:      #1f2937;
+  --ft-market-skeleton-line:       #243244;
+  --ft-market-mobile-inactive-bg:  rgba(15,23,42,0.72);
+  --ft-market-paypal-accent:       #60a5fa;
+  --ft-market-paypal-soft:         rgba(37,99,235,0.15);
+  --ft-market-neutral-text:        #f8fafc;
+  --ft-market-source-badge-bg:     rgba(30,41,59,0.92);
+  --ft-market-category-badge-bg:   rgba(17,24,39,0.92);
+  --ft-market-awin-accent:         #60a5fa;
+  --ft-market-awin-border:         #3b82f6;
+  --ft-market-awin-bg:            #1e3a5f;
+  --ft-market-drawer-shadow:       -24px 0 60px rgba(0,0,0,0.45);
+  /* The existing product detail/editor surfaces use a violet dark-mode
+     accent; keep that appearance while mapping the light mode to FreeTrust blue. */
+  --ft-product-page-bg:                  #030712;
+  --ft-product-page-card:                #111827;
+  --ft-product-page-input-bg:             #1f2937;
+  --ft-product-page-border:              rgba(139,92,246,0.15);
+  --ft-product-page-control-border:      rgba(139,92,246,0.2);
+  --ft-product-page-accent:              #8b5cf6;
+  --ft-product-page-accent-soft:         rgba(139,92,246,0.08);
+  --ft-product-page-accent-focus:        rgba(139,92,246,0.15);
+  --ft-product-page-accent-border:       rgba(139,92,246,0.35);
+  --ft-product-page-gradient:            linear-gradient(135deg,#8b5cf6,#6d28d9);
+  --ft-product-page-shadow:              0 4px 20px rgba(139,92,246,0.3);
+  --ft-product-page-digital-badge:       rgba(139,92,246,0.9);
+  --ft-product-page-physical-badge:      rgba(56,189,248,0.9);
   --ft-danger:        #f87171;
   --ft-panel-bg:      linear-gradient(180deg, rgba(15,23,42,0.98), rgba(2,6,23,0.98));
   --ft-panel-border:  rgba(96,165,250,0.28);
+  --ft-toggle-bg:     rgba(15,23,42,0.88);
+  --ft-toggle-text:   #e0f2fe;
+  --ft-toggle-border: rgba(56,189,248,0.28);
+  --ft-toggle-shadow: 0 12px 30px rgba(2,6,23,0.48), 0 0 18px rgba(56,189,248,0.16);
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --ft-bg:            #ffffff;
   --ft-surface:       #f1f5f9;
   --ft-border:        #e2e8f0;
@@ -112,12 +209,113 @@ ul, ol {
   --ft-text:          #0f172a;
   --ft-text-secondary:#475569;
   --ft-text-tertiary: #64748b;
-  --ft-text-faint:    #94a3b8;
-  --ft-accent:        #0284c7;
+  --ft-text-faint:    #64748b;
+  --ft-accent:        #0369a1;
   --ft-accent-soft:   rgba(2,132,199,0.08);
+  --ft-action-gradient: linear-gradient(135deg,#0369a1,#1d4ed8);
+  --ft-action-gradient-end: #1d4ed8;
+  --ft-card-bg:       #ffffff;
+  --ft-card-bg-soft:  #f8fafc;
+  --ft-card-border:   #e2e8f0;
+  --ft-control-bg:    #ffffff;
+  --ft-control-border:#cbd5e1;
+  --ft-toolbar-bg:    #f8fafc;
+  --ft-toolbar-border:#e2e8f0;
+  --ft-sticky-bg:     rgba(255,255,255,0.96);
+  --ft-sticky-border: #e2e8f0;
+  --ft-inset-bg:      #f8fafc;
+  --ft-table-head-bg: #eff6ff;
+  --ft-info-text:     #0369a1;
+   --ft-success-text:  #15803d;
+   --ft-warning-text:  #a16207;
+   --ft-warning-border:#fcd34d;
+   --ft-danger-text:   #be123c;
+   --ft-danger-border: #fecdd3;
+    --ft-orange-text:   #c2410c;
+    --ft-org-text:      #1d4ed8;
+    --ft-org-action-bg: #0369a1;
+    --ft-org-action-soft-bg: #eff6ff;
+    --ft-org-action-soft-bg-strong: #eff6ff;
+    --ft-org-action-selected-bg: rgba(2,132,199,0.12);
+    --ft-org-action-border: #bfdbfe;
+    --ft-org-action-border-strong: #93c5fd;
+    --ft-org-owner-bg: #eff6ff;
+    --ft-org-owner-border: #bfdbfe;
+    --ft-org-admin-bg: #eff6ff;
+    --ft-org-admin-border: #bfdbfe;
+    --ft-org-impact-bg: #eff6ff;
+    --ft-org-impact-border: #bfdbfe;
+    --ft-org-cover-gradient: linear-gradient(135deg,#eff6ff 0%,#ffffff 55%,#dbeafe 100%);
+    --ft-org-cover-overlay: linear-gradient(to bottom,rgba(15,23,42,0.08) 0%,rgba(15,23,42,0.02) 50%,rgba(15,23,42,0.14) 100%);
+    --ft-org-cover-control-bg: rgba(255,255,255,0.94);
+    --ft-org-cover-control-border: #bfdbfe;
+    --ft-org-cover-control-text: #1d4ed8;
+    --ft-org-profile-shadow: 0 8px 24px rgba(15,23,42,0.16);
+    --ft-violet-text:   #6d28d9;
+    --ft-pink-text:     #be185d;
+    --ft-event-text:    #c2410c;
+   --ft-money-text:    #15803d;
+   --ft-image-control-bg:     rgba(255,255,255,0.96);
+   --ft-image-control-border: #bfdbfe;
+   --ft-image-control-accent: #0369a1;
+   --ft-image-date-border:    #bfdbfe;
+  --ft-market-accent:              #0369a1;
+  --ft-market-accent-soft:         rgba(2,132,199,0.08);
+  --ft-market-accent-medium:       rgba(2,132,199,0.12);
+  --ft-market-accent-strong:       rgba(2,132,199,0.18);
+  --ft-market-accent-border:       rgba(2,132,199,0.35);
+  --ft-market-card-accent-border:  rgba(2,132,199,0.16);
+  --ft-market-on-accent:           #ffffff;
+  --ft-market-gradient:            linear-gradient(135deg,#0369a1,#1d4ed8);
+  --ft-market-placeholder-gradient:linear-gradient(135deg,#0369a1,#1d4ed8);
+  --ft-market-shell-bg:            #ffffff;
+  --ft-market-card-bg:             #ffffff;
+  --ft-market-card-border:         #cbd5e1;
+  --ft-market-card-outline:        #e2e8f0;
+  --ft-market-input-border:        #cbd5e1;
+  --ft-market-control-border:      #cbd5e1;
+  --ft-market-divider:              #e2e8f0;
+  --ft-market-divider-strong:       #cbd5e1;
+  --ft-market-skeleton-image:      #f1f5f9;
+  --ft-market-skeleton-line:       #e2e8f0;
+  --ft-market-mobile-inactive-bg:  #f8fafc;
+  --ft-market-paypal-accent:       #1d4ed8;
+  --ft-market-paypal-soft:         rgba(37,99,235,0.10);
+  --ft-market-neutral-text:        #0f172a;
+  --ft-market-source-badge-bg:     #eff6ff;
+  --ft-market-category-badge-bg:   #eff6ff;
+  --ft-market-awin-accent:         #1d4ed8;
+  --ft-market-awin-border:         #93c5fd;
+  --ft-market-awin-bg:            #eff6ff;
+  --ft-market-drawer-shadow:       -24px 0 60px rgba(15,23,42,0.12);
+  --ft-product-page-bg:                  #f8fafc;
+  --ft-product-page-card:                #ffffff;
+  --ft-product-page-input-bg:             #ffffff;
+  --ft-product-page-border:              #e2e8f0;
+  --ft-product-page-control-border:      #cbd5e1;
+  --ft-product-page-accent:              #0369a1;
+  --ft-product-page-accent-soft:         rgba(2,132,199,0.08);
+  --ft-product-page-accent-focus:        rgba(2,132,199,0.15);
+  --ft-product-page-accent-border:       rgba(2,132,199,0.35);
+  --ft-product-page-gradient:            linear-gradient(135deg,#0369a1,#1d4ed8);
+  --ft-product-page-shadow:              0 4px 20px rgba(2,132,199,0.18);
+  --ft-product-page-digital-badge:       rgba(3,105,161,0.92);
+  --ft-product-page-physical-badge:      rgba(2,132,199,0.92);
   --ft-danger:        #dc2626;
   --ft-panel-bg:      linear-gradient(180deg, rgba(255,255,255,0.98), rgba(248,250,252,0.98));
   --ft-panel-border:  rgba(2,132,199,0.22);
+  --ft-toggle-bg:     rgba(255,255,255,0.96);
+  --ft-toggle-text:   #0369a1;
+  --ft-toggle-border: rgba(2,132,199,0.28);
+  --ft-toggle-shadow: 0 8px 24px rgba(15,23,42,0.12);
+
+}
+
+/* Keep page fallbacks and short/empty routes on the active theme as well;
+   dark defaults above remain unchanged for users who have not switched. */
+[data-theme="light"] body {
+  background-color: var(--ft-bg);
+  color: var(--ft-text);
 }
 
 /* ---------- Typography ---------- */
@@ -1230,6 +1428,250 @@ input, textarea, select {
   }
 }
 
+/* Shared legacy utility components follow light mode without changing the
+   legacy --color-* defaults used to preserve the existing dark appearance. */
+[data-theme="light"] .btn-primary {
+  background: var(--ft-accent);
+  color: #ffffff;
+}
+[data-theme="light"] .btn-primary:hover {
+  background: #075985;
+  box-shadow: 0 0 0 3px rgba(2,132,199,.16);
+}
+[data-theme="light"] .btn-outline {
+  border-color: var(--ft-border-strong);
+  color: var(--ft-text);
+}
+[data-theme="light"] .btn-outline:hover {
+  border-color: var(--ft-accent);
+  color: #075985;
+  background: #eff6ff;
+}
+[data-theme="light"] .btn-ghost {
+  color: var(--ft-text-secondary);
+}
+[data-theme="light"] .btn-ghost:hover {
+  background: var(--ft-surface);
+  color: var(--ft-text);
+}
+[data-theme="light"] .btn-danger {
+  background: var(--ft-danger);
+  color: #ffffff;
+}
+[data-theme="light"] .btn-danger:hover {
+  background: #b91c1c;
+}
+
+[data-theme="light"] .card {
+  /* Keep legacy utility consumers coherent within this surface only. */
+  --color-bg: var(--ft-bg);
+  --color-surface: #ffffff;
+  --color-surface-2: var(--ft-card-bg-soft);
+  --color-border: var(--ft-border);
+  --color-primary: var(--ft-accent);
+  --color-primary-h: #075985;
+  --color-accent: #047857;
+  --color-accent-h: #065f46;
+  --color-danger: var(--ft-danger);
+  --color-warning: var(--ft-warning-text);
+  --color-success: var(--ft-success-text);
+  --color-text: var(--ft-text);
+  --color-text-muted: var(--ft-text-secondary);
+  --color-text-faint: var(--ft-text-tertiary);
+  background: var(--ft-card-bg);
+  border-color: var(--ft-card-border);
+  color: var(--ft-text);
+}
+[data-theme="light"] .card:hover {
+  border-color: var(--ft-border-strong);
+  box-shadow: 0 8px 22px rgba(15,23,42,.07);
+}
+[data-theme="light"] .card-elevated {
+  background: var(--ft-card-bg-soft);
+}
+[data-theme="light"] .card p {
+  color: var(--ft-text-secondary);
+}
+
+[data-theme="light"] .form-label,
+[data-theme="light"] .text-muted,
+[data-theme="light"] .divider-label,
+[data-theme="light"] .empty-state {
+  color: var(--ft-text-secondary);
+}
+[data-theme="light"] .text-primary,
+[data-theme="light"] .text-accent {
+  color: var(--ft-accent);
+}
+[data-theme="light"] .text-danger,
+[data-theme="light"] .form-error {
+  color: var(--ft-danger);
+}
+[data-theme="light"] .text-success {
+  color: var(--ft-success-text);
+}
+
+[data-theme="light"] .form-input,
+[data-theme="light"] .form-textarea,
+[data-theme="light"] .form-select {
+  background: var(--ft-control-bg);
+  border-color: var(--ft-control-border);
+  color: var(--ft-text);
+}
+[data-theme="light"] .form-input::placeholder,
+[data-theme="light"] .form-textarea::placeholder {
+  color: var(--ft-text-tertiary);
+}
+[data-theme="light"] .form-input:focus,
+[data-theme="light"] .form-textarea:focus,
+[data-theme="light"] .form-select:focus {
+  border-color: var(--ft-accent);
+  box-shadow: 0 0 0 3px rgba(2,132,199,.12);
+}
+[data-theme="light"] .form-input.error,
+[data-theme="light"] .form-textarea.error {
+  border-color: var(--ft-danger);
+}
+
+[data-theme="light"] .badge-primary {
+  background: #e0f2fe;
+  color: #075985;
+}
+[data-theme="light"] .badge-accent {
+  background: #ecfdf5;
+  color: #047857;
+}
+[data-theme="light"] .badge-success {
+  background: #f0fdf4;
+  color: #166534;
+}
+[data-theme="light"] .badge-warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+[data-theme="light"] .badge-danger {
+  background: #fff1f2;
+  color: #b91c1c;
+}
+[data-theme="light"] .badge-muted {
+  background: #f1f5f9;
+  color: #475569;
+}
+[data-theme="light"] .avatar-placeholder {
+  background: linear-gradient(135deg,#0369a1,#1d4ed8);
+  color: #ffffff;
+}
+
+[data-theme="light"] .divider,
+[data-theme="light"] .divider-label::before,
+[data-theme="light"] .divider-label::after {
+  background: var(--ft-border);
+}
+[data-theme="light"] .spinner {
+  border-color: var(--ft-border-strong);
+  border-top-color: var(--ft-accent);
+}
+[data-theme="light"] .empty-state h3 {
+  color: var(--ft-text);
+}
+[data-theme="light"] .empty-state p {
+  color: var(--ft-text-secondary);
+}
+
+[data-theme="light"] .toast {
+  background: #ffffff;
+  border-color: var(--ft-border);
+  color: var(--ft-text);
+  box-shadow: 0 12px 32px rgba(15,23,42,.14);
+}
+[data-theme="light"] .toast-success { border-left-color: var(--ft-success-text); }
+[data-theme="light"] .toast-error { border-left-color: var(--ft-danger); }
+[data-theme="light"] .toast-warning { border-left-color: var(--ft-warning-text); }
+[data-theme="light"] .toast-info { border-left-color: var(--ft-info-text); }
+
+[data-theme="light"] .modal-backdrop {
+  background: rgba(15,23,42,.48);
+}
+[data-theme="light"] .modal {
+  --color-bg: var(--ft-bg);
+  --color-surface: #ffffff;
+  --color-surface-2: var(--ft-card-bg-soft);
+  --color-border: var(--ft-border);
+  --color-primary: var(--ft-accent);
+  --color-primary-h: #075985;
+  --color-accent: #047857;
+  --color-accent-h: #065f46;
+  --color-danger: var(--ft-danger);
+  --color-warning: var(--ft-warning-text);
+  --color-success: var(--ft-success-text);
+  --color-text: var(--ft-text);
+  --color-text-muted: var(--ft-text-secondary);
+  --color-text-faint: var(--ft-text-tertiary);
+  background: #ffffff;
+  border-color: var(--ft-border);
+  color: var(--ft-text);
+  box-shadow: 0 24px 60px rgba(15,23,42,.22);
+}
+[data-theme="light"] .modal p {
+  color: var(--ft-text-secondary);
+}
+[data-theme="light"] .modal-close {
+  color: var(--ft-text-secondary);
+}
+[data-theme="light"] .modal-close:hover {
+  background: var(--ft-surface);
+  color: var(--ft-text);
+}
+
+[data-theme="light"] .table-wrapper {
+  --color-bg: var(--ft-bg);
+  --color-surface: #ffffff;
+  --color-surface-2: var(--ft-table-head-bg);
+  --color-border: var(--ft-border);
+  --color-primary: var(--ft-accent);
+  --color-primary-h: #075985;
+  --color-accent: #047857;
+  --color-danger: var(--ft-danger);
+  --color-warning: var(--ft-warning-text);
+  --color-success: var(--ft-success-text);
+  --color-text: var(--ft-text);
+  --color-text-muted: var(--ft-text-secondary);
+  --color-text-faint: var(--ft-text-tertiary);
+  border-color: var(--ft-border);
+}
+[data-theme="light"] table {
+  --color-bg: var(--ft-bg);
+  --color-surface: #ffffff;
+  --color-surface-2: var(--ft-table-head-bg);
+  --color-border: var(--ft-border);
+  --color-primary: var(--ft-accent);
+  --color-text: var(--ft-text);
+  --color-text-muted: var(--ft-text-secondary);
+  --color-text-faint: var(--ft-text-tertiary);
+}
+[data-theme="light"] th {
+  color: var(--ft-text-secondary);
+  background: var(--ft-table-head-bg);
+  border-color: var(--ft-border);
+}
+[data-theme="light"] td {
+  color: var(--ft-text);
+  border-color: var(--ft-border);
+}
+[data-theme="light"] tr:hover td {
+  background: rgba(15,23,42,.035);
+}
+[data-theme="light"] .skeleton {
+  background: linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%);
+  background-size: 200% 100%;
+}
+[data-theme="light"] .progress-bar {
+  background: var(--ft-surface);
+}
+[data-theme="light"] .progress-bar-fill {
+  background: linear-gradient(90deg,#0369a1,#1d4ed8);
+}
+
 /* ============================================================
    SIDEBAR + PAGE CONTENT LAYOUT
    ============================================================ */
@@ -1596,7 +2038,7 @@ html[dir="rtl"] .ft-page-content {
 }
 
 .ft-policy-callout,
-.ft-policy-content div[class*="rounded"] {
+.ft-policy-page .ft-policy-contact-card {
   margin-top: 1rem;
   border: 1px solid rgba(45, 212, 191, 0.18) !important;
   border-radius: 16px !important;
@@ -1661,6 +2103,101 @@ html[dir="rtl"] .ft-page-content {
   gap: 0.9rem;
 }
 
+/* Light-mode policy surfaces: legal content keeps its information hierarchy
+   while switching from the former navy-only treatment to clean white cards. */
+[data-theme="light"] .ft-policy-page {
+  background: #f8fafc;
+  color: var(--ft-text);
+}
+
+[data-theme="light"] .ft-policy-hero,
+[data-theme="light"] .ft-policy-card,
+[data-theme="light"] .ft-policy-report {
+  background: #ffffff;
+  border-color: var(--ft-border-strong);
+  box-shadow: 0 12px 34px rgba(15,23,42,.06);
+}
+
+[data-theme="light"] .ft-policy-intro {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: var(--ft-text-secondary);
+}
+
+[data-theme="light"] .ft-policy-back,
+[data-theme="light"] .ft-policy-meta,
+[data-theme="light"] .ft-policy-content a,
+[data-theme="light"] .ft-policy-link {
+  color: var(--ft-accent);
+}
+
+[data-theme="light"] .ft-policy-eyebrow {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #0369a1;
+}
+
+[data-theme="light"] .ft-policy-hero h1,
+[data-theme="light"] .ft-policy-card h2,
+[data-theme="light"] .ft-policy-report h2,
+[data-theme="light"] .ft-policy-content strong {
+  color: var(--ft-text);
+}
+
+[data-theme="light"] .ft-policy-content p,
+[data-theme="light"] .ft-policy-content .text-white,
+[data-theme="light"] .ft-policy-footer p {
+  color: var(--ft-text-secondary);
+}
+
+[data-theme="light"] .ft-policy-content .text-white {
+  color: var(--ft-text) !important;
+}
+
+[data-theme="light"] .ft-policy-subtitle,
+[data-theme="light"] .ft-policy-content,
+[data-theme="light"] .ft-policy-card p,
+[data-theme="light"] .ft-policy-content li {
+  color: var(--ft-text-secondary);
+}
+
+[data-theme="light"] .ft-policy-btn {
+  background: #f8fafc;
+  border-color: var(--ft-border-strong);
+  color: var(--ft-text);
+}
+
+[data-theme="light"] .ft-policy-btn-primary {
+  background: linear-gradient(135deg, #0369a1, #1d4ed8);
+  color: #ffffff;
+}
+
+[data-theme="light"] .ft-policy-callout,
+[data-theme="light"] .ft-policy-page .ft-policy-contact-card {
+  background: #eff6ff !important;
+  border-color: #bfdbfe !important;
+}
+
+[data-theme="light"] .ft-policy-danger {
+  background: linear-gradient(135deg, #fff1f2, #fff7f7);
+  border-color: #fecdd3;
+}
+
+[data-theme="light"] .ft-policy-danger h2 {
+  color: #9f1239;
+}
+
+[data-theme="light"] .ft-policy-bad-list li {
+  background: #ffffff;
+  border-color: #fecdd3;
+  color: #881337;
+}
+
+[data-theme="light"] .ft-policy-footer {
+  border-color: var(--ft-border);
+  color: var(--ft-text-tertiary);
+}
+
 @media (max-width: 900px) {
   .ft-policy-grid,
   .ft-policy-bad-list {
@@ -1695,8 +2232,8 @@ html[dir="rtl"] .ft-page-content {
    ============================================================ */
 .ft-post-detail-page {
   min-height: 100vh;
-  background: #0f172a;
-  color: #f1f5f9;
+  background: var(--ft-bg);
+  color: var(--ft-text);
   font-family: system-ui, sans-serif;
 }
 
@@ -1715,11 +2252,11 @@ html[dir="rtl"] .ft-page-content {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid #1e293b;
+  border: 1px solid var(--ft-border);
   border-radius: 8px;
-  background: #1e293b;
+  background: var(--ft-surface);
   padding: 6px 12px;
-  color: #64748b;
+  color: var(--ft-text-secondary);
   font-size: 13px;
   text-decoration: none;
 }

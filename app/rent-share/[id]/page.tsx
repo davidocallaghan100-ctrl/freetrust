@@ -150,7 +150,7 @@ export default function RentShareDetailPage() {
           <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🔍</div>
           <div style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '0.5rem' }}>Listing not found</div>
           <div style={{ color: 'var(--ft-text-tertiary)', marginBottom: '1.5rem' }}>This item may no longer be available</div>
-          <Link href="/rent-share" style={{ background: '#2dd4bf', color: 'var(--ft-bg)', borderRadius: 8, padding: '0.6rem 1.3rem', fontWeight: 700, textDecoration: 'none', fontSize: '0.9rem' }}>
+          <Link href="/rent-share" style={{ background: 'var(--ft-accent)', color: 'var(--ft-bg)', borderRadius: 8, padding: '0.6rem 1.3rem', fontWeight: 700, textDecoration: 'none', fontSize: '0.9rem' }}>
             Browse listings
           </Link>
         </div>
@@ -164,7 +164,7 @@ export default function RentShareDetailPage() {
   const today = new Date().toISOString().slice(0, 10)
 
   return (
-    <div style={{ minHeight: 'calc(100vh - 58px)', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui', paddingTop: 64 }}>
+    <div className="rent-share-theme" style={{ minHeight: 'calc(100vh - 58px)', background: 'var(--ft-bg)', color: 'var(--ft-text)', fontFamily: 'system-ui', paddingTop: 64 }}>
       {showDeleteModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 9000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px' }}>
           <div style={{ background: 'var(--ft-surface)', border: '1px solid #ef4444', borderRadius: 14, padding: '1.5rem', maxWidth: 420, width: '100%', boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}>
@@ -178,7 +178,7 @@ export default function RentShareDetailPage() {
                 Cancel
               </button>
               <button onClick={handleDelete} disabled={deleting}
-                style={{ padding: '0.5rem 1rem', borderRadius: 8, border: 'none', background: '#ef4444', color: '#fff', cursor: deleting ? 'wait' : 'pointer', fontFamily: 'inherit', fontSize: '0.85rem', fontWeight: 700 }}>
+                 style={{ padding: '0.5rem 1rem', borderRadius: 8, border: 'none', background: 'var(--ft-rs-danger-bg)', color: '#fff', cursor: deleting ? 'wait' : 'pointer', fontFamily: 'inherit', fontSize: '0.85rem', fontWeight: 700 }}>
                 {deleting ? 'Deleting…' : 'Delete'}
               </button>
             </div>
@@ -186,6 +186,8 @@ export default function RentShareDetailPage() {
         </div>
       )}
       <style>{`
+        .rent-share-theme{--ft-rs-positive:#34d399;--ft-rs-teal:#2dd4bf;--ft-rs-purple:#a78bfa;--ft-rs-warning:#fbbf24;--ft-rs-action:#2dd4bf;--ft-rs-action-text:var(--ft-bg);--ft-rs-action-gradient:linear-gradient(135deg,#2dd4bf,#0891b2);--ft-rs-danger-bg:#ef4444}
+        [data-theme="light"] .rent-share-theme{--ft-rs-positive:#15803d;--ft-rs-teal:#0f766e;--ft-rs-purple:#6d28d9;--ft-rs-warning:#a16207;--ft-rs-action:#0369a1;--ft-rs-action-text:#ffffff;--ft-rs-action-gradient:linear-gradient(135deg,#0369a1,#0284c7);--ft-rs-danger-bg:#b91c1c}
         @keyframes spin { to { transform: rotate(360deg); } }
         .rs-detail-grid { display: grid; grid-template-columns: 1fr 340px; gap: 2rem; align-items: start; }
         .rs-detail-right { position: sticky; top: 80px; display: flex; flex-direction: column; gap: 1rem; }
@@ -223,7 +225,7 @@ export default function RentShareDetailPage() {
               <div style={{
                 position: 'absolute', top: 12, right: 12,
                 background: listing.status === 'active' ? 'rgba(52,211,153,0.9)' : 'rgba(248,113,113,0.9)',
-                color: listing.status === 'active' ? 'var(--ft-bg)' : '#fff',
+                color: listing.status === 'active' ? '#0f172a' : '#fff',
                 borderRadius: 999, padding: '4px 12px', fontSize: 12, fontWeight: 700,
               }}>
                 {listing.status === 'active' ? 'Available' : listing.status === 'rented' ? 'Rented' : 'Inactive'}
@@ -232,7 +234,7 @@ export default function RentShareDetailPage() {
             {hasImages && listing.images.length > 1 && (
               <div className="rs-thumb-strip">
                 {listing.images.map((img, i) => (
-                  <button key={i} onClick={() => setActiveImage(i)} style={{ width: 60, height: 60, borderRadius: 8, overflow: 'hidden', border: `2px solid ${i === activeImage ? '#2dd4bf' : 'transparent'}`, padding: 0, cursor: 'pointer', background: 'none' }}>
+                  <button key={i} onClick={() => setActiveImage(i)} style={{ width: 60, height: 60, borderRadius: 8, overflow: 'hidden', border: `2px solid ${i === activeImage ? 'var(--ft-accent)' : 'transparent'}`, padding: 0, cursor: 'pointer', background: 'none' }}>
                     <img src={img} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   </button>
                 ))}
@@ -243,7 +245,7 @@ export default function RentShareDetailPage() {
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
               <div style={{ flex: 1 }}>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: '0.5rem' }}>
-                  <span style={{ background: meta.bg, color: meta.color, border: `1px solid ${meta.color}30`, borderRadius: 999, padding: '2px 10px', fontSize: 12, fontWeight: 600 }}>
+                  <span style={{ background: meta.bg, color: 'var(--ft-accent)', border: '1px solid var(--ft-border-strong)', borderRadius: 999, padding: '2px 10px', fontSize: 12, fontWeight: 600 }}>
                     {meta.emoji} {listing.category}
                   </span>
                 </div>
@@ -265,18 +267,18 @@ export default function RentShareDetailPage() {
               {listing.price_per_week != null && listing.price_per_week > 0 && (
                 <div style={{ background: 'rgba(45,212,191,0.08)', border: '1px solid rgba(45,212,191,0.2)', borderRadius: 10, padding: '10px 16px' }}>
                   <div style={{ fontSize: '0.7rem', color: 'var(--ft-text-faint)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 2 }}>Per Week</div>
-                  <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#2dd4bf' }}>€{listing.price_per_week}</div>
+                  <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--ft-rs-teal)' }}>€{listing.price_per_week}</div>
                 </div>
               )}
               {listing.price_per_month != null && listing.price_per_month > 0 && (
                 <div style={{ background: 'rgba(167,139,250,0.08)', border: '1px solid rgba(167,139,250,0.2)', borderRadius: 10, padding: '10px 16px' }}>
                   <div style={{ fontSize: '0.7rem', color: 'var(--ft-text-faint)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 2 }}>Monthly Budget</div>
-                  <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#a78bfa' }}>€{listing.price_per_month}</div>
+                  <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--ft-rs-purple)' }}>€{listing.price_per_month}</div>
                 </div>
               )}
               {(listing.price_per_day == null || listing.price_per_day === 0) && (listing.price_per_week == null || listing.price_per_week === 0) && (listing.price_per_month == null || listing.price_per_month === 0) && (
                 <div style={{ background: 'rgba(52,211,153,0.08)', border: '1px solid rgba(52,211,153,0.2)', borderRadius: 10, padding: '10px 16px' }}>
-                  <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#34d399' }}>Free to borrow ♻️</div>
+                  <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--ft-rs-positive)' }}>Free to borrow ♻️</div>
                 </div>
               )}
               {listing.deposit != null && listing.deposit > 0 && (
@@ -346,7 +348,7 @@ export default function RentShareDetailPage() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem' }}>
                   <div style={{ fontSize: '0.7rem', color: 'var(--ft-text-faint)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Request to Rent</div>
                   {currentUserId && (
-                    <Link href="/rent-share/my-bookings" style={{ fontSize: '0.72rem', color: '#2dd4bf', textDecoration: 'none', fontWeight: 600 }}>
+                    <Link href="/rent-share/my-bookings" style={{ fontSize: '0.72rem', color: 'var(--ft-rs-teal)', textDecoration: 'none', fontWeight: 600 }}>
                       My bookings →
                     </Link>
                   )}
@@ -359,7 +361,7 @@ export default function RentShareDetailPage() {
                     <div style={{ fontSize: '0.8rem', color: 'var(--ft-text-tertiary)', lineHeight: 1.5 }}>
                       {listing.owner?.full_name ?? 'The owner'} will review your request and get back to you.
                     </div>
-                    <Link href="/rent-share/my-bookings" style={{ display: 'inline-block', marginTop: 12, fontSize: '0.8rem', fontWeight: 700, color: '#2dd4bf', textDecoration: 'none', border: '1px solid rgba(45,212,191,0.3)', borderRadius: 8, padding: '0.45rem 1rem' }}>
+                    <Link href="/rent-share/my-bookings" style={{ display: 'inline-block', marginTop: 12, fontSize: '0.8rem', fontWeight: 700, color: 'var(--ft-rs-teal)', textDecoration: 'none', border: '1px solid rgba(45,212,191,0.3)', borderRadius: 8, padding: '0.45rem 1rem' }}>
                       View my request →
                     </Link>
                   </div>
@@ -370,7 +372,7 @@ export default function RentShareDetailPage() {
                       <input
                         type="date" value={fromDate} min={today}
                         onChange={e => setFromDate(e.target.value)}
-                         style={{ width: '100%', boxSizing: 'border-box', background: 'var(--ft-bg)', border: '1px solid var(--ft-border-strong)', borderRadius: 8, padding: '8px 12px', fontSize: 16, color: 'var(--ft-text)', outline: 'none', fontFamily: 'inherit', colorScheme: 'dark' }}
+                         style={{ width: '100%', boxSizing: 'border-box', background: 'var(--ft-bg)', border: '1px solid var(--ft-border-strong)', borderRadius: 8, padding: '8px 12px', fontSize: 16, color: 'var(--ft-text)', outline: 'none', fontFamily: 'inherit' }}
                       />
                     </div>
                     <div>
@@ -378,7 +380,7 @@ export default function RentShareDetailPage() {
                       <input
                         type="date" value={toDate} min={fromDate || today}
                         onChange={e => setToDate(e.target.value)}
-                         style={{ width: '100%', boxSizing: 'border-box', background: 'var(--ft-bg)', border: '1px solid var(--ft-border-strong)', borderRadius: 8, padding: '8px 12px', fontSize: 16, color: 'var(--ft-text)', outline: 'none', fontFamily: 'inherit', colorScheme: 'dark' }}
+                         style={{ width: '100%', boxSizing: 'border-box', background: 'var(--ft-bg)', border: '1px solid var(--ft-border-strong)', borderRadius: 8, padding: '8px 12px', fontSize: 16, color: 'var(--ft-text)', outline: 'none', fontFamily: 'inherit' }}
                       />
                     </div>
                     <div>
@@ -396,7 +398,7 @@ export default function RentShareDetailPage() {
                       </div>
                     )}
                     {listing.status !== 'active' && (
-                      <div style={{ background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.3)', borderRadius: 8, padding: '8px 12px', color: '#fbbf24', fontSize: '0.8rem' }}>
+                      <div style={{ background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.3)', borderRadius: 8, padding: '8px 12px', color: 'var(--ft-rs-warning)', fontSize: '0.8rem' }}>
                         This item is currently not available
                       </div>
                     )}
@@ -404,9 +406,9 @@ export default function RentShareDetailPage() {
                       type="submit"
                       disabled={requesting || listing.status !== 'active'}
                       style={{
-                        background: listing.status !== 'active' || requesting ? 'var(--ft-surface)' : 'linear-gradient(135deg,#2dd4bf,#0891b2)',
+                        background: listing.status !== 'active' || requesting ? 'var(--ft-surface)' : 'var(--ft-rs-action-gradient)',
                         border: 'none', borderRadius: 10, padding: '11px 0', fontSize: 14, fontWeight: 700,
-                        color: listing.status !== 'active' || requesting ? 'var(--ft-text-faint)' : 'var(--ft-bg)',
+                        color: listing.status !== 'active' || requesting ? 'var(--ft-text-faint)' : 'var(--ft-rs-action-text)',
                         cursor: listing.status !== 'active' || requesting ? 'not-allowed' : 'pointer',
                         fontFamily: 'inherit',
                       }}>
@@ -414,7 +416,7 @@ export default function RentShareDetailPage() {
                     </button>
                     {!currentUserId && (
                       <div style={{ fontSize: '0.75rem', color: 'var(--ft-text-faint)', textAlign: 'center' }}>
-                        <Link href={`/login?next=/rent-share/${id}`} style={{ color: '#2dd4bf', textDecoration: 'none' }}>Log in</Link> or <Link href="/register" style={{ color: '#2dd4bf', textDecoration: 'none' }}>create an account</Link> to send a request
+                        <Link href={`/login?next=/rent-share/${id}`} style={{ color: 'var(--ft-rs-teal)', textDecoration: 'none' }}>Log in</Link> or <Link href="/register" style={{ color: 'var(--ft-rs-teal)', textDecoration: 'none' }}>create an account</Link> to send a request
                       </div>
                     )}
                   </form>
@@ -431,7 +433,7 @@ export default function RentShareDetailPage() {
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                       background: 'rgba(52,211,153,0.1)', border: '1px solid rgba(52,211,153,0.3)',
-                      color: '#34d399', borderRadius: 10, padding: '10px 0', fontSize: 14, fontWeight: 700,
+                      color: 'var(--ft-rs-positive)', borderRadius: 10, padding: '10px 0', fontSize: 14, fontWeight: 700,
                       textDecoration: 'none', width: '100%',
                     }}
                   >
@@ -441,7 +443,7 @@ export default function RentShareDetailPage() {
                     href={`/rent-share/${id}/edit`}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                      background: 'linear-gradient(135deg,#2dd4bf,#0891b2)', color: 'var(--ft-bg)',
+                      background: 'var(--ft-rs-action-gradient)', color: 'var(--ft-rs-action-text)',
                       borderRadius: 10, padding: '10px 0', fontSize: 14, fontWeight: 700,
                       textDecoration: 'none', width: '100%',
                     }}
@@ -453,7 +455,7 @@ export default function RentShareDetailPage() {
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                       background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)',
-                      color: '#ef4444', borderRadius: 10, padding: '10px 0', fontSize: 14, fontWeight: 700,
+                      color: 'var(--ft-danger)', borderRadius: 10, padding: '10px 0', fontSize: 14, fontWeight: 700,
                       cursor: 'pointer', fontFamily: 'inherit', width: '100%',
                     }}
                   >

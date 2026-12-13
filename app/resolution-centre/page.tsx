@@ -77,9 +77,9 @@ export default function ResolutionCentrePage() {
         )}
 
         {!loading && error && (
-          <div role="alert" style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.28)', borderRadius: 16, padding: '1.25rem', color: '#fca5a5' }}>
+          <div role="alert" style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.28)', borderRadius: 16, padding: '1.25rem', color: 'var(--ft-danger)' }}>
             <div style={{ fontWeight: 800, marginBottom: 6 }}>Couldn&apos;t load the Resolution Centre</div>
-            <div style={{ fontSize: 13, lineHeight: 1.5, color: '#fecaca' }}>{error}</div>
+            <div style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--ft-danger)' }}>{error}</div>
             <button type="button" onClick={() => void loadDisputes()} style={{ marginTop: 14, background: 'rgba(56,189,248,0.12)', color: 'var(--ft-accent)', border: '1px solid rgba(56,189,248,0.3)', borderRadius: 9, padding: '0.55rem 0.9rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
               Retry
             </button>
@@ -110,7 +110,7 @@ export default function ResolutionCentrePage() {
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                         <h2 style={{ margin: 0, fontSize: 16, overflow: 'hidden', textOverflow: 'ellipsis' }}>{dispute.order?.title || 'Order dispute'}</h2>
-                        <span style={{ background: 'rgba(248,113,113,0.12)', color: '#fca5a5', borderRadius: 999, padding: '3px 8px', fontSize: 11, fontWeight: 800, textTransform: 'capitalize' }}>{statusLabel}</span>
+                        <span style={{ background: 'rgba(248,113,113,0.12)', color: 'var(--ft-danger)', borderRadius: 999, padding: '3px 8px', fontSize: 11, fontWeight: 800, textTransform: 'capitalize' }}>{statusLabel}</span>
                       </div>
                       <div style={{ marginTop: 5, color: 'var(--ft-text-tertiary)', fontSize: 12 }}>
                         {formatAmount(dispute.order?.amount)} · Opened {formatDate(dispute.created_at)}
@@ -127,7 +127,7 @@ export default function ResolutionCentrePage() {
                     <Link href={`/orders/${dispute.order_id}`} style={{ flex: '1 1 140px', textAlign: 'center', textDecoration: 'none', background: 'rgba(56,189,248,0.1)', color: 'var(--ft-accent)', border: '1px solid rgba(56,189,248,0.25)', borderRadius: 9, padding: '0.6rem 0.75rem', fontSize: 12, fontWeight: 800 }}>
                       Open Order
                     </Link>
-                    <Link href={`/orders/${dispute.order_id}/dispute`} style={{ flex: '1 1 140px', textAlign: 'center', textDecoration: 'none', background: 'rgba(248,113,113,0.1)', color: '#fca5a5', border: '1px solid rgba(248,113,113,0.25)', borderRadius: 9, padding: '0.6rem 0.75rem', fontSize: 12, fontWeight: 800 }}>
+                    <Link href={`/orders/${dispute.order_id}/dispute`} style={{ flex: '1 1 140px', textAlign: 'center', textDecoration: 'none', background: 'rgba(248,113,113,0.1)', color: 'var(--ft-danger)', border: '1px solid rgba(248,113,113,0.25)', borderRadius: 9, padding: '0.6rem 0.75rem', fontSize: 12, fontWeight: 800 }}>
                       Continue Dispute
                     </Link>
                   </div>
