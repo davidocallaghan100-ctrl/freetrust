@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import SearchBar from '@/components/SearchBar'
 import { useTranslations } from 'next-intl'
 import { useCurrency } from '@/context/CurrencyContext'
@@ -194,13 +193,6 @@ const screenshots = {
   community: '/landing-assets/community-mobile.png',
 }
 
-const HUMAN_COMMUNITY_PHOTOS = {
-  designers: '/landing-assets/community-designers.webp',
-  maker: '/landing-assets/local-maker-market.webp',
-  market: '/landing-assets/local-market-stall.webp',
-  gathering: '/landing-assets/community-gathering.webp',
-} as const
-
 // These are intentionally lightweight visual fallbacks, not fake listing
 // photos. The old fallback reused the full Services mobile screenshot for
 // every card, which made unrelated cards all appear to show the same listing.
@@ -371,18 +363,6 @@ function LegacyTopDesign({
                 {t('subtitle')}
               </p>
 
-              <Image
-                className="ft-human-hero-photo"
-                src={HUMAN_COMMUNITY_PHOTOS.designers}
-                alt=""
-                aria-hidden="true"
-                width={1200}
-                height={800}
-                sizes="(max-width: 768px) calc(100vw - 32px), 560px"
-                loading="lazy"
-                decoding="async"
-              />
-
               <div style={{ width: '100%', marginTop: 2 }}>
                 <SearchBar
                   variant="page"
@@ -428,26 +408,6 @@ function LegacyTopDesign({
             </div>
           </div>
         </div>
-        <section className="ft-human-community" aria-label={t('realPeople')}>
-          <div className="ft-human-mobile-label" aria-hidden="true">
-            <span className="ft-human-mobile-label-icon">✓</span>
-            <strong>{t('realPeople')}</strong>
-          </div>
-          <div className="ft-human-photo-grid" aria-hidden="true">
-            <div className="ft-human-photo-card ft-human-photo-card--desktop-only">
-              <Image src={HUMAN_COMMUNITY_PHOTOS.designers} alt="" width={1200} height={800} sizes="(max-width: 768px) 0px, (max-width: 1100px) 33vw, 350px" loading="lazy" decoding="async" />
-            </div>
-            <div className="ft-human-photo-card">
-              <Image src={HUMAN_COMMUNITY_PHOTOS.maker} alt="" width={1200} height={800} sizes="(max-width: 768px) 50vw, (max-width: 1100px) 33vw, 350px" loading="lazy" decoding="async" />
-            </div>
-            <div className="ft-human-photo-card ft-human-photo-card--mobile-only">
-              <Image src={HUMAN_COMMUNITY_PHOTOS.market} alt="" width={1200} height={800} sizes="(max-width: 768px) 50vw, 0px" loading="lazy" decoding="async" />
-            </div>
-            <div className="ft-human-photo-card ft-human-photo-card--mobile-wide">
-              <Image src={HUMAN_COMMUNITY_PHOTOS.gathering} alt="" width={1200} height={800} sizes="(max-width: 768px) calc(100vw - 32px), 350px" loading="lazy" decoding="async" />
-            </div>
-          </div>
-        </section>
       </div>
 
       {featuredServices.length > 0 && (
@@ -720,13 +680,6 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
         .lp-sec { padding: 3.5rem 1.25rem; max-width: 1100px; margin: 0 auto; }
         .ft-container { max-width: 1180px; margin: 0 auto; padding-left: 34px; padding-right: 34px; }
         .ft-section { padding: 92px 0; position: relative; overflow: hidden; }
-        .ft-human-hero-photo { display:none; width:100%; max-width:560px; aspect-ratio:1.5; object-fit:cover; border-radius:24px; border:1px solid rgba(127,247,255,.16); box-shadow:0 20px 48px rgba(0,0,0,.28); }
-        .ft-human-community { max-width:1100px; margin:1.75rem auto 0; padding:0 1.25rem; }
-        .ft-human-mobile-label { display:none; }
-        .ft-human-photo-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
-        .ft-human-photo-card { min-width:0; aspect-ratio:1.62; overflow:hidden; border:1px solid rgba(127,247,255,.16); border-radius:20px; background:#111827; box-shadow:0 18px 44px rgba(0,0,0,.22); }
-        .ft-human-photo-card img { display:block; width:100%; height:100%; object-fit:cover; }
-        .ft-human-photo-card--mobile-only { display:none; }
         .ft-phone { position: relative; width: 246px; height: 508px; border-radius: 42px; padding: 12px; background: linear-gradient(145deg,#243044,#050814); box-shadow: 0 34px 80px rgba(0,0,0,.56), inset 0 0 0 1px rgba(255,255,255,.08); overflow: hidden; }
         .ft-phone-left { transform: perspective(1000px) rotateY(-13deg) rotateZ(3deg); }
         .ft-phone-right { transform: perspective(1000px) rotateY(13deg) rotateZ(-3deg); }
@@ -775,15 +728,6 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
           .hero-globe-stack { margin-bottom: -1.4rem !important; }
           .hero-frameless-logo { width: 118px !important; margin-top: -1.1rem !important; }
           .hero-text { align-items: center !important; }
-          .ft-human-hero-photo { display:block; width:100%; max-width:560px; margin:0.3rem 0 0.25rem; aspect-ratio:1.42; border-radius:22px; }
-          .ft-human-community { margin-top:1.5rem; padding-left:1rem; padding-right:1rem; }
-          .ft-human-mobile-label { display:flex; align-items:center; gap:14px; min-height:68px; margin-bottom:14px; padding:12px 16px; border:1px solid rgba(127,247,255,.17); border-radius:18px; background:linear-gradient(135deg,rgba(17,34,55,.96),rgba(12,25,43,.9)); color:#f8fafc; font-size:15px; line-height:1.4; }
-          .ft-human-mobile-label-icon { display:grid; place-items:center; width:42px; height:42px; flex:0 0 42px; border-radius:14px; color:#8cefff; background:rgba(0,194,203,.13); border:1px solid rgba(0,194,203,.28); font-size:22px; font-weight:900; }
-          .ft-human-photo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-          .ft-human-photo-card { aspect-ratio:1.08; border-radius:16px; }
-          .ft-human-photo-card--desktop-only { display:none; }
-          .ft-human-photo-card--mobile-only { display:block; }
-          .ft-human-photo-card--mobile-wide { grid-column:1 / -1; aspect-ratio:2.15; }
           .hero-cta { flex-direction: column !important; width: 100% !important; }
           .hero-cta a, .hero-cta button { width: 100% !important; text-align: center; justify-content: center; }
           .stats-grid { grid-template-columns: repeat(2,1fr) !important; gap: 0.6rem !important; }
