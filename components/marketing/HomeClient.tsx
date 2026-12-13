@@ -59,6 +59,7 @@ type FeaturedService = {
   tags: string[]
   grad: string
 }
+type ServicePriceFormatter = ReturnType<typeof useCurrency>['format']
 
 type ServicePreviewCard = {
   type: 'service'
@@ -292,6 +293,8 @@ function TrustWorldMap() {
 
 function LegacyTopDesign({
   initialCounts,
+  featuredServices,
+  format,
   stats,
   members,
   membersThisWeek,
@@ -302,6 +305,8 @@ function LegacyTopDesign({
   trustHolders,
 }: {
   initialCounts: HomeClientProps['initialCounts']
+  featuredServices: FeaturedService[]
+  format: ServicePriceFormatter
   stats: StatsData | null
   members: number
   membersThisWeek: number
@@ -404,6 +409,33 @@ function LegacyTopDesign({
           </div>
         </div>
       </div>
+
+      {featuredServices.length > 0 && (
+        <section style={{ background: '#0a0f1e', borderBottom: '1px solid rgba(0,194,203,.08)', padding: '20px 0' }}>
+          <div className="ft-container">
+            <SectionHeader eyebrow={t('featuredServices.eyebrow')} title={t('featuredServices.title')}>
+              {t('featuredServices.description')}
+            </SectionHeader>
+            <div className="ft-hscroll">
+              {featuredServices.slice(0, 12).map(s => (
+                <Link
+                  key={s.id}
+                  href={`/services/${s.id}`}
+                  className="ft-card-hover"
+                  style={{ flexShrink: 0, width: 260, textDecoration: 'none', color: '#fff', background: CARD, border: '1px solid #1e293b', borderRadius: 18, overflow: 'hidden' }}
+                >
+                  <div style={{ height: 150, background: s.coverImage ? `url(${s.coverImage}) center/cover` : s.grad }} />
+                  <div style={{ padding: 16 }}>
+                    <strong>{s.title}</strong>
+                    <p style={{ margin: '8px 0', color: SLATE, fontSize: 13 }}>{s.provider}</p>
+                    <span style={{ color: TEAL, fontWeight: 850 }}>{format(s.price, s.currency as 'GBP' | 'EUR' | 'USD')}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ── 4. STATS BAR ── */}
       <div style={{ background: 'rgba(56,189,248,0.03)', borderBottom: '1px solid rgba(56,189,248,0.08)' }}>
@@ -565,7 +597,7 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
   }, [fetchStats])
 
   useEffect(() => {
-    void fetchJsonWithTimeout<FeaturedService[]>('/api/listings/featured', []).then(setFeaturedServices)
+    void fetchJsonWithTimeout<FeaturedService[]>('/api/listings/featured?limit=12', []).then(setFeaturedServices)
     void fetchJsonWithTimeout<HomeEvent[]>('/api/landing/events-preview?limit=6', []).then(setHomeEvents)
     void fetchJsonWithTimeout<HomeJob[]>('/api/landing/jobs-preview?limit=6', []).then(setHomeJobs)
     void fetchJsonWithTimeout<{ listings?: HomeRentShare[] }>('/api/rent-share?limit=6', { listings: [] }).then(d => setHomeRentShare((d.listings ?? []).slice(0, 6)))
@@ -763,6 +795,8 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
 
       <LegacyTopDesign
         initialCounts={initialCounts}
+        featuredServices={featuredServices}
+        format={format}
         stats={stats}
         members={tm}
         membersThisWeek={tw}
@@ -1061,17 +1095,6 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
           <div className="ft-feature-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16 }}>{howItWorksSteps.map(([icon, title, desc]) => <div key={title} className="ft-card-hover" style={{ background: CARD, border: '1px solid #1e293b', borderRadius: 16, padding: 22 }}><div style={{ fontSize: 28, marginBottom: 12 }}>{icon}</div><strong>{title}</strong><p style={{ color: SLATE, lineHeight: 1.65, margin: '10px 0 0', fontSize: 14 }}>{desc}</p></div>)}</div>
         </div>
       </section>
-
-      {featuredServices.length > 0 && (
-        <section className="ft-section" style={{ background: '#0a0f1e', borderBottom: '1px solid rgba(0,194,203,.08)' }}>
-          <div className="ft-container">
-            <SectionHeader eyebrow={t('featuredServices.eyebrow')} title={t('featuredServices.title')}>{t('featuredServices.description')}</SectionHeader>
-            <div className="ft-hscroll">
-              {featuredServices.slice(0, 5).map(s => <Link key={s.id} href={`/services/${s.id}`} className="ft-card-hover" style={{ flexShrink: 0, width: 260, textDecoration: 'none', color: '#fff', background: CARD, border: '1px solid #1e293b', borderRadius: 18, overflow: 'hidden' }}><div style={{ height: 150, background: s.coverImage ? `url(${s.coverImage}) center/cover` : s.grad }} /><div style={{ padding: 16 }}><strong>{s.title}</strong><p style={{ margin: '8px 0', color: SLATE, fontSize: 13 }}>{s.provider}</p><span style={{ color: TEAL, fontWeight: 850 }}>{format(s.price, s.currency as 'GBP' | 'EUR' | 'USD')}</span></div></Link>)}
-            </div>
-          </div>
-        </section>
-      )}
 
       <section className="ft-section" style={{ background: '#081020', borderBottom: '1px solid rgba(0,194,203,.08)' , color: '#fff' }}>
         <div className="ft-container" style={{ maxWidth: 860 }}>

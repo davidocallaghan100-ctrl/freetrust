@@ -10,14 +10,20 @@ const GRADS = [
   'linear-gradient(135deg,#fbbf24,#d97706)',
   'linear-gradient(135deg,#fb923c,#ea580c)',
 ]
+const DEFAULT_FEATURED_LIMIT = 8
+const MAX_FEATURED_LIMIT = 12
 
 function gradForTitle(title: string): string {
   const idx = title.split('').reduce((a, c) => a + c.charCodeAt(0), 0) % GRADS.length
   return GRADS[idx]
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const requestedLimit = Number(new URL(request.url).searchParams.get('limit'))
+    const limit = Number.isSafeInteger(requestedLimit) && requestedLimit > 0
+      ? Math.min(requestedLimit, MAX_FEATURED_LIMIT)
+      : DEFAULT_FEATURED_LIMIT
     const supabase = await createClient()
     const { data, error } = await supabase
       .from('listings')
@@ -25,7 +31,7 @@ export async function GET() {
       .eq('product_type', 'service')
       .eq('status', 'active')
       .order('review_count', { ascending: false })
-      .limit(8)
+      .limit(limit)
 
     if (error || !data) {
       return NextResponse.json([], { status: 200 })
