@@ -23,6 +23,7 @@ import type { MemoryRecord, StoryAuthorGroup } from '@/types/stories'
 import { normalizeServicePackages } from '@/lib/service-packages'
 
 const PROFILE_POSTS_PAGE_SIZE = 12
+const PROFILE_PHOTO_GRID_PAGE_SIZE = 18
 
 interface Profile {
   id: string
@@ -601,6 +602,9 @@ export default function ProfilePage() {
   const [profilePhotoGridPosts, setProfilePhotoGridPosts] = useState<FeedPost[]>([])
   const [profilePhotoGridLoading, setProfilePhotoGridLoading] = useState(false)
   const [profilePhotoGridLoaded, setProfilePhotoGridLoaded] = useState(false)
+  const [profilePhotoGridError, setProfilePhotoGridError] = useState<string | null>(null)
+  const [profilePhotoGridHasMore, setProfilePhotoGridHasMore] = useState(false)
+  const [profilePhotoGridPage, setProfilePhotoGridPage] = useState(0)
   const [bonusAwarded, setBonusAwarded] = useState(false)
   const [toast, setToast] = useState('')
   const [isOwnProfile, setIsOwnProfile] = useState(true)
@@ -625,6 +629,9 @@ export default function ProfilePage() {
   const coverInputRef = useRef<HTMLInputElement>(null)
   const profilePostsLoadingRef = useRef(false)
   const profilePostsRequestGenerationRef = useRef(0)
+  const profilePhotoGridLoadingRef = useRef(false)
+  const profilePhotoGridRequestGenerationRef = useRef(0)
+  const profilePhotoGridLoadMoreRef = useRef<HTMLDivElement>(null)
   // Ref on the edit form's outer card so we can scroll it into view
   // when the user clicks Edit. Without this, the form renders ~830px
   // below the Edit button (below the cover photo, avatar block,
@@ -876,20 +883,49 @@ export default function ProfilePage() {
     setMemoryDeleteConfirmId(null)
   }, [])
 
-  const loadProfilePhotoGrid = useCallback(async (userId: string) => {
-    if (profilePhotoGridLoaded || profilePhotoGridLoading) return
+  const loadProfilePhotoGrid = useCallback(async (userId: string, page = 1, append = false) => {
+    if (profilePhotoGridLoadingRef.current || (append && !profilePhotoGridHasMore) || (!append && profilePhotoGridLoaded)) return
+    profilePhotoGridLoadingRef.current = true
     setProfilePhotoGridLoading(true)
+    setProfilePhotoGridError(null)
+    const requestGeneration = profilePhotoGridRequestGenerationRef.current
     try {
-      const res = await fetch(`/api/feed/posts?authorId=${encodeURIComponent(userId)}&filter=media&limit=18`, { cache: 'no-store' })
-      if (res.ok) {
-        const data = await res.json() as { posts?: FeedPost[] }
-        setProfilePhotoGridPosts((data.posts ?? []).filter(post => getMediaUrlsFromPost(post).length > 0).slice(0, 18))
-        setProfilePhotoGridLoaded(true)
+      const params = new URLSearchParams({
+        authorId: userId,
+        filter: 'media',
+        page: String(page),
+        limit: String(PROFILE_PHOTO_GRID_PAGE_SIZE),
+      })
+      const res = await fetch(`/api/feed/posts?${params.toString()}`, { cache: 'no-store' })
+      if (!res.ok) throw new Error('Profile media request failed')
+      const data = await res.json() as { posts?: FeedPost[]; hasMore?: boolean }
+      if (requestGeneration !== profilePhotoGridRequestGenerationRef.current) return
+      const nextPosts = (data.posts ?? []).filter(post => getMediaUrlsFromPost(post).length > 0)
+      setProfilePhotoGridPosts(current => {
+        if (!append) return nextPosts
+        const merged = [...current]
+        const existingIds = new Set(current.map(post => post.id))
+        for (const post of nextPosts) {
+          if (existingIds.has(post.id)) continue
+          existingIds.add(post.id)
+          merged.push(post)
+        }
+        return merged
+      })
+      setProfilePhotoGridPage(page)
+      setProfilePhotoGridHasMore(data.hasMore === true)
+      setProfilePhotoGridLoaded(true)
+    } catch {
+      if (requestGeneration === profilePhotoGridRequestGenerationRef.current) {
+        setProfilePhotoGridError('Could not load photo and video posts. Please try again.')
       }
-    } catch { /* non-critical */ } finally {
-      setProfilePhotoGridLoading(false)
+    } finally {
+      if (requestGeneration === profilePhotoGridRequestGenerationRef.current) {
+        profilePhotoGridLoadingRef.current = false
+        setProfilePhotoGridLoading(false)
+      }
     }
-  }, [profilePhotoGridLoaded, profilePhotoGridLoading])
+  }, [profilePhotoGridHasMore, profilePhotoGridLoaded])
 
   const loadConnections = useCallback(async (userId: string) => {
     if (connectionsLoaded || connectionsLoading) return
@@ -1114,6 +1150,11 @@ export default function ProfilePage() {
     profilePostsLoadingRef.current = false
     setProfilePostsLoading(false)
     setProfilePhotoGridPosts([])
+    setProfilePhotoGridHasMore(false)
+    setProfilePhotoGridPage(0)
+    setProfilePhotoGridError(null)
+    profilePhotoGridRequestGenerationRef.current += 1
+    profilePhotoGridLoadingRef.current = false
     setFollowers([])
     setFollowing([])
     setActivityFeedItems([])
@@ -1261,6 +1302,23 @@ export default function ProfilePage() {
     if (!displayedProfileId || profilePostsLoading || !profilePostsHasMore) return
     void loadProfilePosts(displayedProfileId, profilePostsPage + 1, true)
   }, [displayedProfileId, loadProfilePosts, profilePostsHasMore, profilePostsLoading, profilePostsPage])
+
+  const loadMoreProfilePhotoGrid = useCallback(() => {
+    if (!displayedProfileId || profilePhotoGridLoading || !profilePhotoGridHasMore) return
+    void loadProfilePhotoGrid(displayedProfileId, profilePhotoGridPage + 1, true)
+  }, [displayedProfileId, loadProfilePhotoGrid, profilePhotoGridHasMore, profilePhotoGridLoading, profilePhotoGridPage])
+
+  useEffect(() => {
+    if (!profilePhotoGridHasMore || profilePhotoGridLoading || profilePhotoGridError || typeof IntersectionObserver === 'undefined') return
+    const target = profilePhotoGridLoadMoreRef.current
+    if (!target) return
+
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) loadMoreProfilePhotoGrid()
+    }, { rootMargin: '320px 0px' })
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [loadMoreProfilePhotoGrid, profilePhotoGridError, profilePhotoGridHasMore, profilePhotoGridLoading])
 
   useEffect(() => {
     if (!displayedProfileId) return
@@ -1573,7 +1631,6 @@ export default function ProfilePage() {
   const photoGridTiles = profilePhotoGridPosts
     .map(post => ({ post, urls: getMediaUrlsFromPost(post) }))
     .filter(item => item.urls.length > 0)
-    .slice(0, 18)
 
   const activityIcon: Record<string, string> = {
     post: '📝',
@@ -2015,7 +2072,7 @@ export default function ProfilePage() {
 
         {activeTab === 'overview' && (
           <>
-        {(profilePhotoGridLoading || photoGridTiles.length > 0 || isOwnProfile) && (
+        {(profilePhotoGridLoading || profilePhotoGridError || photoGridTiles.length > 0 || isOwnProfile) && (
           <div className="profile-card profile-photo-grid-card" style={{ padding: photoGridTiles.length > 0 ? 0 : '1rem' }}>
             <div className="profile-photo-grid-actions">
                 {photoGridTiles.length > 0 && (
@@ -2029,38 +2086,80 @@ export default function ProfilePage() {
                   </Link>
                 )}
             </div>
-            {profilePhotoGridLoading ? (
+            {profilePhotoGridLoading && photoGridTiles.length === 0 ? (
               <div className="profile-photo-grid" style={{ padding: photoGridTiles.length > 0 ? 0 : '1rem 0 0' }}>
                 {Array.from({ length: 9 }).map((_, index) => (
                   <div key={index} className="profile-photo-tile" style={{ background: 'linear-gradient(135deg,rgba(30,41,59,0.9),rgba(15,23,42,0.92))' }} />
                 ))}
               </div>
             ) : photoGridTiles.length > 0 ? (
-              <div className="profile-photo-grid">
-                {photoGridTiles.map(({ post, urls }) => {
-                  const isVideoPost = post.media_type === 'video' || (post.media_type ?? '').startsWith('video/') || post.type === 'video' || post.type === 'short'
-                  const mediaAlt = post.title ?? post.content?.slice(0, 80) ?? (isVideoPost ? 'Video post' : 'Photo post')
-                  return (
-                  <Link key={post.id} href={`/feed/${post.id}`} aria-label={isVideoPost ? 'Open video post' : 'Open photo post'} className="profile-photo-tile">
-                    {isVideoPost ? (
-                      <ProfileVideoThumbnail src={urls[0]} alt={mediaAlt} />
-                    ) : (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img src={urls[0]} alt={mediaAlt} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    )}
-                    {isVideoPost && (
-                      <span aria-hidden="true" style={{ position: 'absolute', top: 7, left: 7, width: 24, height: 24, borderRadius: 7, background: 'rgba(2,6,23,0.72)', border: '1px solid rgba(248,250,252,0.65)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#f8fafc', fontSize: 12, fontWeight: 900, boxShadow: '0 6px 16px rgba(0,0,0,0.35)' }}>
-                        ▶
-                      </span>
-                    )}
-                    {urls.length > 1 && !isVideoPost && (
-                      <span aria-label={`${urls.length} photos`} style={{ position: 'absolute', top: 7, right: 7, width: 20, height: 20, borderRadius: 6, background: 'rgba(2,6,23,0.72)', border: '1px solid rgba(248,250,252,0.65)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#f8fafc', fontSize: 12, fontWeight: 900, boxShadow: '0 6px 16px rgba(0,0,0,0.35)' }}>
-                        ▣
-                      </span>
-                    )}
-                  </Link>
-                  )
-                })}
+              <>
+                <div className="profile-photo-grid">
+                  {photoGridTiles.map(({ post, urls }) => {
+                    const isVideoPost = post.media_type === 'video' || (post.media_type ?? '').startsWith('video/') || post.type === 'video' || post.type === 'short'
+                    const mediaAlt = post.title ?? post.content?.slice(0, 80) ?? (isVideoPost ? 'Video post' : 'Photo post')
+                    return (
+                    <Link key={post.id} href={`/feed/${post.id}`} aria-label={isVideoPost ? 'Open video post' : 'Open photo post'} className="profile-photo-tile">
+                      {isVideoPost ? (
+                        <ProfileVideoThumbnail src={urls[0]} alt={mediaAlt} />
+                      ) : (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img src={urls[0]} alt={mediaAlt} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                      )}
+                      {isVideoPost && (
+                        <span aria-hidden="true" style={{ position: 'absolute', top: 7, left: 7, width: 24, height: 24, borderRadius: 7, background: 'rgba(2,6,23,0.72)', border: '1px solid rgba(248,250,252,0.65)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#f8fafc', fontSize: 12, fontWeight: 900, boxShadow: '0 6px 16px rgba(0,0,0,0.35)' }}>
+                          ▶
+                        </span>
+                      )}
+                      {urls.length > 1 && !isVideoPost && (
+                        <span aria-label={`${urls.length} photos`} style={{ position: 'absolute', top: 7, right: 7, width: 20, height: 20, borderRadius: 6, background: 'rgba(2,6,23,0.72)', border: '1px solid rgba(248,250,252,0.65)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#f8fafc', fontSize: 12, fontWeight: 900, boxShadow: '0 6px 16px rgba(0,0,0,0.35)' }}>
+                          ▣
+                        </span>
+                      )}
+                    </Link>
+                    )
+                  })}
+                </div>
+                {profilePhotoGridHasMore && (
+                  <div ref={profilePhotoGridLoadMoreRef} aria-hidden="true" style={{ height: 1 }} />
+                )}
+                {profilePhotoGridError && (
+                  <div role="alert" style={{ padding: '0.8rem 1rem 0', color: 'var(--ft-text-secondary)', fontSize: '0.8rem', textAlign: 'center' }}>
+                    {profilePhotoGridError}
+                  </div>
+                )}
+                {(profilePhotoGridHasMore || profilePhotoGridError) && (
+                  <div style={{ display: 'flex', justifyContent: 'center', padding: '0.85rem 1rem 1rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (profilePhotoGridLoaded) loadMoreProfilePhotoGrid()
+                        else if (displayedProfileId) void loadProfilePhotoGrid(displayedProfileId)
+                      }}
+                      disabled={profilePhotoGridLoading}
+                      aria-live="polite"
+                      style={{ minHeight: 44, padding: '0.55rem 1.1rem', border: '1px solid var(--ft-border-strong)', borderRadius: 10, background: 'var(--ft-surface)', color: 'var(--ft-accent)', font: 'inherit', fontSize: 13, fontWeight: 750, cursor: profilePhotoGridLoading ? 'wait' : 'pointer', opacity: profilePhotoGridLoading ? 0.7 : 1 }}
+                    >
+                      {profilePhotoGridLoading
+                        ? 'Loading more photos…'
+                        : profilePhotoGridError
+                          ? profilePhotoGridLoaded ? 'Retry loading more' : 'Retry loading photos'
+                          : 'Load more photos'}
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : profilePhotoGridError ? (
+              <div style={{ padding: '1.5rem 1rem', textAlign: 'center' }}>
+                <div role="alert" style={{ color: 'var(--ft-text-secondary)', fontSize: '0.82rem', lineHeight: 1.5 }}>{profilePhotoGridError}</div>
+                <button
+                  type="button"
+                  onClick={() => displayedProfileId && void loadProfilePhotoGrid(displayedProfileId)}
+                  disabled={profilePhotoGridLoading}
+                  style={{ minHeight: 44, marginTop: '0.75rem', padding: '0.5rem 1rem', border: '1px solid var(--ft-border-strong)', borderRadius: 10, background: 'var(--ft-surface)', color: 'var(--ft-accent)', font: 'inherit', fontSize: 13, fontWeight: 750, cursor: profilePhotoGridLoading ? 'wait' : 'pointer' }}
+                >
+                  Retry loading photos
+                </button>
               </div>
             ) : isOwnProfile ? (
               <div style={{ padding: '2.25rem 1rem', textAlign: 'center' }}>
