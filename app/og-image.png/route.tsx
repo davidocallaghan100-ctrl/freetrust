@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og'
 
 export const runtime = 'edge'
 
-const LOGO_URL = 'https://freetrust.co/icons/icon-512x512.png'
+const LOGO_URL = 'https://freetrust.co/icons/freetrust-rings-icon-512-20261213.png'
 
 // GET /og-image.png — branded social share image (1200x630, served at the
 // exact URL the user specified so deep-links and external references stay

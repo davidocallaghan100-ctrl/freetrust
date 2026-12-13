@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server'
 
 export const runtime = 'edge'
 
-const LOGO_URL = 'https://freetrust.co/icons/icon-512x512.png'
+const LOGO_URL = 'https://freetrust.co/icons/freetrust-rings-icon-512-20261213.png'
 
 // GET /api/og — dynamic branded OpenGraph image (1200×630)
 // Params:

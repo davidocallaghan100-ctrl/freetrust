@@ -118,7 +118,7 @@ async function hydrateFeedPosts(supabase: Awaited<ReturnType<typeof createClient
 // subdomain instead of the launch domain — broke OG image previews
 // and the canonical URL for search engines.
 const BASE = process.env.NEXT_PUBLIC_BASE_URL || 'https://freetrust.co'
-const FALLBACK_OG_IMAGE = `${BASE}/icons/icon-512x512.png`
+const FALLBACK_OG_IMAGE = `${BASE}/icons/freetrust-rings-icon-512-20261213.png`
 
 function stripInternalMarkers(text: string | null | undefined) {
   return text

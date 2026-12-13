@@ -36,7 +36,7 @@ type ProfileSummary = {
   trust_balance: number | null
 }
 
-const LOGO_SRC = '/icons/freetrust-trust-mark-20261213.svg'
+const LOGO_SRC = '/icons/freetrust-rings-mark-20261213.webp'
 const RANGE_OPTIONS: RangeDays[] = [7, 30, 90]
 const BRAND = {
   navy: '#0A1628',

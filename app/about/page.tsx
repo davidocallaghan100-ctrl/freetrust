@@ -14,13 +14,13 @@ export const metadata: Metadata = {
       'FreeTrust is a community economy marketplace where trust is currency: verified members, protected messaging, on-platform payments and TrustCoin rewards.',
     url: `${BASE}/about`,
     type: 'website',
-    images: [{ url: `${BASE}/icons/freetrust-share-logo-20260524.png`, width: 512, height: 512, alt: 'FreeTrust logo' }],
+    images: [{ url: `${BASE}/icons/freetrust-share-logo-rings-20261213.png`, width: 512, height: 512, alt: 'FreeTrust logo' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'About FreeTrust — Community Economy Marketplace',
     description: 'The community economy marketplace where trust is currency.',
-    images: [`${BASE}/icons/freetrust-share-logo-20260524.png`],
+    images: [`${BASE}/icons/freetrust-share-logo-rings-20261213.png`],
   },
 }
 

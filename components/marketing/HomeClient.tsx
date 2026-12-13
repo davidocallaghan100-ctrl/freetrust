@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import SearchBar from '@/components/SearchBar'
 import { useTranslations } from 'next-intl'
 import { useCurrency } from '@/context/CurrencyContext'
@@ -328,10 +329,12 @@ function LegacyTopDesign({
                 @media (max-width: 640px) { .bubble-col > div { transform: scale(0.78); transform-origin: center top; } }
               `}</style>
               <HeroGlobe size={220} />
-              <img
+              <Image
                 className="hero-frameless-logo"
-                src="/icons/freetrust-trust-mark-20261213.svg"
-                alt="FreeTrust trust knot logo"
+                src="/icons/freetrust-rings-mark-20261213.webp"
+                alt="FreeTrust interlocking rings logo"
+                width={140}
+                height={131}
                 style={{
                   width: 140,
                   height: 'auto',
@@ -1251,7 +1254,7 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
 
       <footer style={{ background: '#060b16', borderTop: '1px solid #111827', color: '#fff' }}>
         <div className="ft-container ft-footer-grid" style={{ paddingTop: 48, paddingBottom: 44, display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: 34, color: SLATE }}>
-          <div><div style={{ display: 'flex', alignItems: 'center', color: '#fff', fontWeight: 900, fontSize: 24 }}><svg role="img" aria-label="FreeTrust" viewBox="0 0 320 100" style={{ display: 'block', width: 160, height: 50, color: 'inherit', flexShrink: 0 }}><use href="/icons/freetrust-wordmark-20261213.svg#freetrust-wordmark" /></svg></div><p style={{ lineHeight: 1.7 }}>{t('footer.tagline')}</p><button type="button" onClick={() => setIsLegalLibraryOpen(true)} style={{ color: '#99f6e4', background: 'rgba(45,212,191,.06)', border: '1px solid rgba(45,212,191,.24)', borderRadius: 999, minHeight: 44, padding: '0.65rem 1.15rem', fontSize: 14, fontWeight: 850, font: 'inherit', cursor: 'pointer' }}>{t('footer.legal')}</button></div>
+          <div><div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#fff', fontWeight: 900, fontSize: 24 }}><Image src="/icons/freetrust-rings-mark-20261213.webp" alt="" width={40} height={38} style={{ width: 40, height: 38, objectFit: 'contain', filter: 'drop-shadow(0 0 10px rgba(56,189,248,.32))' }} /><span style={{ letterSpacing: '-1px' }}>FreeTrust</span></div><p style={{ lineHeight: 1.7 }}>{t('footer.tagline')}</p><button type="button" onClick={() => setIsLegalLibraryOpen(true)} style={{ color: '#99f6e4', background: 'rgba(45,212,191,.06)', border: '1px solid rgba(45,212,191,.24)', borderRadius: 999, minHeight: 44, padding: '0.65rem 1.15rem', fontSize: 14, fontWeight: 850, font: 'inherit', cursor: 'pointer' }}>{t('footer.legal')}</button></div>
           <div>
           <div className="ft-footer-links" style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 12 }}>
             {footerLinks.map(([label, href]) => <Link key={href} href={href} style={{ color: '#94a3b8', textDecoration: 'none', fontWeight: 750 }}>{label}</Link>)}

@@ -481,7 +481,7 @@ function LoginForm() {
 
         <div className="auth-card">
           <Link href="/" className="auth-logo">
-            <img className="auth-logo-mark" src="/icons/freetrust-trust-mark-20261213.svg" alt="FreeTrust" />
+            <img className="auth-logo-mark" src="/icons/freetrust-rings-mark-20261213.webp" alt="FreeTrust" />
             <span className="auth-logo-text">Free<span>Trust</span></span>
           </Link>
 

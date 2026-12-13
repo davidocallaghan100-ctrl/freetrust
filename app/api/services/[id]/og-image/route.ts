@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 
 export const revalidate = 3600
 
-const FALLBACK_PATH = '/icons/freetrust-share-logo-20260524.png'
+const FALLBACK_PATH = '/icons/freetrust-share-logo-rings-20261213.png'
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const FACEBOOK_SAFE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif'])
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i

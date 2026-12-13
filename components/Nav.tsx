@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter, usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useState, useEffect, useRef } from 'react'
@@ -15,7 +16,7 @@ import { isFreeTrustAdminEmail } from '@/lib/admin/emails'
 import { useTheme } from '@/context/ThemeContext'
 import { useUnreadCount } from '@/hooks/useUnreadCount'
 
-const FREETRUST_LOGO_SRC = '/icons/freetrust-trust-mark-20261213.svg'
+const FREETRUST_LOGO_SRC = '/icons/freetrust-rings-mark-20261213.webp'
 const FREETRUST_LOGO_STYLE = {
   flexShrink: 0,
   display: 'block',
@@ -455,10 +456,9 @@ export default function Nav() {
         )}
 
         {/* Logo — always links to landing page */}
-        <Link href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }}>
-          <svg role="img" aria-label="FreeTrust" viewBox="0 0 320 100" style={{ display: 'block', width: 112, height: 35, color: 'var(--ft-text)', flexShrink: 0 }}>
-            <use href="/icons/freetrust-wordmark-20261213.svg#freetrust-wordmark" />
-          </svg>
+        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '4px', textDecoration: 'none', flexShrink: 0 }}>
+          <Image src={FREETRUST_LOGO_SRC} alt="" width={30} height={28} style={{ ...FREETRUST_LOGO_STYLE, width: '30px', height: '28px' }} />
+          <span style={{ color: 'var(--ft-text)', fontWeight: 800, fontSize: '17px', letterSpacing: '-0.7px' }}>FreeTrust</span>
         </Link>
 
         <div style={{ flex: 1 }} />
@@ -562,7 +562,7 @@ export default function Nav() {
         {/* Drawer header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--ft-border)', height: '58px', flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <img src={FREETRUST_LOGO_SRC} alt="FreeTrust" style={{ ...FREETRUST_LOGO_STYLE, width: '28px', height: '28px' }} />
+            <Image src={FREETRUST_LOGO_SRC} alt="FreeTrust" width={28} height={26} style={{ ...FREETRUST_LOGO_STYLE, width: '28px', height: '26px' }} />
             <span style={{ color: 'var(--ft-text)', fontWeight: 700, fontSize: '15px', letterSpacing: '-0.3px' }}>FreeTrust</span>
           </div>
           <button onClick={() => setDrawerOpen(false)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', background: 'var(--ft-surface)', border: 'none', borderRadius: '8px', cursor: 'pointer', color: 'var(--ft-text-secondary)', fontSize: '16px' }} aria-label={tNav('closeMenu')}>

@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://freetrust.co'
-const SHARE_IMAGE = `${BASE_URL}/icons/freetrust-share-logo-20260524.png`
+const SHARE_IMAGE = `${BASE_URL}/icons/freetrust-share-logo-rings-20261213.png`
 
 // ── Metadata ──────────────────────────────────────────────────────────────────
 // Overrides the site-wide defaults from app/layout.tsx specifically for
@@ -106,8 +106,8 @@ export default async function Page() {
     alternateName:     ['FreeTrust.co', 'FreeTrust Community Economy'],
     url:               BASE_URL,
     description:       "FreeTrust is the community economy marketplace where trust is currency, with verified members, protected messaging, on-platform payments, TrustCoins, listings, jobs, events, articles and communities.",
-    logo:              `${BASE_URL}/icons/icon-512x512.png`,
-    image:             `${BASE_URL}/icons/freetrust-share-logo-20260524.png`,
+    logo:              `${BASE_URL}/icons/freetrust-rings-icon-512-20261213.png`,
+    image:             `${BASE_URL}/icons/freetrust-share-logo-rings-20261213.png`,
     slogan:            'The community economy marketplace where trust is currency.',
     sameAs: [
       'https://www.linkedin.com/company/freetrust/',

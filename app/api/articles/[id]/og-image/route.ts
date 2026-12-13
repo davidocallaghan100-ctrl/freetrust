@@ -4,7 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 
 export const revalidate = 3600
 
-const FALLBACK_PATH = '/icons/freetrust-share-logo-20260524.png'
+const FALLBACK_PATH = '/icons/freetrust-share-logo-rings-20261213.png'
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const SOCIAL_IMAGE_SOURCE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp'])
 

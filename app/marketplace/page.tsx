@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     description: 'Browse trusted services, products, jobs, events and communities on FreeTrust.',
     url: `${BASE}/marketplace`,
     type: 'website',
-    images: [{ url: `${BASE}/icons/freetrust-share-logo-20260524.png`, width: 512, height: 512, alt: 'FreeTrust logo' }],
+    images: [{ url: `${BASE}/icons/freetrust-share-logo-rings-20261213.png`, width: 512, height: 512, alt: 'FreeTrust logo' }],
   },
 }
 

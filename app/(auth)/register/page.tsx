@@ -692,7 +692,7 @@ export default function RegisterPage() {
       <div className="auth-page">
         <header className="signup-header">
           <Link href="/" className="auth-logo">
-            <Image className="auth-logo-mark" src="/icons/freetrust-trust-mark-20261213.svg" alt="FreeTrust" width={40} height={40} unoptimized />
+            <Image className="auth-logo-mark" src="/icons/freetrust-rings-mark-20261213.webp" alt="FreeTrust" width={40} height={40} unoptimized />
             <span className="auth-logo-text">Free<span>Trust</span></span>
           </Link>
           <nav className="signup-nav" aria-label="Main navigation">
