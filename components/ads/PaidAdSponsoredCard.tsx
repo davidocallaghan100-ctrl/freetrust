@@ -22,6 +22,7 @@ type ClickResponse = {
 
 export default function PaidAdSponsoredCard({ delivery }: { delivery: PaidAdDelivery }) {
   const cardRef = useRef<HTMLElement | null>(null)
+  const videoRef = useRef<HTMLVideoElement | null>(null)
   const impressionSentRef = useRef(false)
   const impressionPromiseRef = useRef<Promise<boolean> | null>(null)
   const [opening, setOpening] = useState(false)
@@ -68,6 +69,44 @@ export default function PaidAdSponsoredCard({ delivery }: { delivery: PaidAdDeli
     observer.observe(card)
     return () => observer.disconnect()
   }, [recordImpression])
+
+  useEffect(() => {
+    const card = cardRef.current
+    const video = videoRef.current
+    if (!card || !video) return
+
+    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    if (motionQuery?.matches) return
+
+    if (typeof IntersectionObserver === 'undefined') {
+      if (document.visibilityState === 'visible') void video.play().catch(() => {})
+      return () => video.pause()
+    }
+
+    let isVisible = false
+    const updatePlayback = () => {
+      if (isVisible && document.visibilityState === 'visible' && !motionQuery?.matches) {
+        void video.play().catch(() => {})
+      } else {
+        video.pause()
+      }
+    }
+    const observer = new IntersectionObserver(entries => {
+      const entry = entries[0]
+      isVisible = Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.25)
+      updatePlayback()
+    }, { threshold: [0, 0.25] })
+
+    document.addEventListener('visibilitychange', updatePlayback)
+    motionQuery?.addEventListener('change', updatePlayback)
+    observer.observe(card)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', updatePlayback)
+      motionQuery?.removeEventListener('change', updatePlayback)
+      video.pause()
+    }
+  }, [delivery.deliveryToken, delivery.mediaType])
 
   const handleClick = async () => {
     if (opening) return
@@ -148,6 +187,7 @@ export default function PaidAdSponsoredCard({ delivery }: { delivery: PaidAdDeli
         <div style={{ width: '100%', aspectRatio: '16 / 8', maxHeight: 250, background: 'var(--ft-bg)', overflow: 'hidden' }}>
           {delivery.mediaType === 'video' ? (
             <video
+              ref={videoRef}
               src={delivery.mediaUrl}
               aria-label={delivery.headline}
               controls

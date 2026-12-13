@@ -411,7 +411,7 @@ function LegacyTopDesign({
       </div>
 
       {featuredServices.length > 0 && (
-        <section style={{ background: '#0a0f1e', borderBottom: '1px solid rgba(0,194,203,.08)', padding: '20px 0' }}>
+        <section style={{ background: '#0a0f1e', borderBottom: '1px solid rgba(0,194,203,.08)', padding: '20px 0 32px' }}>
           <div className="ft-container">
             <SectionHeader eyebrow={t('featuredServices.eyebrow')} title={t('featuredServices.title')}>
               {t('featuredServices.description')}

@@ -22,6 +22,8 @@ import StoryViewer from '@/components/stories/StoryViewer'
 import type { MemoryRecord, StoryAuthorGroup } from '@/types/stories'
 import { normalizeServicePackages } from '@/lib/service-packages'
 
+const PROFILE_POSTS_PAGE_SIZE = 12
+
 interface Profile {
   id: string
   first_name?: string | null
@@ -587,6 +589,8 @@ export default function ProfilePage() {
   const [profilePosts, setProfilePosts] = useState<FeedPost[]>([])
   const [profilePostsLoading, setProfilePostsLoading] = useState(false)
   const [profilePostsLoaded, setProfilePostsLoaded] = useState(false)
+  const [profilePostsHasMore, setProfilePostsHasMore] = useState(false)
+  const [profilePostsPage, setProfilePostsPage] = useState(0)
   const [memories, setMemories] = useState<MemoryRecord[]>([])
   const [memoriesLoading, setMemoriesLoading] = useState(false)
   const [memoriesLoaded, setMemoriesLoaded] = useState(false)
@@ -619,6 +623,8 @@ export default function ProfilePage() {
 
   const avatarInputRef = useRef<HTMLInputElement>(null)
   const coverInputRef = useRef<HTMLInputElement>(null)
+  const profilePostsLoadingRef = useRef(false)
+  const profilePostsRequestGenerationRef = useRef(0)
   // Ref on the edit form's outer card so we can scroll it into view
   // when the user clicks Edit. Without this, the form renders ~830px
   // below the Edit button (below the cover photo, avatar block,
@@ -790,20 +796,38 @@ export default function ProfilePage() {
     }
   }, [activityFeedLoaded]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const loadProfilePosts = useCallback(async (userId: string) => {
-    if (profilePostsLoaded) return
+  const loadProfilePosts = useCallback(async (userId: string, page = 1, append = false) => {
+    if (profilePostsLoadingRef.current || (append && !profilePostsHasMore) || (!append && profilePostsLoaded)) return
+    profilePostsLoadingRef.current = true
     setProfilePostsLoading(true)
+    const requestGeneration = profilePostsRequestGenerationRef.current
     try {
-      const res = await fetch(`/api/feed/posts?authorId=${encodeURIComponent(userId)}&limit=12`, { cache: 'no-store' })
+      const params = new URLSearchParams({
+        authorId: userId,
+        page: String(page),
+        limit: String(PROFILE_POSTS_PAGE_SIZE),
+      })
+      const res = await fetch(`/api/feed/posts?${params.toString()}`, { cache: 'no-store' })
       if (res.ok) {
-        const data = await res.json() as { posts?: FeedPost[] }
-        setProfilePosts(data.posts ?? [])
+        const data = await res.json() as { posts?: FeedPost[]; hasMore?: boolean }
+        if (requestGeneration !== profilePostsRequestGenerationRef.current) return
+        const nextPosts = data.posts ?? []
+        setProfilePosts(current => {
+          if (!append) return nextPosts
+          const existingIds = new Set(current.map(post => post.id))
+          return [...current, ...nextPosts.filter(post => !existingIds.has(post.id))]
+        })
+        setProfilePostsPage(page)
+        setProfilePostsHasMore(data.hasMore === true)
         setProfilePostsLoaded(true)
       }
     } catch { /* non-critical */ } finally {
-      setProfilePostsLoading(false)
+      if (requestGeneration === profilePostsRequestGenerationRef.current) {
+        profilePostsLoadingRef.current = false
+        setProfilePostsLoading(false)
+      }
     }
-  }, [profilePostsLoaded])
+  }, [profilePostsHasMore, profilePostsLoaded])
 
   const loadMemories = useCallback(async (userId: string) => {
     if (memoriesLoaded || memoriesLoading) return
@@ -1084,6 +1108,11 @@ export default function ProfilePage() {
     setGrassroots([])
     setActivity([])
     setProfilePosts([])
+    setProfilePostsHasMore(false)
+    setProfilePostsPage(0)
+    profilePostsRequestGenerationRef.current += 1
+    profilePostsLoadingRef.current = false
+    setProfilePostsLoading(false)
     setProfilePhotoGridPosts([])
     setFollowers([])
     setFollowing([])
@@ -1227,6 +1256,11 @@ export default function ProfilePage() {
   }, [viewingId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const displayedProfileId = viewingId && (!user || viewingId !== user.id) ? viewingId : (user?.id ?? profile?.id ?? null)
+
+  const loadMoreProfilePosts = useCallback(() => {
+    if (!displayedProfileId || profilePostsLoading || !profilePostsHasMore) return
+    void loadProfilePosts(displayedProfileId, profilePostsPage + 1, true)
+  }, [displayedProfileId, loadProfilePosts, profilePostsHasMore, profilePostsLoading, profilePostsPage])
 
   useEffect(() => {
     if (!displayedProfileId) return
@@ -2979,7 +3013,7 @@ export default function ProfilePage() {
                 </Link>
               )}
             </div>
-            {profilePostsLoading ? (
+            {profilePostsLoading && profilePosts.length === 0 ? (
               <div style={{ color: 'var(--ft-text-tertiary)', fontSize: '0.88rem' }}>Loading posts…</div>
             ) : profilePosts.length === 0 ? (
               <div style={{ padding: '2.5rem 1rem', textAlign: 'center' }}>
@@ -3002,6 +3036,31 @@ export default function ProfilePage() {
                     onDelete={postId => setProfilePosts(prev => prev.filter(p => p.id !== postId))}
                   />
                 ))}
+                {profilePostsHasMore && (
+                  <div style={{ display: 'flex', justifyContent: 'center', padding: '1rem 0' }}>
+                    <button
+                      type="button"
+                      onClick={loadMoreProfilePosts}
+                      disabled={profilePostsLoading}
+                      aria-live="polite"
+                      style={{
+                        minHeight: 44,
+                        padding: '0.6rem 1.25rem',
+                        border: '1px solid var(--ft-border-strong)',
+                        borderRadius: 10,
+                        background: 'var(--ft-surface)',
+                        color: 'var(--ft-accent)',
+                        font: 'inherit',
+                        fontSize: 13,
+                        fontWeight: 750,
+                        cursor: profilePostsLoading ? 'wait' : 'pointer',
+                        opacity: profilePostsLoading ? 0.7 : 1,
+                      }}
+                    >
+                      {profilePostsLoading ? 'Loading more posts…' : 'Load more posts'}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
