@@ -148,7 +148,10 @@ const noopLock = async <R>(_name: string, _acquireTimeout: number, fn: () => Pro
 export function createClient() {
   if (!browserClient) {
     browserClient = createBrowserClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { lock: noopLock },
+      auth: {
+        lock: noopLock,
+        experimental: { passkey: true },
+      },
     })
   }
   return browserClient

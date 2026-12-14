@@ -207,8 +207,8 @@ type FeedIdentity =
 
 const FEED_IDENTITY_KEY = 'freetrust.feed.identity.v1'
 const IDENTITY_STEP_TIMEOUT_MS = 3000
-const EMPTY_POSTGREST_LIST = { data: [], error: null, count: null, status: 200, statusText: 'timeout fallback' }
-const EMPTY_POSTGREST_SINGLE = { data: null, error: null, count: null, status: 200, statusText: 'timeout fallback' }
+const EMPTY_POSTGREST_LIST = { data: [], error: null, count: null, status: 200, statusText: 'timeout fallback', success: true as const }
+const EMPTY_POSTGREST_SINGLE = { data: null, error: null, count: null, status: 200, statusText: 'timeout fallback', success: true as const }
 
 type FeedIdentityOptions = {
   personal: Extract<FeedIdentity, { type: 'personal' }> | null

@@ -851,9 +851,9 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
           color: var(--home-blue) !important;
         }
         [data-theme="light"] .ft-home-root .ft-premium-hero .ft-hero-copy h2 span {
-          background: linear-gradient(90deg, #2563eb, #0284c7) !important;
-          color: transparent !important;
-          -webkit-text-fill-color: transparent !important;
+          background: none !important;
+          color: var(--home-blue) !important;
+          -webkit-text-fill-color: var(--home-blue) !important;
         }
         [data-theme="light"] .ft-home-root .ft-hero-ctas a:first-child,
         [data-theme="light"] .ft-home-root .ft-showcase-row a,
@@ -954,7 +954,7 @@ export default function HomeClient({ initialCounts }: HomeClientProps) {
           <div className="ft-hero-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 560px', gap: 42, alignItems: 'center' }}>
             <div className="ft-hero-copy">
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 999, background: 'rgba(0,194,203,.12)', border: '1px solid rgba(0,194,203,.34)', color: '#d8fdff', fontWeight: 800, fontSize: 14 }}>{t('premiumHero.eyebrow')}</div>
-              <h2 className="ft-h1" style={{ fontSize: 48, lineHeight: 1.03, margin: '24px 0 18px', letterSpacing: '-0.06em', fontWeight: 800, maxWidth: 610 }}>{t('premiumHero.titleLead')} <span style={{ background: 'linear-gradient(90deg,#fff,#7ff7ff)', WebkitBackgroundClip: 'text', color: 'transparent' }}>{t('premiumHero.titleAccent')}</span></h2>
+              <h2 className="ft-h1" style={{ fontSize: 48, lineHeight: 1.03, margin: '24px 0 18px', letterSpacing: '-0.06em', fontWeight: 800, maxWidth: 610 }}>{t('premiumHero.titleLead')} <span style={{ color: '#7ff7ff' }}>{t('premiumHero.titleAccent')}</span></h2>
               <p style={{ fontSize: 16, lineHeight: 1.7, color: SLATE, maxWidth: 560, margin: '0 0 30px' }}>{t('premiumHero.subtitle')}</p>
               <div className="ft-hero-ctas" style={{ display: 'flex', gap: 14, marginBottom: 26 }}>
                 <Link href="/register" style={{ minHeight: 52, padding: '0 22px', borderRadius: 999, fontWeight: 850, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', background: TEAL, color: '#041018', boxShadow: '0 16px 38px rgba(0,194,203,.3)' }}>{t('premiumHero.primaryCta')}</Link>

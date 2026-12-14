@@ -1,12 +1,13 @@
 'use client'
 
-import { useState, Suspense, type ReactNode } from 'react'
+import { useState, useEffect, Suspense, type ReactNode } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { detectInAppBrowser, type InAppBrowserInfo } from '@/lib/auth/in-app-browser'
 import OpenInBrowserModal from '@/components/OpenInBrowserModal'
 import { useNativePlatform } from '@/lib/nativeApp'
+import { passkeyErrorMessage, requiresAuthenticatorChallenge, safePostAuthRedirect } from '@/lib/auth/security'
 
 type OAuthProvider = 'apple' | 'google' | 'facebook' | 'linkedin_oidc'
 
@@ -65,6 +66,8 @@ function LoginForm() {
 
   const [form, setForm] = useState({ email: '', password: '' })
   const [loading, setLoading] = useState(false)
+  const [passkeySupported, setPasskeySupported] = useState(false)
+  const [passkeyLoading, setPasskeyLoading] = useState(false)
   const [oauthLoading, setOauthLoading] = useState<OAuthProvider | null>(null)
   const [error, setError] = useState('')
   const [showReset, setShowReset] = useState(false)
@@ -75,6 +78,29 @@ function LoginForm() {
   const [inAppInfo, setInAppInfo] = useState<InAppBrowserInfo | null>(null)
   // Show a success banner when the user lands back here after a password reset
   const passwordResetSuccess = searchParams.get('reset') === 'success'
+
+  useEffect(() => {
+    setPasskeySupported(
+      !isNativeApp
+      && typeof window !== 'undefined'
+      && typeof window.PublicKeyCredential !== 'undefined',
+    )
+  }, [isNativeApp])
+
+  const routeAfterAuthentication = async () => {
+    try {
+      const { data, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+      if (!assuranceError && requiresAuthenticatorChallenge(data?.currentLevel, data?.nextLevel)) {
+        const safeRedirect = safePostAuthRedirect(redirectTo)
+        router.replace(`/auth/mfa?redirect=${encodeURIComponent(safeRedirect)}`)
+        router.refresh()
+        return true
+      }
+    } catch {
+      // The server middleware independently enforces AAL2 before protected app routes.
+    }
+    return false
+  }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value })
@@ -114,12 +140,35 @@ function LoginForm() {
         }
         return
       }
+      if (await routeAfterAuthentication()) return
       router.push(redirectTo)
       router.refresh()
     } catch {
       setError('Unable to sign in. Please check your connection and try again.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handlePasskeyLogin = async () => {
+    if (!passkeySupported || passkeyLoading) return
+    setError('')
+    setPasskeyLoading(true)
+    try {
+      const { error: passkeyError } = await supabase.auth.signInWithPasskey()
+      if (passkeyError) {
+        setError(passkeyErrorMessage(passkeyError, 'signIn'))
+        return
+      }
+
+      if (await routeAfterAuthentication()) return
+      router.replace(redirectTo)
+      router.refresh()
+    } catch (passkeyError) {
+      // Experimental passkey failures must never disable the email fallback.
+      setError(passkeyErrorMessage(passkeyError, 'signIn'))
+    } finally {
+      setPasskeyLoading(false)
     }
   }
 
@@ -339,6 +388,17 @@ function LoginForm() {
         }
         .btn-primary:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
         .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn-passkey {
+          width: 100%; min-height: 48px; margin-top: 12px; padding: 12px 14px;
+          display: flex; align-items: center; justify-content: center; gap: 9px;
+          background: rgba(56,189,248,0.09); border: 1px solid rgba(56,189,248,0.35);
+          border-radius: 12px; color: #bae6fd; font-family: inherit; font-size: 14px;
+          font-weight: 650; line-height: 1.35;
+          cursor: pointer; transition: background 0.15s, border-color 0.15s;
+        }
+        .btn-passkey:hover:not(:disabled) { background: rgba(56,189,248,0.15); border-color: rgba(56,189,248,0.55); }
+        .btn-passkey:disabled { opacity: 0.6; cursor: not-allowed; }
 
         .spinner {
           display: inline-block;
@@ -569,6 +629,18 @@ function LoginForm() {
                   )
                  })}
                  </div>
+               )}
+
+               {passkeySupported && (
+                 <button
+                   type="button"
+                   className="btn-passkey"
+                   onClick={handlePasskeyLogin}
+                   disabled={passkeyLoading || loading || oauthLoading !== null}
+                 >
+                   <span aria-hidden="true">🔐</span>
+                   {passkeyLoading ? 'Waiting for your passkey…' : 'Sign in with Face ID / fingerprint'}
+                 </button>
                )}
 
                {isNativeApp && (

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { checkApiRateLimit, checkLoginRateLimit, checkSignupRateLimit } from '@/lib/security/rate-limit'
 import { isFreeTrustAdminEmail } from '@/lib/admin/emails'
 import { defaultLocale, isAppLocale, locales } from './i18n/routing'
+import { hasKnownAuthenticatorAssurance, requiresAuthenticatorChallenge } from '@/lib/auth/security'
 
 function preferredLocale(request: NextRequest): string {
   const cookieLocale = request.cookies.get('NEXT_LOCALE')?.value
@@ -83,6 +84,13 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
     ].join('; ')
   )
   return response
+}
+
+function copyResponseCookies(source: NextResponse, destination: NextResponse): NextResponse {
+  for (const cookie of source.cookies.getAll()) {
+    destination.cookies.set(cookie)
+  }
+  return destination
 }
 
 export async function middleware(request: NextRequest) {
@@ -180,6 +188,67 @@ export async function middleware(request: NextRequest) {
     user = data.user
   } catch {
     // Auth check failed — allow through, page-level will handle
+  }
+
+  // Opt-in TOTP members must complete AAL2 before loading app pages or calling
+  // app APIs. Accounts without a verified factor keep their existing flow.
+  const isMfaChallengePage = pathname === '/auth/mfa'
+  const isLoginOrLogoutApi = pathname === '/api/auth/login' || pathname === '/api/auth/logout'
+  if (user && !isMfaChallengePage && !isLoginOrLogoutApi) {
+    try {
+      const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+      if (assuranceError || !assurance || !hasKnownAuthenticatorAssurance(assurance.currentLevel, assurance.nextLevel)) {
+        if (pathname.startsWith('/api/')) {
+          const blockedResponse = NextResponse.json(
+            { error: 'Could not confirm your sign-in security level. Please retry shortly.', code: 'mfa_status_unavailable' },
+            { status: 503 },
+          )
+          return applySecurityHeaders(copyResponseCookies(supabaseResponse, blockedResponse))
+        }
+
+        const intendedPath = `${pathname}${request.nextUrl.search}`
+        const mfaUrl = request.nextUrl.clone()
+        mfaUrl.pathname = '/auth/mfa'
+        mfaUrl.search = ''
+        mfaUrl.searchParams.set('redirect', intendedPath)
+        mfaUrl.searchParams.set('check', 'retry')
+        return applySecurityHeaders(copyResponseCookies(supabaseResponse, NextResponse.redirect(mfaUrl)))
+      }
+
+      if (requiresAuthenticatorChallenge(assurance.currentLevel, assurance.nextLevel)) {
+        if (pathname.startsWith('/api/')) {
+          const blockedResponse = NextResponse.json(
+            { error: 'Complete authenticator verification before continuing.', code: 'mfa_required', mfaRequired: true },
+            { status: 403 },
+          )
+          return applySecurityHeaders(copyResponseCookies(supabaseResponse, blockedResponse))
+        }
+
+        const intendedPath = `${pathname}${request.nextUrl.search}`
+        const mfaUrl = request.nextUrl.clone()
+        mfaUrl.pathname = '/auth/mfa'
+        mfaUrl.search = ''
+        mfaUrl.searchParams.set('redirect', intendedPath)
+        return applySecurityHeaders(copyResponseCookies(supabaseResponse, NextResponse.redirect(mfaUrl)))
+      }
+    } catch (error) {
+      // Fail closed: an unreadable assurance level must not silently bypass MFA.
+      console.error('[middleware] AAL check failed:', error)
+      if (pathname.startsWith('/api/')) {
+        const blockedResponse = NextResponse.json(
+          { error: 'Could not confirm your sign-in security level. Please retry shortly.', code: 'mfa_status_unavailable' },
+          { status: 503 },
+        )
+        return applySecurityHeaders(copyResponseCookies(supabaseResponse, blockedResponse))
+      }
+
+      const mfaUrl = request.nextUrl.clone()
+      mfaUrl.pathname = '/auth/mfa'
+      mfaUrl.search = ''
+      mfaUrl.searchParams.set('redirect', `${pathname}${request.nextUrl.search}`)
+      mfaUrl.searchParams.set('check', 'retry')
+      return applySecurityHeaders(copyResponseCookies(supabaseResponse, NextResponse.redirect(mfaUrl)))
+    }
   }
 
   // ── 3. High-security admin lock ──────────────────────────────────────────

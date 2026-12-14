@@ -14,6 +14,8 @@ import { SOCIAL_PLATFORMS, isValidSocialUrl, normaliseSocialUrl } from '@/compon
 import { loadStripe } from '@stripe/stripe-js'
 import { getMemberAnalyticsConsent, resolveBrowserAnalyticsConsent, setAnalyticsConsentChoice } from '@/lib/analytics-consent'
 import IntegrationsTab from './IntegrationsTab'
+import AuthenticatorAppCard from '@/components/security/AuthenticatorAppCard'
+import PasskeySettingsCard from '@/components/security/PasskeySettingsCard'
 
 // Per-platform placeholder text shown in the social links form. Hardcoded
 // rather than embedded in the SocialLinks component so the public-facing
@@ -1667,66 +1669,10 @@ function SecurityTab({ user }: { user: { email?: string } }) {
   // updates → re-renders → infinite loop. The ref ensures a single stable client.
   const supabaseRef = useRef(createClient())
   const supabase = supabaseRef.current
-  const [mfaFactors, setMfaFactors] = useState<{ id: string; friendly_name?: string; factor_type: string; status: string }[]>([])
-  const [mfaLoading, setMfaLoading] = useState(true)
-  const [enrolling, setEnrolling] = useState(false)
-  const [qrCode, setQrCode] = useState<string | null>(null)
-  const [secret, setSecret] = useState<string | null>(null)
-  const [verifyCode, setVerifyCode] = useState('')
-  const [verifyError, setVerifyError] = useState('')
-  const [verifying, setVerifying] = useState(false)
-  const [enrollId, setEnrollId] = useState<string | null>(null)
-  const [success, setSuccess] = useState('')
-  const [unenrolling, setUnenrolling] = useState<string | null>(null)
   const [pwForm, setPwForm] = useState({ current: '', newPw: '', confirm: '' })
   const [pwLoading, setPwLoading] = useState(false)
   const [pwError, setPwError] = useState('')
   const [pwSuccess, setPwSuccess] = useState('')
-
-  useEffect(() => {
-    async function loadFactors() {
-      try {
-        const { data } = await supabase.auth.mfa.listFactors()
-        setMfaFactors((data?.totp ?? []).map(f => ({ ...f, factor_type: 'totp' })))
-      } catch { /* ignore */ } finally { setMfaLoading(false) }
-    }
-    loadFactors()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const startEnroll = async () => {
-    setEnrolling(true)
-    setVerifyError('')
-    try {
-      const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator App' })
-      if (error || !data) { setVerifyError(error?.message ?? 'Failed to start 2FA setup'); return }
-      setQrCode(data.totp.qr_code)
-      setSecret(data.totp.secret)
-      setEnrollId(data.id)
-    } finally { setEnrolling(false) }
-  }
-
-  const verifyEnroll = async () => {
-    if (!enrollId || !verifyCode) return
-    setVerifying(true)
-    setVerifyError('')
-    try {
-      const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: enrollId, code: verifyCode })
-      if (error) { setVerifyError('Invalid code. Please try again.'); return }
-      setQrCode(null); setSecret(null); setEnrollId(null); setVerifyCode('')
-      setSuccess('Two-factor authentication enabled!')
-      const { data } = await supabase.auth.mfa.listFactors()
-      setMfaFactors((data?.totp ?? []).map(f => ({ ...f, factor_type: 'totp' })))
-    } finally { setVerifying(false) }
-  }
-
-  const unenroll = async (factorId: string) => {
-    setUnenrolling(factorId)
-    try {
-      await supabase.auth.mfa.unenroll({ factorId })
-      setMfaFactors(prev => prev.filter(f => f.id !== factorId))
-      setSuccess('Two-factor authentication removed.')
-    } finally { setUnenrolling(null) }
-  }
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -1753,6 +1699,9 @@ function SecurityTab({ user }: { user: { email?: string } }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       <IdentityVerificationCard />
 
+      <AuthenticatorAppCard />
+      <PasskeySettingsCard />
+
       {/* Password change */}
       <div className="card">
         <h2 className="section-title">Change Password</h2>
@@ -1776,69 +1725,6 @@ function SecurityTab({ user }: { user: { email?: string } }) {
           {pwSuccess && <div className="settings-status-alert success" style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 8, padding: '10px 12px', fontSize: 13, color: '#6ee7b7' }}>{pwSuccess}</div>}
           <button type="submit" className="save-btn" disabled={pwLoading}>{pwLoading ? 'Updating…' : 'Update password'}</button>
         </form>
-      </div>
-
-      {/* 2FA */}
-      <div className="card">
-        <h2 className="section-title">Two-Factor Authentication</h2>
-        <p className="section-desc">Add an extra layer of security with an authenticator app (Google Authenticator, Authy, etc.).</p>
-
-        {success && <div className="settings-status-alert success" style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 8, padding: '10px 12px', fontSize: 13, color: '#6ee7b7', marginBottom: 14 }}>{success}</div>}
-
-        {mfaLoading ? (
-          <div style={{ color: 'var(--ft-text-tertiary)', fontSize: 13 }}>Loading…</div>
-        ) : mfaFactors.length > 0 ? (
-          <div>
-            {mfaFactors.map(f => (
-              <div key={f.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 0', borderTop: '1px solid var(--ft-border)' }}>
-                <div>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ft-text)' }}>🔐 {f.friendly_name ?? 'Authenticator App'}</div>
-                  <div style={{ fontSize: 12, color: 'var(--settings-success)', marginTop: 2 }}>✓ Active</div>
-                </div>
-                <button
-                  className="danger-btn"
-                  style={{ fontSize: 12, padding: '6px 12px' }}
-                  onClick={() => unenroll(f.id)}
-                  disabled={unenrolling === f.id}
-                >
-                  {unenrolling === f.id ? 'Removing…' : 'Remove'}
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : qrCode ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <p style={{ fontSize: 13, color: 'var(--ft-text-secondary)' }}>Scan this QR code with your authenticator app:</p>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qrCode} alt="2FA QR Code" style={{ width: 180, height: 180, borderRadius: 10, background: '#fff', padding: 8 }} />
-            {secret && <div style={{ background: 'var(--ft-bg)', border: '1px solid var(--ft-border)', borderRadius: 8, padding: '10px 12px', fontSize: 12, color: 'var(--ft-text-secondary)', wordBreak: 'break-all' }}>Manual key: <strong style={{ color: 'var(--ft-text)' }}>{secret}</strong></div>}
-            <div>
-              <label style={{ fontSize: 13, color: 'var(--ft-text-secondary)', display: 'block', marginBottom: 6 }}>Enter the 6-digit code from your app:</label>
-              <input
-                className="field-input"
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                value={verifyCode}
-                onChange={e => setVerifyCode(e.target.value.replace(/\D/g, ''))}
-                placeholder="000000"
-                style={{ letterSpacing: '0.2em', maxWidth: 160 }}
-              />
-            </div>
-            {verifyError && <div className="settings-status-alert error" style={{ fontSize: 13, color: '#fca5a5' }}>{verifyError}</div>}
-            <button className="save-btn" onClick={verifyEnroll} disabled={verifying || verifyCode.length < 6}>
-              {verifying ? 'Verifying…' : 'Enable 2FA'}
-            </button>
-          </div>
-        ) : (
-          <div style={{ paddingTop: 8 }}>
-            <p style={{ fontSize: 13, color: 'var(--ft-text-tertiary)', marginBottom: 14 }}>2FA is not enabled on your account.</p>
-            <button className="save-btn" onClick={startEnroll} disabled={enrolling}>
-              {enrolling ? 'Setting up…' : '+ Enable Two-Factor Authentication'}
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Sign out all sessions */}

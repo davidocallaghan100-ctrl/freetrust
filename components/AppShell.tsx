@@ -16,7 +16,7 @@ import { usePushSubscription } from '@/lib/push/usePushSubscription'
 import { createClient } from '@/lib/supabase/client'
 import { needsSignupProfileSetup } from '@/lib/profile/completion'
 
-const AUTH_PATHS = ['/login', '/register', '/auth/reset-password', '/auth/callback', '/auth/session', '/login', '/register', '/onboarding']
+const AUTH_PATHS = ['/login', '/register', '/auth/reset-password', '/auth/callback', '/auth/session', '/auth/mfa', '/login', '/register', '/onboarding']
 
 // Per-session flag — we only trigger IP-based location init once per
 // browser tab to avoid hammering the ipapi.co endpoint.
