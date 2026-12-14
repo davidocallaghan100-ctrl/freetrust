@@ -125,7 +125,7 @@ export async function POST() {
         source: 'freetrust_profile_settings',
       },
       provided_details: user.email ? { email: user.email } : undefined,
-      return_url: `${BASE_URL}/settings?tab=security&identity=returned`,
+      return_url: `${BASE_URL}/settings?tab=verification&identity=returned`,
     })
 
     if (!session.client_secret) {

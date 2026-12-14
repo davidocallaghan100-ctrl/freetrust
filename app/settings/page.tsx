@@ -94,10 +94,11 @@ interface TrustLedgerEntry {
 
 type IdentityVerificationStatus = 'unverified' | 'pending' | 'verified' | 'failed' | 'unconfigured'
 
-type Tab = 'account' | 'content' | 'privacy' | 'notifications' | 'trust' | 'referral' | 'stripe' | 'integrations' | 'security' | 'danger'
+type Tab = 'account' | 'verification' | 'content' | 'privacy' | 'notifications' | 'trust' | 'referral' | 'stripe' | 'integrations' | 'security' | 'danger'
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'account',       label: 'Account',        icon: '👤' },
+  { id: 'verification', label: 'Verification',   icon: '🪪' },
   { id: 'content',       label: 'Your Content',   icon: '⚙️' },
   { id: 'privacy',       label: 'Privacy',         icon: '🔒' },
   { id: 'notifications', label: 'Notifications',   icon: '🔔' },
@@ -151,7 +152,7 @@ function SettingsPageInner() {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<Tab>(
-    ['account', 'privacy', 'notifications', 'trust', 'referral', 'stripe', 'integrations', 'security', 'danger'].includes(initialTab)
+    ['account', 'verification', 'privacy', 'notifications', 'trust', 'referral', 'stripe', 'integrations', 'security', 'danger'].includes(initialTab)
       ? initialTab
       : 'account'
   )
@@ -363,6 +364,9 @@ function SettingsPageInner() {
           )}
           {activeTab === 'integrations' && (
             <IntegrationsTab />
+          )}
+          {activeTab === 'verification' && (
+            <IdentityVerificationCard />
           )}
           {activeTab === 'security' && (
             <SecurityTab user={user} />
@@ -1697,8 +1701,6 @@ function SecurityTab({ user }: { user: { email?: string } }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      <IdentityVerificationCard />
-
       <AuthenticatorAppCard />
       <PasskeySettingsCard />
 
